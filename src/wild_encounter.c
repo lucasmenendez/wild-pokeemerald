@@ -22,6 +22,7 @@
 #include "constants/layouts.h"
 #include "constants/weather.h"
 #include "tx_randomizer_and_challenges.h"
+#include "wild_override.h"
 
 extern const u8 EventScript_RepelWoreOff[];
 
@@ -449,9 +450,11 @@ static u8 PickWildMonNature(void)
     return Random() % NUM_NATURES;
 }
 
-static void CreateWildMon(u16 species, u8 level)
+static void CreateWildMon(u16 species, u8 level, bool8 allowOverride, u16 *finalSpecies)
 {
     bool32 checkCuteCharm;
+    bool32 wasForcedShiny;
+    struct WildEncounterParams params;
 
     ZeroEnemyPartyMons();
     checkCuteCharm = TRUE;
@@ -463,6 +466,17 @@ static void CreateWildMon(u16 species, u8 level)
         #endif
         species = GetSpeciesRandomSeeded(species, TX_RANDOM_T_WILD_POKEMON, 0);
     }
+
+    // The Wild PIN is resolved after the randomizer so it always wins, and the
+    // level/Repel checks already ran against the original encounter slot.
+    WildOverride_Resolve(species, level, allowOverride, &params);
+    species = params.species;
+    level = params.level;
+
+    // Forced shiny must only be active while the mon is created; restore it afterwards.
+    wasForcedShiny = FlagGet(FLAG_FORCE_SHINY);
+    if (params.forceShiny)
+        FlagSet(FLAG_FORCE_SHINY);
 
     switch (gSpeciesInfo[species].genderRatio)
     {
@@ -489,10 +503,17 @@ static void CreateWildMon(u16 species, u8 level)
             gender = MON_FEMALE;
 
         CreateMonWithGenderNatureLetter(&gEnemyParty[0], species, level, USE_RANDOM_IVS, gender, PickWildMonNature(), 0);
-        return;
+    }
+    else
+    {
+        CreateMonWithNature(&gEnemyParty[0], species, level, USE_RANDOM_IVS, PickWildMonNature());
     }
 
-    CreateMonWithNature(&gEnemyParty[0], species, level, USE_RANDOM_IVS, PickWildMonNature());
+    if (!wasForcedShiny)
+        FlagClear(FLAG_FORCE_SHINY);
+
+    if (finalSpecies != NULL)
+        *finalSpecies = species;
 }
 #ifdef BUGFIX
 #define TRY_GET_ABILITY_INFLUENCED_WILD_MON_INDEX(wildPokemon, type, ability, ptr, count) TryGetAbilityInfluencedWildMonIndex(wildPokemon, type, ability, ptr, count)
@@ -500,7 +521,7 @@ static void CreateWildMon(u16 species, u8 level)
 #define TRY_GET_ABILITY_INFLUENCED_WILD_MON_INDEX(wildPokemon, type, ability, ptr, count) TryGetAbilityInfluencedWildMonIndex(wildPokemon, type, ability, ptr)
 #endif
 
-static bool8 TryGenerateWildMon(const struct WildPokemonInfo *wildMonInfo, u8 area, u8 flags)
+static bool8 TryGenerateWildMon(const struct WildPokemonInfo *wildMonInfo, u8 area, u8 flags, bool8 allowOverride)
 {
     u8 wildMonIndex = 0;
     u8 level;
@@ -532,17 +553,18 @@ static bool8 TryGenerateWildMon(const struct WildPokemonInfo *wildMonInfo, u8 ar
     if (gMapHeader.mapLayoutId != LAYOUT_BATTLE_FRONTIER_BATTLE_PIKE_ROOM_WILD_MONS && flags & WILD_CHECK_KEEN_EYE && !IsAbilityAllowingEncounter(level))
         return FALSE;
 
-    CreateWildMon(wildMonInfo->wildPokemon[wildMonIndex].species, level);
+    CreateWildMon(wildMonInfo->wildPokemon[wildMonIndex].species, level, allowOverride, NULL);
     return TRUE;
 }
 
-static u16 GenerateFishingWildMon(const struct WildPokemonInfo *wildMonInfo, u8 rod)
+static u16 GenerateFishingWildMon(const struct WildPokemonInfo *wildMonInfo, u8 rod, bool8 allowOverride)
 {
     u8 wildMonIndex = ChooseWildMonIndex_Fishing(rod);
     u8 level = ChooseWildMonLevel(&wildMonInfo->wildPokemon[wildMonIndex]);
+    u16 finalSpecies;
 
-    CreateWildMon(wildMonInfo->wildPokemon[wildMonIndex].species, level);
-    return wildMonInfo->wildPokemon[wildMonIndex].species;
+    CreateWildMon(wildMonInfo->wildPokemon[wildMonIndex].species, level, allowOverride, &finalSpecies);
+    return finalSpecies;
 }
 
 static bool8 SetUpMassOutbreakEncounter(u8 flags)
@@ -552,7 +574,7 @@ static bool8 SetUpMassOutbreakEncounter(u8 flags)
     if (flags & WILD_CHECK_REPEL && !IsWildLevelAllowedByRepel(gSaveBlock1Ptr->outbreakPokemonLevel))
         return FALSE;
 
-    CreateWildMon(gSaveBlock1Ptr->outbreakPokemonSpecies, gSaveBlock1Ptr->outbreakPokemonLevel);
+    CreateWildMon(gSaveBlock1Ptr->outbreakPokemonSpecies, gSaveBlock1Ptr->outbreakPokemonLevel, FALSE, NULL);
     for (i = 0; i < MAX_MON_MOVES; i++)
         SetMonMoveSlot(&gEnemyParty[0], gSaveBlock1Ptr->outbreakPokemonMoves[i], i);
 
@@ -648,7 +670,7 @@ bool8 StandardWildEncounter(u16 curMetatileBehavior, u16 prevMetatileBehavior)
                 return FALSE;
             else if (WildEncounterCheck(gBattlePikeWildMonHeaders[headerId].landMonsInfo->encounterRate, FALSE) != TRUE)
                 return FALSE;
-            else if (TryGenerateWildMon(gBattlePikeWildMonHeaders[headerId].landMonsInfo, WILD_AREA_LAND, WILD_CHECK_KEEN_EYE) != TRUE)
+            else if (TryGenerateWildMon(gBattlePikeWildMonHeaders[headerId].landMonsInfo, WILD_AREA_LAND, WILD_CHECK_KEEN_EYE, FALSE) != TRUE)
                 return FALSE;
             else if (!TryGenerateBattlePikeWildMon(TRUE))
                 return FALSE;
@@ -663,7 +685,7 @@ bool8 StandardWildEncounter(u16 curMetatileBehavior, u16 prevMetatileBehavior)
                 return FALSE;
             else if (WildEncounterCheck(gBattlePyramidWildMonHeaders[headerId].landMonsInfo->encounterRate, FALSE) != TRUE)
                 return FALSE;
-            else if (TryGenerateWildMon(gBattlePyramidWildMonHeaders[headerId].landMonsInfo, WILD_AREA_LAND, WILD_CHECK_KEEN_EYE) != TRUE)
+            else if (TryGenerateWildMon(gBattlePyramidWildMonHeaders[headerId].landMonsInfo, WILD_AREA_LAND, WILD_CHECK_KEEN_EYE, FALSE) != TRUE)
                 return FALSE;
 
             GenerateBattlePyramidWildMon();
@@ -700,8 +722,9 @@ bool8 StandardWildEncounter(u16 curMetatileBehavior, u16 prevMetatileBehavior)
                 }
 
                 // try a regular wild land encounter
-                if (TryGenerateWildMon(gWildMonHeaders[headerId].landMonsInfo, WILD_AREA_LAND, WILD_CHECK_REPEL | WILD_CHECK_KEEN_EYE) == TRUE)
+                if (TryGenerateWildMon(gWildMonHeaders[headerId].landMonsInfo, WILD_AREA_LAND, WILD_CHECK_REPEL | WILD_CHECK_KEEN_EYE, !GetSafariZoneFlag()) == TRUE)
                 {
+                    WildOverride_OnEncounterStarted();
                     BattleSetup_StartWildBattle();
                     return TRUE;
                 }
@@ -732,8 +755,9 @@ bool8 StandardWildEncounter(u16 curMetatileBehavior, u16 prevMetatileBehavior)
             }
             else // try a regular surfing encounter
             {
-                if (TryGenerateWildMon(gWildMonHeaders[headerId].waterMonsInfo, WILD_AREA_WATER, WILD_CHECK_REPEL | WILD_CHECK_KEEN_EYE) == TRUE)
+                if (TryGenerateWildMon(gWildMonHeaders[headerId].waterMonsInfo, WILD_AREA_WATER, WILD_CHECK_REPEL | WILD_CHECK_KEEN_EYE, !GetSafariZoneFlag()) == TRUE)
                 {
+                    WildOverride_OnEncounterStarted();
                     BattleSetup_StartWildBattle();
                     return TRUE;
                 }
@@ -759,8 +783,9 @@ void RockSmashWildEncounter(void)
             gSpecialVar_Result = FALSE;
         }
         else if (WildEncounterCheck(wildPokemonInfo->encounterRate, TRUE) == TRUE
-         && TryGenerateWildMon(wildPokemonInfo, WILD_AREA_ROCKS, WILD_CHECK_REPEL | WILD_CHECK_KEEN_EYE) == TRUE)
+         && TryGenerateWildMon(wildPokemonInfo, WILD_AREA_ROCKS, WILD_CHECK_REPEL | WILD_CHECK_KEEN_EYE, !GetSafariZoneFlag()) == TRUE)
         {
+            WildOverride_OnEncounterStarted();
             BattleSetup_StartWildBattle();
             gSpecialVar_Result = TRUE;
         }
@@ -788,7 +813,7 @@ bool8 SweetScentWildEncounter(void)
         if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PIKE_ROOM_WILD_MONS)
         {
             headerId = GetBattlePikeWildMonHeaderId();
-            if (TryGenerateWildMon(gBattlePikeWildMonHeaders[headerId].landMonsInfo, WILD_AREA_LAND, 0) != TRUE)
+            if (TryGenerateWildMon(gBattlePikeWildMonHeaders[headerId].landMonsInfo, WILD_AREA_LAND, 0, FALSE) != TRUE)
                 return FALSE;
 
             TryGenerateBattlePikeWildMon(FALSE);
@@ -798,7 +823,7 @@ bool8 SweetScentWildEncounter(void)
         if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR)
         {
             headerId = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
-            if (TryGenerateWildMon(gBattlePyramidWildMonHeaders[headerId].landMonsInfo, WILD_AREA_LAND, 0) != TRUE)
+            if (TryGenerateWildMon(gBattlePyramidWildMonHeaders[headerId].landMonsInfo, WILD_AREA_LAND, 0, FALSE) != TRUE)
                 return FALSE;
 
             GenerateBattlePyramidWildMon();
@@ -822,7 +847,7 @@ bool8 SweetScentWildEncounter(void)
             if (DoMassOutbreakEncounterTest() == TRUE)
                 SetUpMassOutbreakEncounter(0);
             else
-                TryGenerateWildMon(gWildMonHeaders[headerId].landMonsInfo, WILD_AREA_LAND, 0);
+                TryGenerateWildMon(gWildMonHeaders[headerId].landMonsInfo, WILD_AREA_LAND, 0, !GetSafariZoneFlag());
 
             encounterStarted = TRUE;
         }
@@ -839,7 +864,7 @@ bool8 SweetScentWildEncounter(void)
                 return TRUE;
             }
 
-            TryGenerateWildMon(gWildMonHeaders[headerId].waterMonsInfo, WILD_AREA_WATER, 0);
+            TryGenerateWildMon(gWildMonHeaders[headerId].waterMonsInfo, WILD_AREA_WATER, 0, !GetSafariZoneFlag());
             encounterStarted = TRUE;
         }
     }
@@ -900,6 +925,8 @@ bool8 SweetScentWildEncounter(void)
     if (gSweetScentChainStreak < MAX_SWEET_SCENT_CHAIN)
         gSweetScentChainStreak++;
 
+    // Only consumes the PIN if an eligible (non-outbreak) mon was resolved.
+    WildOverride_OnEncounterStarted();
     BattleSetup_StartWildBattle();
     return TRUE;
 }
@@ -917,6 +944,7 @@ bool8 DoesCurrentMapHaveFishingMons(void)
 void FishingWildEncounter(u8 rod)
 {
     u16 species;
+    u16 finalSpecies;
 
     gIsFishingEncounter = TRUE;
 
@@ -924,12 +952,12 @@ void FishingWildEncounter(u8 rod)
     {
         u8 level = ChooseWildMonLevel(&sWildFeebas);
 
-        species = sWildFeebas.species;
-        CreateWildMon(species, level);
+        CreateWildMon(sWildFeebas.species, level, !GetSafariZoneFlag(), &finalSpecies);
+        species = finalSpecies;
     }
     else
     {
-        species = GenerateFishingWildMon(gWildMonHeaders[GetCurrentMapWildMonHeaderId()].fishingMonsInfo, rod);
+        species = GenerateFishingWildMon(gWildMonHeaders[GetCurrentMapWildMonHeaderId()].fishingMonsInfo, rod, !GetSafariZoneFlag());
     }
 
     // Chain fishing shiny reroll (applied to already-created enemy mon)
@@ -986,6 +1014,7 @@ void FishingWildEncounter(u8 rod)
 
     IncrementGameStat(GAME_STAT_FISHING_ENCOUNTERS);
     SetPokemonAnglerSpecies(species);
+    WildOverride_OnEncounterStarted();
     BattleSetup_StartWildBattle();
 }
 
@@ -1161,7 +1190,7 @@ static void ApplyCleanseTagEncounterRateMod(u32 *encRate)
 bool8 StandardWildEncounter_Debug(void)
 {
     u16 headerId = GetCurrentMapWildMonHeaderId();
-    if (TryGenerateWildMon(gWildMonHeaders[headerId].landMonsInfo, WILD_AREA_LAND, 0) != TRUE)
+    if (TryGenerateWildMon(gWildMonHeaders[headerId].landMonsInfo, WILD_AREA_LAND, 0, FALSE) != TRUE)
         return FALSE;
 
     DoStandardWildBattle_Debug();

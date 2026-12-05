@@ -47,6 +47,7 @@
 #include "save_migration.h"
 #include "constants/items.h"
 #include "tx_randomizer_and_challenges.h"
+#include "wild_override.h"
 
 extern const u8 EventScript_ResetAllMapFlags[];
 
@@ -188,6 +189,8 @@ void NewGameInitData(void)
     bool8 EnableMints = FlagGet(FLAG_MINTS_ENABLED);
     bool8 EnableExtraLegendaries = FlagGet(FLAG_EXTRA_LEGENDARIES);
     bool8 FasterJoy = FlagGet(FLAG_EVEN_FASTER_JOY);
+
+    WildOverride_Reset();
 
     if (gSaveFileStatus == SAVE_STATUS_EMPTY || gSaveFileStatus == SAVE_STATUS_CORRUPT)
         RtcReset();

@@ -45,3 +45,10 @@ prefabs.json
 agbcc/
 /*.zip
 .porydaw/
+
+# Local Repowise index; decisions.yaml is the only file meant to be committed
+/.repowise/*
+!/.repowise/decisions.yaml
+
+# Release artifacts
+/dist/

@@ -40,6 +40,7 @@
 #include "mystery_gift_menu.h"
 #include "tx_randomizer_and_challenges.h"
 #include "save_migration.h"
+#include "wild_override.h"
 #include "constants/flags.h"
 
 /*
@@ -782,6 +783,7 @@ static void VBlankCB_MainMenu(void)
 
 void CB2_InitMainMenu(void)
 {
+    WildOverride_Reset();
     InitMainMenu(FALSE);
 }
 

@@ -1,0 +1,12 @@
+.git
+.repowise
+.plans
+.claude
+build
+dist
+*.gba
+*.sav
+*.sgm
+*.ss[0-9]
+AGENTS.md
+opencode.jsonc
