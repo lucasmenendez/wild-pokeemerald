@@ -44,6 +44,9 @@
 #include "trainer_card.h"
 #include "window.h"
 #include "union_room.h"
+#include "wild_override.h"
+#include "wild_override_menu.h"
+#include "wild_override_text.h"
 #include "constants/battle_frontier.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
@@ -65,6 +68,7 @@ enum
     MENU_ACTION_RETIRE_FRONTIER,
     MENU_ACTION_PYRAMID_BAG,
     MENU_ACTION_DEBUG,
+    MENU_ACTION_WILD_PIN,
 };
 
 // Save status
@@ -106,6 +110,7 @@ static bool8 StartMenuLinkModePlayerNameCallback(void);
 static bool8 StartMenuBattlePyramidRetireCallback(void);
 static bool8 StartMenuBattlePyramidBagCallback(void);
 static bool8 StartMenuDebugCallback(void);
+static bool8 StartMenuWildPinCallback(void);
 
 // Menu callbacks
 static bool8 SaveStartCallback(void);
@@ -200,7 +205,8 @@ static const struct MenuAction sStartMenuItems[] =
     [MENU_ACTION_REST_FRONTIER]   = {gText_MenuRest,    {.u8_void = StartMenuSaveCallback}},
     [MENU_ACTION_RETIRE_FRONTIER] = {gText_MenuRetire,  {.u8_void = StartMenuBattlePyramidRetireCallback}},
     [MENU_ACTION_PYRAMID_BAG]     = {gText_MenuBag,     {.u8_void = StartMenuBattlePyramidBagCallback}},
-    [MENU_ACTION_DEBUG]           = {gText_MenuDebug,   {.u8_void = StartMenuDebugCallback}}
+    [MENU_ACTION_DEBUG]           = {gText_MenuDebug,   {.u8_void = StartMenuDebugCallback}},
+    [MENU_ACTION_WILD_PIN]        = {gText_MenuWildPin, {.u8_void = StartMenuWildPinCallback}}
 };
 
 static const struct BgTemplate sBgTemplates_LinkBattleSave[] =
@@ -345,6 +351,7 @@ static void BuildNormalStartMenu(void)
     AddStartMenuAction(MENU_ACTION_PLAYER);
     AddStartMenuAction(MENU_ACTION_SAVE);
     AddStartMenuAction(MENU_ACTION_OPTION);
+    AddStartMenuAction(MENU_ACTION_WILD_PIN);
     AddStartMenuAction(MENU_ACTION_EXIT);
 }
 
@@ -369,6 +376,7 @@ static void BuildDebugStartMenu(void)
     AddStartMenuAction(MENU_ACTION_PLAYER);
     AddStartMenuAction(MENU_ACTION_SAVE);
     AddStartMenuAction(MENU_ACTION_OPTION);
+    AddStartMenuAction(MENU_ACTION_WILD_PIN);
     AddStartMenuAction(MENU_ACTION_DEBUG);
 }
 
@@ -490,13 +498,18 @@ static bool32 PrintStartMenuActions(s8 *pIndex, u32 count)
 
     do
     {
+        const u8 *text = sStartMenuItems[sCurrentStartMenuActions[index]].text;
+
+        if (sCurrentStartMenuActions[index] == MENU_ACTION_WILD_PIN && WildOverride_IsActive())
+            text = gText_MenuWildPinActive;
+
         if (sStartMenuItems[sCurrentStartMenuActions[index]].func.u8_void == StartMenuPlayerNameCallback)
         {
-            PrintPlayerNameOnWindow(GetStartMenuWindowId(), sStartMenuItems[sCurrentStartMenuActions[index]].text, 8, (index << 4) + 9);
+            PrintPlayerNameOnWindow(GetStartMenuWindowId(), text, 8, (index << 4) + 9);
         }
         else
         {
-            StringExpandPlaceholders(gStringVar4, sStartMenuItems[sCurrentStartMenuActions[index]].text);
+            StringExpandPlaceholders(gStringVar4, text);
             AddTextPrinterParameterized(GetStartMenuWindowId(), FONT_NORMAL, gStringVar4, 8, (index << 4) + 9, TEXT_SKIP_DRAW, NULL);
         }
 
@@ -802,6 +815,23 @@ static bool8 StartMenuDebugCallback(void)
 #endif
 
     return TRUE;
+}
+
+static bool8 StartMenuWildPinCallback(void)
+{
+    if (!gPaletteFade.active)
+    {
+        PlayRainStoppingSoundEffect();
+        RemoveExtraStartMenuWindows();
+        HideStartMenuWindow(); // close the start menu and unlock the player
+        LockPlayerFieldControls(); // lock again while the overlay is open
+        FreezeObjectEvents();
+        WildOverride_ShowMenu(); // creates the window and the overlay task
+
+        return TRUE;
+    }
+
+    return FALSE;
 }
 
 static bool8 StartMenuSafariZoneRetireCallback(void)
