@@ -126,7 +126,7 @@
 #define POKE_PICKER_JUMP_DIGIT_Y       24
 #define POKE_PICKER_JUMP_NAME_Y        60
 #define POKE_PICKER_JUMP_ARROW_UP_Y    8
-#define POKE_PICKER_JUMP_ARROW_DOWN_Y  48
+#define POKE_PICKER_JUMP_ARROW_DOWN_Y  44
 
 // Shared opaque dialog geometry (spec 3.6-3.9, R25/R33/R36). Compact modal on
 // tilemap (4,6) 22x9 = 176x72 px. Window-local text: title y8, body y28/44,
