@@ -121,12 +121,13 @@
 #define POKE_PICKER_JUMP_ARROW_UP_Y    20
 #define POKE_PICKER_JUMP_ARROW_DOWN_Y  68
 
-// OBJ palette banks used by the screen: mon bank 0 and type banks 10/11/12.
-#define POKE_PICKER_OBJ_BANK_COUNT     4
+// OBJ palette banks used by the screen: the preview alternates between banks
+// 0 and 1 (double buffering) and the type icons use banks 10/11/12.
+#define POKE_PICKER_OBJ_BANK_COUNT     5
 
 static const u8 sPokePickerObjBankOffsets[POKE_PICKER_OBJ_BANK_COUNT] =
 {
-    0, 10, 11, 12,
+    0, 1, 10, 11, 12,
 };
 
 enum
@@ -190,6 +191,7 @@ struct PokePicker
     u8 speciesRow;
     u8 pageWrapLatch;
     u16 previewSpecies;
+    u8 previewPaletteSlot;
     u8 jumpDigits[POKE_PICKER_JUMP_DIGIT_COUNT];
     u8 jumpPos;
 };
@@ -200,6 +202,8 @@ static void CB2_PokePicker(void);
 static void VBlankCB_PokePicker(void);
 static void ResetPokePickerVideoRegisters(u16 regBits);
 static void PokePicker_CreatePreview(struct PokePicker *picker, u16 species, u8 x, u8 y);
+static void PokePicker_CreatePreviewMon(struct PokePicker *picker, u16 species, u8 x, u8 y);
+static void PokePicker_CreatePreviewTypes(struct PokePicker *picker, u16 species, u8 x, u8 y);
 static void PokePicker_DestroyPreview(struct PokePicker *picker);
 static void PokePicker_SetPreview(struct PokePicker *picker, u16 species, u8 x, u8 y);
 static void PokePicker_CreateTypeIcon(u8 typeId, u16 *spriteId, u8 x, u8 y);
@@ -644,13 +648,24 @@ static void PokePicker_CreateTypeIcon(u8 typeId, u16 *spriteId, u8 x, u8 y)
     *spriteId = spriteId2;
 }
 
-// Creates the preview for `species` centred at (x, y). The mon sprite always
-// uses OBJ bank 0; the type badges sit at (x - 16, y + 52) and (x + 16, y + 52).
-static void PokePicker_CreatePreview(struct PokePicker *picker, u16 species, u8 x, u8 y)
+// 75% affine scale: a 64x64 OAM sprite becomes a 48x48 visible span centred
+// on the same point (CONFIG x24..72/y48..96, SPECIES x168..216/y48..96).
+static const union AffineAnimCmd sPokePickerAffineAnim[] =
+{
+    AFFINEANIMCMD_FRAME(0xC0, 0xC0, 0, 0),
+    AFFINEANIMCMD_END,
+};
+
+static const union AffineAnimCmd *const sPokePickerAffineAnimTable[] =
+{
+    sPokePickerAffineAnim,
+};
+
+// Creates the mon preview centred at (x, y) in the current palette slot and
+// applies the 75% affine scale. The type badges are created separately.
+static void PokePicker_CreatePreviewMon(struct PokePicker *picker, u16 species, u8 x, u8 y)
 {
     u16 natNum;
-    u8 type1;
-    u8 type2;
 
     if (species == SPECIES_NONE || species >= NUM_SPECIES)
         species = SPECIES_BULBASAUR;
@@ -659,10 +674,27 @@ static void PokePicker_CreatePreview(struct PokePicker *picker, u16 species, u8 
     if (natNum == 0 || natNum > WILD_OVERRIDE_MAX_NATIONAL_DEX)
         natNum = NATIONAL_DEX_BULBASAUR;
 
-    // Normal sprite for every mode (R19).
-    picker->previewSpriteId = CreateMonSpriteFromNationalDexNumber(natNum, x, y, 0);
+    // Normal sprite for every mode (R19). The palette goes to the toggled bank
+    // so loading it cannot recolor the previous sprite for one frame.
+    picker->previewSpriteId = CreateMonSpriteFromNationalDexNumber(natNum, x, y, picker->previewPaletteSlot);
     if (picker->previewSpriteId >= MAX_SPRITES)
+    {
         picker->previewSpriteId = POKE_PICKER_SPRITE_NONE;
+        return;
+    }
+
+    gSprites[picker->previewSpriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
+    gSprites[picker->previewSpriteId].affineAnims = sPokePickerAffineAnimTable;
+    InitSpriteAffineAnim(&gSprites[picker->previewSpriteId]);
+}
+
+static void PokePicker_CreatePreviewTypes(struct PokePicker *picker, u16 species, u8 x, u8 y)
+{
+    u8 type1;
+    u8 type2;
+
+    if (species == SPECIES_NONE || species >= NUM_SPECIES)
+        species = SPECIES_BULBASAUR;
 
     // R5: typeNum 1 = first type, 2 = second type.
     type1 = GetTypeBySpecies(species, 1);
@@ -678,7 +710,12 @@ static void PokePicker_CreatePreview(struct PokePicker *picker, u16 species, u8 
     PokePicker_CreateTypeIcon(type1, &picker->typeSpriteIds[0], x - POKE_PICKER_TYPE_OFFSET_X, y + POKE_PICKER_TYPE_OFFSET_Y);
     if (type2 != type1)
         PokePicker_CreateTypeIcon(type2, &picker->typeSpriteIds[1], x + POKE_PICKER_TYPE_OFFSET_X, y + POKE_PICKER_TYPE_OFFSET_Y);
+}
 
+static void PokePicker_CreatePreview(struct PokePicker *picker, u16 species, u8 x, u8 y)
+{
+    PokePicker_CreatePreviewMon(picker, species, x, y);
+    PokePicker_CreatePreviewTypes(picker, species, x, y);
     picker->previewSpecies = species;
 }
 
@@ -688,6 +725,7 @@ static void PokePicker_DestroyPreview(struct PokePicker *picker)
 
     if (picker->previewSpriteId != POKE_PICKER_SPRITE_NONE)
     {
+        FreeSpriteOamMatrix(&gSprites[picker->previewSpriteId]);
         FreeAndDestroyMonPicSprite(picker->previewSpriteId);
         picker->previewSpriteId = POKE_PICKER_SPRITE_NONE;
     }
@@ -706,6 +744,7 @@ static void PokePicker_DestroyPreview(struct PokePicker *picker)
 // the same species just moves the existing sprite and badges.
 static void PokePicker_SetPreview(struct PokePicker *picker, u16 species, u8 x, u8 y)
 {
+    u16 oldSpriteId;
     u8 i;
 
     if (species == picker->previewSpecies && picker->previewSpriteId != POKE_PICKER_SPRITE_NONE)
@@ -723,8 +762,33 @@ static void PokePicker_SetPreview(struct PokePicker *picker, u16 species, u8 x, 
         return;
     }
 
-    PokePicker_DestroyPreview(picker);
-    PokePicker_CreatePreview(picker, species, x, y);
+    // Double-buffer the preview palette so the old sprite cannot be recolored
+    // for one frame. Order: destroy the old type badges (they use fixed banks),
+    // toggle the preview bank, create the new mon in the new bank, then destroy
+    // the old mon (its bank is not touched by the new palette load).
+    for (i = 0; i < POKE_PICKER_TYPE_ICON_COUNT; i++)
+    {
+        if (picker->typeSpriteIds[i] != POKE_PICKER_SPRITE_NONE)
+        {
+            DestroySprite(&gSprites[picker->typeSpriteIds[i]]);
+            picker->typeSpriteIds[i] = POKE_PICKER_SPRITE_NONE;
+        }
+    }
+
+    oldSpriteId = picker->previewSpriteId;
+    picker->previewPaletteSlot ^= 1;
+    picker->previewSpriteId = POKE_PICKER_SPRITE_NONE;
+
+    PokePicker_CreatePreviewMon(picker, species, x, y);
+
+    if (oldSpriteId != POKE_PICKER_SPRITE_NONE)
+    {
+        FreeSpriteOamMatrix(&gSprites[oldSpriteId]);
+        FreeAndDestroyMonPicSprite(oldSpriteId);
+    }
+
+    PokePicker_CreatePreviewTypes(picker, species, x, y);
+    picker->previewSpecies = species;
 }
 
 static void PokePicker_SnapshotObjPalettes(struct PokePicker *picker)
@@ -2152,7 +2216,10 @@ void CB2_OpenPokePicker(void)
             break;
         }
 
-        PokePicker_SetPreview(sPokePicker, sPokePicker->draft.species, POKE_PICKER_PREVIEW_X, POKE_PICKER_PREVIEW_Y);
+        // Initial preview: create directly in bank 0 (no previous sprite to
+        // double-buffer against).
+        sPokePicker->previewPaletteSlot = 0;
+        PokePicker_CreatePreview(sPokePicker, sPokePicker->draft.species, POKE_PICKER_PREVIEW_X, POKE_PICKER_PREVIEW_Y);
 
         CopyBgTilemapBufferToVram(POKE_PICKER_BG);
         ShowBg(POKE_PICKER_BG);
