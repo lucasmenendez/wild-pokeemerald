@@ -46,7 +46,7 @@
 //            header 90, footer 60 (always present)
 //            CONFIG   card 130 + panel 221         = 501 tiles
 //            SPECIES  list 192 + ficha 130          = 472 tiles
-//            JUMP     jump panel 312                = 462 tiles
+//            JUMP     jump panel 242                = 392 tiles
 //          The largest set is 501 tiles; every set fits the 512-tile
 //          charblock (SPECIES byte end 0x8000 + 472*32 = 0xBB00 < 0xC000)
 //          and is clear of screenblocks 25/27/28. AddWindow owns the BG1
@@ -110,21 +110,23 @@
 #define POKE_PICKER_PANEL_X            13
 #define POKE_PICKER_PANEL_W            15
 
-// JUMP modal geometry (spec 3.5 adapted to the accepted 8 px grid).
-#define POKE_PICKER_JUMP_TILE_X        3
+// JUMP modal geometry (spec 3.5 adapted to the accepted 8 px grid). Compact
+// panel 22x11 = 176x88 px, between the confirmation modal (176x72) and the old
+// 192x104 panel.
+#define POKE_PICKER_JUMP_TILE_X        4
 #define POKE_PICKER_JUMP_TILE_Y        4
-#define POKE_PICKER_JUMP_TILE_W        24
-#define POKE_PICKER_JUMP_TILE_H        13
+#define POKE_PICKER_JUMP_TILE_W        22
+#define POKE_PICKER_JUMP_TILE_H        11
 #define POKE_PICKER_JUMP_DIGIT_COUNT   3
 #define POKE_PICKER_JUMP_DIGIT_TILE_X  9
-#define POKE_PICKER_JUMP_DIGIT_TILE_Y  7
+#define POKE_PICKER_JUMP_DIGIT_TILE_Y  6
 #define POKE_PICKER_JUMP_DIGIT_TILE_W  4
 #define POKE_PICKER_JUMP_DIGIT_TILE_H  4
 #define POKE_PICKER_JUMP_DIGIT_SPACING 32
-#define POKE_PICKER_JUMP_DIGIT_Y       36
-#define POKE_PICKER_JUMP_NAME_Y        72
-#define POKE_PICKER_JUMP_ARROW_UP_Y    12
-#define POKE_PICKER_JUMP_ARROW_DOWN_Y  60
+#define POKE_PICKER_JUMP_DIGIT_Y       24
+#define POKE_PICKER_JUMP_NAME_Y        60
+#define POKE_PICKER_JUMP_ARROW_UP_Y    8
+#define POKE_PICKER_JUMP_ARROW_DOWN_Y  48
 
 // Shared opaque dialog geometry (spec 3.6-3.9, R25/R33/R36). Compact modal on
 // tilemap (4,6) 22x9 = 176x72 px. Window-local text: title y8, body y28/44,
@@ -399,7 +401,7 @@ static const struct WindowTemplate sPokePickerFichaWindow =
     .baseBlock = 342,
 };
 
-// JUMP modal text window: 24x13 tiles, replaces the list/ficha set.
+// JUMP modal text window: 22x11 tiles, replaces the list/ficha set.
 static const struct WindowTemplate sPokePickerJumpWindow =
 {
     .bg = POKE_PICKER_TEXT_BG,
@@ -1496,16 +1498,16 @@ static void PokePicker_DrawJumpScreen(struct PokePicker *picker)
     for (i = 0; i < POKE_PICKER_JUMP_DIGIT_COUNT; i++)
     {
         ConvertIntToDecimalStringN(gStringVar1, picker->jumpDigits[i], STR_CONV_MODE_LEADING_ZEROS, 1);
-        PokePicker_PrintText(windowId, gStringVar1, 60 + i * POKE_PICKER_JUMP_DIGIT_SPACING, POKE_PICKER_JUMP_DIGIT_Y, sPokePickerColorsDark, FONT_NORMAL);
+        PokePicker_PrintText(windowId, gStringVar1, 52 + i * POKE_PICKER_JUMP_DIGIT_SPACING, POKE_PICKER_JUMP_DIGIT_Y, sPokePickerColorsDark, FONT_NORMAL);
     }
 
     // Up/down arrows on the focused digit cell.
-    x = 64 + picker->jumpPos * POKE_PICKER_JUMP_DIGIT_SPACING - 4;
+    x = 56 + picker->jumpPos * POKE_PICKER_JUMP_DIGIT_SPACING - 4;
     PokePicker_PrintText(windowId, gText_PokePickerArrowUp, x, POKE_PICKER_JUMP_ARROW_UP_Y, sPokePickerColorsDark, FONT_SMALL);
     PokePicker_PrintText(windowId, gText_PokePickerArrowDown, x, POKE_PICKER_JUMP_ARROW_DOWN_Y, sPokePickerColorsDark, FONT_SMALL);
 
     name = gSpeciesNames[NationalPokedexNumToSpecies(natNum)];
-    x = 96 - GetStringWidth(FONT_NORMAL, name, 0) / 2;
+    x = 88 - GetStringWidth(FONT_NORMAL, name, 0) / 2;
     PokePicker_PrintText(windowId, name, x, POKE_PICKER_JUMP_NAME_Y, sPokePickerColorsDark, FONT_NORMAL);
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
