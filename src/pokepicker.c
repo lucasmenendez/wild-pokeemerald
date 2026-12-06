@@ -34,18 +34,21 @@
 //          panels rows 4-16, 8 px gap row 17, footer rows 18-19.
 //          BG palette bank 0 receives gPokePickerPal.
 // BG1      charblock 2 (0x06008000), screenblock 27 (0x0600D800), 4bpp,
-//          priority 0. Transparent text layer with four windows (header,
-//          footer, ficha card, right panel), paletteNum 15. baseBlocks are
-//          packed from 0: header 90 tiles, footer 60, card 130, panel 221 =
-//          501 tiles = 16032 B, ending at 0x0600BEA0, inside charblock 2 and
-//          clear of screenblocks 25/27/28. AddWindow owns the BG1 tilemap
-//          buffer (2048 B) and each window glyph buffer; RemoveWindow frees
-//          them. Text palette is the native overworld textbox palette at
-//          BG_PLT_ID(15); color 0 is transparent, so BG0 shows through.
+//          priority 1 (above BG0 at 3, below BG2 at 0 so the opaque modal
+//          text layer composites over the CONFIG windows). Transparent text
+//          layer with four windows (header, footer, ficha card, right panel),
+//          paletteNum 15. baseBlocks are packed from 0: header 90 tiles,
+//          footer 60, card 130, panel 221 = 501 tiles = 16032 B, ending at
+//          0x0600BEA0, inside charblock 2 and clear of screenblocks 25/27/28.
+//          AddWindow owns the BG1 tilemap buffer (2048 B) and each window
+//          glyph buffer; RemoveWindow frees them. Text palette is the native
+//          overworld textbox palette at BG_PLT_ID(15); color 0 is transparent,
+//          so BG0 shows through.
 // BG2      charblock 1 (0x06004000), screenblock 25 (0x0600C800), 4bpp,
-//          priority 0. Modal message window (7,6,16,7), baseBlock 0 = 112
-//          tiles = 3584 B, ending at 0x06004E00, inside charblock 1 and clear
-//          of screenblocks 25/27/28. Hidden except while MESSAGE is shown.
+//          priority 0 (topmost BG). Modal message window (7,6,16,7),
+//          baseBlock 0 = 112 tiles = 3584 B, ending at 0x06004E00, inside
+//          charblock 1 and clear of screenblocks 25/27/28. Hidden except
+//          while MESSAGE is shown.
 // OBJ      mon preview owns OBJ palette bank 0 and is drawn in the ficha
 //          card. Type icons own banks 10/11/12 (the summary screen keeps
 //          13/14/15). Banks 0-7 stay reserved for the engine and the mon
@@ -180,7 +183,7 @@ static const struct BgTemplate sPokePickerBgTemplate[] =
         .mapBaseIndex = 27,
         .screenSize = 0,
         .paletteMode = 0,
-        .priority = 0,      // above BG0, below nothing else
+        .priority = 1,      // above BG0 (3), below the BG2 modal (0)
         .baseTile = 0,
     },
     {
@@ -659,6 +662,10 @@ static void PokePicker_DrawConfigScreen(struct PokePicker *picker)
     FillWindowPixelBuffer(cardWindow, PIXEL_FILL(0));
     FillWindowPixelBuffer(panelWindow, PIXEL_FILL(0));
 
+    // The modal hid the preview; CONFIG redraws the card, so show it again.
+    if (picker->previewSpriteId != POKE_PICKER_SPRITE_NONE)
+        gSprites[picker->previewSpriteId].invisible = FALSE;
+
     // Header: title left, pick state right.
     PokePicker_PrintText(headerWindow, gText_PokePickerTitle, 8, 4, sPokePickerColorsLight, FONT_NORMAL);
     status = WildOverride_IsActive() ? gText_PokePickerPinActive : gText_PokePickerNoPin;
@@ -751,11 +758,23 @@ static void PokePicker_DrawConfigScreen(struct PokePicker *picker)
 
 static void PokePicker_DrawMessageScreen(struct PokePicker *picker)
 {
+    u8 cardWindow = picker->windowIds[POKE_PICKER_WINDOW_CARD];
+    u8 panelWindow = picker->windowIds[POKE_PICKER_WINDOW_PANEL];
     u8 messageWindow = picker->windowIds[POKE_PICKER_WINDOW_MESSAGE];
     const u8 *text;
     u8 x;
 
-    // Opaque modal panel over the CONFIG layout (R8: no blending).
+    // The opaque BG0 panel does not cover the BG1 card/panel windows or the
+    // preview OBJ, so clear those explicitly before drawing the modal text.
+    // Header/footer do not overlap the modal and stay visible.
+    FillWindowPixelBuffer(cardWindow, PIXEL_FILL(0));
+    CopyWindowToVram(cardWindow, COPYWIN_FULL);
+    FillWindowPixelBuffer(panelWindow, PIXEL_FILL(0));
+    CopyWindowToVram(panelWindow, COPYWIN_FULL);
+
+    if (picker->previewSpriteId != POKE_PICKER_SPRITE_NONE)
+        gSprites[picker->previewSpriteId].invisible = TRUE;
+
     PokePicker_DrawPanel(7, 6, 16, 7);
     CopyBgTilemapBufferToVram(POKE_PICKER_BG);
 
