@@ -89,8 +89,8 @@
 #define POKE_PICKER_LIST_NUMBER_X      16
 #define POKE_PICKER_LIST_NAME_X        40
 #define POKE_PICKER_SCROLL_TILE_X      16
-#define POKE_PICKER_SCROLL_TILE_Y      3
-#define POKE_PICKER_SCROLL_TILE_H      13
+#define POKE_PICKER_SCROLL_TILE_Y      4
+#define POKE_PICKER_SCROLL_TILE_H      12
 #define POKE_PICKER_SCROLL_MIN_THUMB   8
 #define POKE_PICKER_FICHA_TILE_X       19
 
@@ -896,10 +896,11 @@ static void PokePicker_DrawLayoutSpecies(struct PokePicker *picker)
     PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_BOTTOM, POKE_PICKER_LIST_TILE_X + 1, POKE_PICKER_LIST_TILE_Y + POKE_PICKER_LIST_TILE_H, POKE_PICKER_LIST_TILE_W - 2, 1);
     PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_BOTTOM_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y + POKE_PICKER_LIST_TILE_H, 1, 1);
 
-    // Scrollbar integrated with the list's right edge: track rows 3-15 with a
-    // bottom cap at row 16 flush with the list bottom border. The thumb uses
-    // the track height above the cap and keeps the min-8 px/clamp math. A list
-    // of six or fewer entries fills the track (no divide by zero).
+    // Scrollbar integrated with the list's right edge: rounded top cap on row
+    // 3, track rows 4-15 and bottom cap on row 16 flush with the list border.
+    // The thumb uses the track height between caps and keeps the min-8 px/clamp
+    // math. A list of six or fewer entries fills the track (no divide by zero).
+    PokePicker_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_TOP, POKE_PICKER_SCROLL_TILE_X, POKE_PICKER_SCROLL_TILE_Y - 1, 1, 1);
     PokePicker_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_TRACK, POKE_PICKER_SCROLL_TILE_X, POKE_PICKER_SCROLL_TILE_Y, 1, POKE_PICKER_SCROLL_TILE_H);
     PokePicker_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_CAP, POKE_PICKER_SCROLL_TILE_X, POKE_PICKER_SCROLL_TILE_Y + POKE_PICKER_SCROLL_TILE_H, 1, 1);
     if (picker->speciesCount > 0)
