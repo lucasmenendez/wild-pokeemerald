@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 JOBS="${JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1)}"
-VERSION="${VERSION:-$(git describe --tags --always --dirty 2>/dev/null || echo unknown)}"
+VERSION="${VERSION:-$(git describe --tags --always --dirty 2>/dev/null || git rev-parse --short HEAD 2>/dev/null || echo unknown)}"
 VERSION="${VERSION//\//-}"
 
 ROM="pokeemerald_modern.gba"

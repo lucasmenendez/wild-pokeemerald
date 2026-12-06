@@ -2,7 +2,7 @@ name: Build ROM
 
 on:
   push:
-    branches: [main, feat/wild-pin]
+    branches: [main, feat/wild-pin, feat/pokepicker-ui]
   pull_request:
     branches: [main]
 
