@@ -1,1121 +1,513 @@
 #include "global.h"
-#include "constants/pokemon.h"
-#include "battle_main.h"
-#include "constants/pokedex.h"
-#include "constants/rgb.h"
-#include "constants/songs.h"
-#include "constants/species.h"
-#include "data.h"
-#include "event_object_movement.h"
-#include "malloc.h"
+#include "bg.h"
+#include "decompress.h"
+#include "gpu_regs.h"
+#include "graphics.h"
 #include "main.h"
-#include "map_name_popup.h"
-#include "menu.h"
+#include "malloc.h"
+#include "overworld.h"
 #include "palette.h"
 #include "pokedex.h"
 #include "pokemon.h"
-#include "script.h"
-#include "sound.h"
+#include "scanline_effect.h"
 #include "sprite.h"
-#include "string_util.h"
 #include "task.h"
-#include "text.h"
 #include "trainer_pokemon_sprites.h"
 #include "wild_override.h"
 #include "pokepicker.h"
-#include "pokepicker_text.h"
-#include "window.h"
+#include "constants/pokemon.h"
+#include "constants/rgb.h"
 
-// Screens of the PokePicker overlay menu
-enum PokePickerScreen
-{
-    POKE_PICKER_CONFIG,
-    POKE_PICKER_SPECIES,
-    POKE_PICKER_JUMP,
-    POKE_PICKER_ACTIVE,
-    POKE_PICKER_CONFIRM_DEACTIVATE,
-    POKE_PICKER_WARNING,
-    POKE_PICKER_MESSAGE,
-};
+// ---------------------------------------------------------------------------
+// PokePicker dedicated screen: BG / OBJ / palette map
+//
+// BG0      charblock 0, screenblock 0, 32x32 tiles (30x20 visible), 4bpp,
+//          priority 0, BG palette bank 0. The spike only fills it with tile 0;
+//          Tasks 3-6 build the real layout on this BG.
+// OBJ      mon preview owns OBJ palette bank 0. Type icons own banks 10/11/12
+//          (the summary screen keeps 13/14/15). Banks 0-7 stay reserved for the
+//          engine and the mon sprite through gReservedSpritePaletteCount = 8.
+// BG pal   bank 0 receives the shared UI palette (gMessageBox_Pal) for now.
+//
+// OBJ banks 0, 10, 11 and 12 are snapshotted on open and restored on exit (R9).
+// The field reloads its own palettes on return, but the snapshot keeps the
+// overworld banks stable even if a bank is not rebuilt immediately.
+// ---------------------------------------------------------------------------
 
-// Rows of the configuration screen
-enum
-{
-    POKE_PICKER_ROW_SPECIES,
-    POKE_PICKER_ROW_LEVEL,
-    POKE_PICKER_ROW_MODE,
-    POKE_PICKER_ROW_SHINY,
-    POKE_PICKER_ROW_ACTIVATE,
-    POKE_PICKER_ROW_CLEAR,
-    POKE_PICKER_ROW_COUNT,
-};
+#define TAG_POKEPICKER_TYPE_ICONS  30005
 
-#define POKE_PICKER_SPECIES_ROWS       6
+#define POKE_PICKER_BG                 0
+#define POKE_PICKER_BG_PALETTE         0
+#define POKE_PICKER_TYPE_PALETTE_BASE  10
 
-#define POKE_PICKER_STATUS_Y           8
-#define POKE_PICKER_ROW_Y(i)           (24 + (i) * 16)
-#define POKE_PICKER_CURSOR_X           8
-#define POKE_PICKER_LABEL_X            16
-#define POKE_PICKER_VALUE_X            112
-
-#define POKE_PICKER_SPECIES_HEADER_Y   8
-#define POKE_PICKER_SPECIES_CURSOR_X   12
-#define POKE_PICKER_SPECIES_NUMBER_X   24
-#define POKE_PICKER_SPECIES_NAME_X     48
-#define POKE_PICKER_SPECIES_INFO_X     132
-#define POKE_PICKER_SPECIES_NAME_Y     80
-#define POKE_PICKER_SPECIES_TYPE1_Y    96
-#define POKE_PICKER_SPECIES_TYPE2_Y    112
-
-#define POKE_PICKER_JUMP_TITLE_Y       8
-#define POKE_PICKER_JUMP_DIGITS_Y      40
-#define POKE_PICKER_JUMP_DIGIT_X       88
-#define POKE_PICKER_JUMP_DIGIT_SPACING 24
-#define POKE_PICKER_JUMP_CURSOR_Y      60
-#define POKE_PICKER_JUMP_NAME_X        8
-#define POKE_PICKER_JUMP_NAME_Y        80
-#define POKE_PICKER_JUMP_HINT_X        8
-#define POKE_PICKER_JUMP_HINT_Y        104
-#define POKE_PICKER_JUMP_DIGITS        3
-
-#define POKE_PICKER_QUESTION_X         8
-#define POKE_PICKER_QUESTION_Y         8
-#define POKE_PICKER_CONFIRM_Y          72
-#define POKE_PICKER_CONFIRM_YES_X      56
-#define POKE_PICKER_CONFIRM_NO_X       112
-#define POKE_PICKER_CONFIRM_CURSOR_YES 48
-#define POKE_PICKER_CONFIRM_CURSOR_NO  104
-
-#define POKE_PICKER_MESSAGE_X          8
-#define POKE_PICKER_MESSAGE_Y          8
+#define POKE_PICKER_SPRITE_NONE        0xFFFF
+#define POKE_PICKER_TYPE_ICON_COUNT    2
 
 #define POKE_PICKER_PREVIEW_X          160
 #define POKE_PICKER_PREVIEW_Y          40
-#define POKE_PICKER_PREVIEW_NONE       0xFFFF
+#define POKE_PICKER_TYPE1_X            176
+#define POKE_PICKER_TYPE1_Y            112
+#define POKE_PICKER_TYPE2_X            176
+#define POKE_PICKER_TYPE2_Y            128
 
-// Where a message screen returns to when the player presses A or B
-#define POKE_PICKER_RETURN_CONFIG      0
-#define POKE_PICKER_RETURN_CLOSE       1
-#define POKE_PICKER_RETURN_JUMP        2
+// OBJ palette banks used by the screen: mon bank 0 and type banks 10/11/12.
+#define POKE_PICKER_OBJ_BANK_COUNT     4
 
-struct PokePickerMenu
+static const u8 sPokePickerObjBankOffsets[POKE_PICKER_OBJ_BANK_COUNT] =
+{
+    0, 10, 11, 12,
+};
+
+struct PokePicker
 {
     u8 taskId;
-    u8 windowId;
-    u8 screen;
-    u8 cursor;          // configuration row
-    u16 speciesScroll;  // first visible species of the valid national dex list
-    u8 speciesRow;      // selected row inside the visible window, 0..5
-    u8 pageWrapLatch;   // 1 = held left wrapped, 2 = held right wrapped
-    u8 confirmChoice;   // 0 = NO, 1 = YES
-    u8 messageReturn;   // POKE_PICKER_RETURN_*
-    u8 jumpDigits[3];   // numeric jump input, 0..9 each
-    u8 jumpPos;         // 0 = hundreds, 1 = tens, 2 = units
-    bool8 needsRedraw;
-    u16 species;        // internal species id
-    u8 level;           // WILD_OVERRIDE_NATURAL_LEVEL or 1-100
-    u8 mode;            // WILD_OVERRIDE_ONCE / WILD_OVERRIDE_PERSISTENT
-    u8 shiny;           // WILD_OVERRIDE_SHINY_NATURAL / WILD_OVERRIDE_SHINY_FORCED
-    u8 type1;
-    u8 type2;
+    u16 *bgTilemap;
     u16 previewSpriteId;
-    const u8 *messageText;
-    u16 *natNums;           // valid national dex numbers of the 001-386 list
-    u16 speciesCount;
-    u16 savedObjPalette[16]; // OBJ palette 0, used by the mon preview sprite
+    u16 typeSpriteIds[POKE_PICKER_TYPE_ICON_COUNT];
+    bool8 exiting;
+    u16 savedObjPalette[POKE_PICKER_OBJ_BANK_COUNT][16];
 };
 
-static const struct WindowTemplate sPokePickerWindowTemplate =
+EWRAM_DATA static struct PokePicker *sPokePicker = NULL;
+
+static void CB2_PokePicker(void);
+static void VBlankCB_PokePicker(void);
+static void ResetPokePickerVideoRegisters(u16 regBits);
+static void PokePicker_CreatePreview(struct PokePicker *picker);
+static void PokePicker_DestroyPreview(struct PokePicker *picker);
+static void PokePicker_CreateTypeIcon(u8 typeId, u16 *spriteId, u8 x, u8 y);
+static void PokePicker_SnapshotObjPalettes(struct PokePicker *picker);
+static void PokePicker_RestoreObjPalettes(struct PokePicker *picker);
+static void PokePicker_Cleanup(void);
+
+static const struct BgTemplate sPokePickerBgTemplate[] =
 {
-    .bg = 0,
-    .tilemapLeft = 1,
-    .tilemapTop = 1,
-    .width = 28,
-    .height = 18,
-    .paletteNum = 15,
-    .baseBlock = 1,
+    {
+        .bg = POKE_PICKER_BG,
+        .charBaseIndex = 0,
+        .mapBaseIndex = 0,
+        .screenSize = 0,    // 32x32 tiles, 30x20 visible
+        .paletteMode = 0,   // 4bpp
+        .priority = 0,
+        .baseTile = 0,
+    },
 };
 
-EWRAM_DATA static struct PokePickerMenu *sPokePickerMenu = NULL;
-EWRAM_DATA static bool8 sPokePickerWarningShown = FALSE;
-
-static void Task_PokePicker(u8 taskId);
-static void DrawPokePickerMenu(struct PokePickerMenu *menu);
-static void DrawConfigScreen(struct PokePickerMenu *menu);
-static void DrawSpeciesScreen(struct PokePickerMenu *menu);
-static void DrawJumpScreen(struct PokePickerMenu *menu);
-static void DrawConfirmScreen(struct PokePickerMenu *menu, const u8 *question);
-static void DrawMessageScreen(struct PokePickerMenu *menu);
-static void HandleConfigInput(struct PokePickerMenu *menu);
-static void HandleSpeciesInput(struct PokePickerMenu *menu);
-static void HandleJumpInput(struct PokePickerMenu *menu);
-static void HandleConfirmInput(struct PokePickerMenu *menu);
-static void HandleMessageInput(struct PokePickerMenu *menu);
-static void AttemptActivate(struct PokePickerMenu *menu);
-static void OpenSpeciesScreen(struct PokePickerMenu *menu);
-static void OpenJumpScreen(struct PokePickerMenu *menu);
-static void ConfirmJump(struct PokePickerMenu *menu);
-static void MoveSpeciesCursor(struct PokePickerMenu *menu, s8 delta);
-static void PageSpeciesList(struct PokePickerMenu *menu, s8 pages);
-static u16 GetVisibleSpeciesNatNum(struct PokePickerMenu *menu);
-static u16 GetJumpNatNum(struct PokePickerMenu *menu);
-static bool8 IsJumpNatNumValid(struct PokePickerMenu *menu, u16 natNum);
-static void BuildSpeciesList(struct PokePickerMenu *menu);
-static u16 GetNatNumFromIndex(struct PokePickerMenu *menu, u16 index);
-static u16 GetIndexFromSpecies(struct PokePickerMenu *menu, u16 species);
-static void UpdatePreview(struct PokePickerMenu *menu);
-static void DestroyPreview(struct PokePickerMenu *menu);
-
-static void PrintText(u8 windowId, const u8 *text, u8 x, u8 y)
+// Type icon tiles: gMoveTypes_Gfx is the concatenated 4bpp sheet used by the
+// summary screen. The size is the real uncompressed sheet size.
+static const struct CompressedSpriteSheet sPokePickerTypeIconSheet =
 {
-    AddTextPrinterParameterized(windowId, FONT_NORMAL, text, x, y, TEXT_SKIP_DRAW, NULL);
+    .data = gMoveTypes_Gfx,
+    .size = (NUMBER_OF_MON_TYPES + CONTEST_CATEGORIES_COUNT) * 0x100,
+    .tag = TAG_POKEPICKER_TYPE_ICONS,
+};
+
+#define POKE_PICKER_TYPE_ANIM(name, frame) \
+    static const union AnimCmd sPokePickerAnim_##name[] = { ANIMCMD_FRAME((frame) * 8, 0, FALSE, FALSE), ANIMCMD_END };
+
+POKE_PICKER_TYPE_ANIM(TypeNormal, TYPE_NORMAL)
+POKE_PICKER_TYPE_ANIM(TypeFighting, TYPE_FIGHTING)
+POKE_PICKER_TYPE_ANIM(TypeFlying, TYPE_FLYING)
+POKE_PICKER_TYPE_ANIM(TypePoison, TYPE_POISON)
+POKE_PICKER_TYPE_ANIM(TypeGround, TYPE_GROUND)
+POKE_PICKER_TYPE_ANIM(TypeRock, TYPE_ROCK)
+POKE_PICKER_TYPE_ANIM(TypeBug, TYPE_BUG)
+POKE_PICKER_TYPE_ANIM(TypeGhost, TYPE_GHOST)
+POKE_PICKER_TYPE_ANIM(TypeSteel, TYPE_STEEL)
+POKE_PICKER_TYPE_ANIM(TypeMystery, TYPE_MYSTERY)
+POKE_PICKER_TYPE_ANIM(TypeFire, TYPE_FIRE)
+POKE_PICKER_TYPE_ANIM(TypeWater, TYPE_WATER)
+POKE_PICKER_TYPE_ANIM(TypeGrass, TYPE_GRASS)
+POKE_PICKER_TYPE_ANIM(TypeElectric, TYPE_ELECTRIC)
+POKE_PICKER_TYPE_ANIM(TypePsychic, TYPE_PSYCHIC)
+POKE_PICKER_TYPE_ANIM(TypeIce, TYPE_ICE)
+POKE_PICKER_TYPE_ANIM(TypeDragon, TYPE_DRAGON)
+POKE_PICKER_TYPE_ANIM(TypeDark, TYPE_DARK)
+POKE_PICKER_TYPE_ANIM(TypeFairy, TYPE_FAIRY)
+POKE_PICKER_TYPE_ANIM(CategoryCool, CONTEST_CATEGORY_COOL + NUMBER_OF_MON_TYPES)
+POKE_PICKER_TYPE_ANIM(CategoryBeauty, CONTEST_CATEGORY_BEAUTY + NUMBER_OF_MON_TYPES)
+POKE_PICKER_TYPE_ANIM(CategoryCute, CONTEST_CATEGORY_CUTE + NUMBER_OF_MON_TYPES)
+POKE_PICKER_TYPE_ANIM(CategorySmart, CONTEST_CATEGORY_SMART + NUMBER_OF_MON_TYPES)
+POKE_PICKER_TYPE_ANIM(CategoryTough, CONTEST_CATEGORY_TOUGH + NUMBER_OF_MON_TYPES)
+
+static const union AnimCmd *const sPokePickerTypeAnimTable[NUMBER_OF_MON_TYPES + CONTEST_CATEGORIES_COUNT] =
+{
+    sPokePickerAnim_TypeNormal,
+    sPokePickerAnim_TypeFighting,
+    sPokePickerAnim_TypeFlying,
+    sPokePickerAnim_TypePoison,
+    sPokePickerAnim_TypeGround,
+    sPokePickerAnim_TypeRock,
+    sPokePickerAnim_TypeBug,
+    sPokePickerAnim_TypeGhost,
+    sPokePickerAnim_TypeSteel,
+    sPokePickerAnim_TypeMystery,
+    sPokePickerAnim_TypeFire,
+    sPokePickerAnim_TypeWater,
+    sPokePickerAnim_TypeGrass,
+    sPokePickerAnim_TypeElectric,
+    sPokePickerAnim_TypePsychic,
+    sPokePickerAnim_TypeIce,
+    sPokePickerAnim_TypeDragon,
+    sPokePickerAnim_TypeDark,
+    sPokePickerAnim_TypeFairy,
+    sPokePickerAnim_CategoryCool,
+    sPokePickerAnim_CategoryBeauty,
+    sPokePickerAnim_CategoryCute,
+    sPokePickerAnim_CategorySmart,
+    sPokePickerAnim_CategoryTough,
+};
+
+// Duplicate of the summary screen's type -> OBJ palette table (it is static
+// there). Banks are shifted from 13/14/15 to 10/11/12 so PokePicker never
+// touches the summary's banks.
+static const u8 sPokePickerTypeToOamPaletteNum[NUMBER_OF_MON_TYPES + CONTEST_CATEGORIES_COUNT] =
+{
+    [TYPE_NORMAL] = POKE_PICKER_TYPE_PALETTE_BASE,
+    [TYPE_FIGHTING] = POKE_PICKER_TYPE_PALETTE_BASE,
+    [TYPE_FLYING] = POKE_PICKER_TYPE_PALETTE_BASE + 1,
+    [TYPE_POISON] = POKE_PICKER_TYPE_PALETTE_BASE + 1,
+    [TYPE_GROUND] = POKE_PICKER_TYPE_PALETTE_BASE,
+    [TYPE_ROCK] = POKE_PICKER_TYPE_PALETTE_BASE,
+    [TYPE_BUG] = POKE_PICKER_TYPE_PALETTE_BASE + 2,
+    [TYPE_GHOST] = POKE_PICKER_TYPE_PALETTE_BASE + 1,
+    [TYPE_STEEL] = POKE_PICKER_TYPE_PALETTE_BASE,
+    [TYPE_MYSTERY] = POKE_PICKER_TYPE_PALETTE_BASE + 2,
+    [TYPE_FIRE] = POKE_PICKER_TYPE_PALETTE_BASE,
+    [TYPE_WATER] = POKE_PICKER_TYPE_PALETTE_BASE + 1,
+    [TYPE_GRASS] = POKE_PICKER_TYPE_PALETTE_BASE + 2,
+    [TYPE_ELECTRIC] = POKE_PICKER_TYPE_PALETTE_BASE,
+    [TYPE_PSYCHIC] = POKE_PICKER_TYPE_PALETTE_BASE + 1,
+    [TYPE_ICE] = POKE_PICKER_TYPE_PALETTE_BASE + 1,
+    [TYPE_DRAGON] = POKE_PICKER_TYPE_PALETTE_BASE + 2,
+    [TYPE_DARK] = POKE_PICKER_TYPE_PALETTE_BASE,
+    [TYPE_FAIRY] = POKE_PICKER_TYPE_PALETTE_BASE + 1,
+    [NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_COOL] = POKE_PICKER_TYPE_PALETTE_BASE,
+    [NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_BEAUTY] = POKE_PICKER_TYPE_PALETTE_BASE + 1,
+    [NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_CUTE] = POKE_PICKER_TYPE_PALETTE_BASE + 1,
+    [NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_SMART] = POKE_PICKER_TYPE_PALETTE_BASE + 2,
+    [NUMBER_OF_MON_TYPES + CONTEST_CATEGORY_TOUGH] = POKE_PICKER_TYPE_PALETTE_BASE,
+};
+
+static const struct OamData sPokePickerTypeIconOam =
+{
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(32x16),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(32x16),
+    .tileNum = 0,
+    .priority = 2,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+// The type palettes are placed at fixed OBJ banks 10/11/12 with
+// LoadCompressedPalette, so no sprite-palette tag is registered for them.
+// paletteTag is therefore TAG_NONE: CreateSprite must not call
+// IndexOfSpritePaletteTag (it would return 0xFF for an unregistered tag), and
+// PokePicker_CreateTypeIcon sets sprite->oam.paletteNum explicitly from
+// sPokePickerTypeToOamPaletteNum. No AllocSpritePalette/FreeSpritePaletteByTag
+// is involved, so banks 10/11/12 stay owned by the fixed load.
+static const struct SpriteTemplate sPokePickerTypeIconTemplate =
+{
+    .tileTag = TAG_POKEPICKER_TYPE_ICONS,
+    .paletteTag = TAG_NONE,
+    .oam = &sPokePickerTypeIconOam,
+    .anims = sPokePickerTypeAnimTable,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy,
+};
+
+// Mirrors ResetOtherVideoRegisters from src/pokedex_plus_hgss.c. That function
+// is static there, so PokePicker keeps its own copy (R11).
+static void ResetPokePickerVideoRegisters(u16 regBits)
+{
+    if (!(regBits & DISPCNT_BG0_ON))
+    {
+        ClearGpuRegBits(0, DISPCNT_BG0_ON);
+        SetGpuReg(REG_OFFSET_BG0CNT, 0);
+        SetGpuReg(REG_OFFSET_BG0HOFS, 0);
+        SetGpuReg(REG_OFFSET_BG0VOFS, 0);
+    }
+    if (!(regBits & DISPCNT_BG1_ON))
+    {
+        ClearGpuRegBits(0, DISPCNT_BG1_ON);
+        SetGpuReg(REG_OFFSET_BG1CNT, 0);
+        SetGpuReg(REG_OFFSET_BG1HOFS, 0);
+        SetGpuReg(REG_OFFSET_BG1VOFS, 0);
+    }
+    if (!(regBits & DISPCNT_BG2_ON))
+    {
+        ClearGpuRegBits(0, DISPCNT_BG2_ON);
+        SetGpuReg(REG_OFFSET_BG2CNT, 0);
+        SetGpuReg(REG_OFFSET_BG2HOFS, 0);
+        SetGpuReg(REG_OFFSET_BG2VOFS, 0);
+    }
+    if (!(regBits & DISPCNT_BG3_ON))
+    {
+        ClearGpuRegBits(0, DISPCNT_BG3_ON);
+        SetGpuReg(REG_OFFSET_BG3CNT, 0);
+        SetGpuReg(REG_OFFSET_BG3HOFS, 0);
+        SetGpuReg(REG_OFFSET_BG3VOFS, 0);
+    }
+    if (!(regBits & DISPCNT_OBJ_ON))
+    {
+        ClearGpuRegBits(0, DISPCNT_OBJ_ON);
+        ResetSpriteData();
+        FreeAllSpritePalettes();
+        gReservedSpritePaletteCount = 8;
+    }
 }
 
-static void PrintSmallText(u8 windowId, const u8 *text, u8 x, u8 y)
+static void VBlankCB_PokePicker(void)
 {
-    AddTextPrinterParameterized(windowId, FONT_SMALL, text, x, y, TEXT_SKIP_DRAW, NULL);
+    LoadOam();
+    ProcessSpriteCopyRequests();
+    TransferPlttBuffer();
 }
 
-// The 001-386 list skips national dex numbers without a valid species.
-// The mapping is cached in the menu state so navigation never walks the
-// whole species table again.
-static void BuildSpeciesList(struct PokePickerMenu *menu)
+static void CB2_PokePicker(void)
 {
-    u16 natNum;
-    u16 count = 0;
+    RunTasks();
+    AnimateSprites();
+    BuildOamBuffer();
+    UpdatePaletteFade();
+}
 
-    menu->speciesCount = 0;
-    if (menu->natNums == NULL)
+static void PokePicker_CreateTypeIcon(u8 typeId, u16 *spriteId, u8 x, u8 y)
+{
+    u8 spriteId2;
+
+    if (typeId >= NUMBER_OF_MON_TYPES)
         return;
 
-    for (natNum = 1; natNum <= WILD_OVERRIDE_MAX_NATIONAL_DEX; natNum++)
-    {
-        if (NationalPokedexNumToSpecies(natNum) != SPECIES_NONE)
-            menu->natNums[count++] = natNum;
-    }
-
-    menu->speciesCount = count;
-}
-
-static u16 GetNatNumFromIndex(struct PokePickerMenu *menu, u16 index)
-{
-    if (menu->natNums == NULL || index >= menu->speciesCount)
-        return NATIONAL_DEX_BULBASAUR;
-
-    return menu->natNums[index];
-}
-
-static u16 GetIndexFromSpecies(struct PokePickerMenu *menu, u16 species)
-{
-    u16 natNum = SpeciesToNationalPokedexNum(species);
-    u16 i;
-
-    if (natNum == 0 || menu->natNums == NULL)
-        return 0;
-
-    for (i = 0; i < menu->speciesCount; i++)
-    {
-        if (menu->natNums[i] == natNum)
-            return i;
-    }
-
-    return 0;
-}
-
-static u16 GetVisibleSpeciesNatNum(struct PokePickerMenu *menu)
-{
-    return GetNatNumFromIndex(menu, menu->speciesScroll + menu->speciesRow);
-}
-
-static u16 GetJumpNatNum(struct PokePickerMenu *menu)
-{
-    return menu->jumpDigits[0] * 100 + menu->jumpDigits[1] * 10 + menu->jumpDigits[2];
-}
-
-static bool8 IsJumpNatNumValid(struct PokePickerMenu *menu, u16 natNum)
-{
-    u16 i;
-
-    if (natNum == 0 || natNum > WILD_OVERRIDE_MAX_NATIONAL_DEX)
-        return FALSE;
-
-    if (NationalPokedexNumToSpecies(natNum) == SPECIES_NONE)
-        return FALSE;
-
-    if (menu->natNums == NULL)
-        return FALSE;
-
-    for (i = 0; i < menu->speciesCount; i++)
-    {
-        if (menu->natNums[i] == natNum)
-            return TRUE;
-    }
-
-    return FALSE;
-}
-
-static void DestroyPreview(struct PokePickerMenu *menu)
-{
-    if (menu->previewSpriteId != POKE_PICKER_PREVIEW_NONE)
-    {
-        FreeAndDestroyMonPicSprite(menu->previewSpriteId);
-        menu->previewSpriteId = POKE_PICKER_PREVIEW_NONE;
-    }
-}
-
-static void UpdatePreview(struct PokePickerMenu *menu)
-{
-    u16 natNum = GetVisibleSpeciesNatNum(menu);
-    u16 species = NationalPokedexNumToSpecies(natNum);
-
-    DestroyPreview(menu);
-    menu->type1 = TYPE_NORMAL;
-    menu->type2 = TYPE_NORMAL;
-
-    if (species == SPECIES_NONE || species == SPECIES_EGG)
+    spriteId2 = CreateSprite(&sPokePickerTypeIconTemplate, x, y, 2);
+    if (spriteId2 >= MAX_SPRITES)
         return;
 
-    menu->type1 = GetTypeBySpecies(species, 0);
-    menu->type2 = GetTypeBySpecies(species, 1);
-    if (menu->type1 >= NUMBER_OF_MON_TYPES)
-        menu->type1 = TYPE_NORMAL;
-    if (menu->type2 >= NUMBER_OF_MON_TYPES)
-        menu->type2 = menu->type1;
-
-    // The preview always occupies OBJ palette 0. HideStartMenuWindow/ClearStdWindow
-    // do not touch it, so the palette is restored when the overlay closes.
-    if (menu->shiny == WILD_OVERRIDE_SHINY_FORCED)
-        menu->previewSpriteId = CreateMonPicSprite_HandleDeoxys(species, 0, 0, TRUE, POKE_PICKER_PREVIEW_X, POKE_PICKER_PREVIEW_Y, 0, TAG_NONE);
-    else
-        menu->previewSpriteId = CreateMonSpriteFromNationalDexNumber(natNum, POKE_PICKER_PREVIEW_X, POKE_PICKER_PREVIEW_Y, 0);
+    StartSpriteAnim(&gSprites[spriteId2], typeId);
+    gSprites[spriteId2].oam.paletteNum = sPokePickerTypeToOamPaletteNum[typeId];
+    *spriteId = spriteId2;
 }
 
-static void DrawPokePickerMenu(struct PokePickerMenu *menu)
-{
-    FillWindowPixelBuffer(menu->windowId, PIXEL_FILL(1));
-
-    switch (menu->screen)
-    {
-    case POKE_PICKER_SPECIES:
-        DrawSpeciesScreen(menu);
-        break;
-    case POKE_PICKER_JUMP:
-        DrawJumpScreen(menu);
-        break;
-    case POKE_PICKER_CONFIRM_DEACTIVATE:
-        DrawConfirmScreen(menu, gText_PokePickerClearQuestion);
-        break;
-    case POKE_PICKER_WARNING:
-        DrawConfirmScreen(menu, gText_PokePickerWarning);
-        break;
-    case POKE_PICKER_MESSAGE:
-        DrawMessageScreen(menu);
-        break;
-    case POKE_PICKER_CONFIG:
-    default:
-        DrawConfigScreen(menu);
-        break;
-    }
-
-    CopyWindowToVram(menu->windowId, COPYWIN_FULL);
-}
-
-static void DrawConfigScreen(struct PokePickerMenu *menu)
-{
-    const u8 *labels[POKE_PICKER_ROW_COUNT] =
-    {
-        gText_PokePickerSpecies,
-        gText_PokePickerLevel,
-        gText_PokePickerMode,
-        gText_PokePickerShiny,
-        gText_PokePickerActivate,
-        gText_PokePickerClear,
-    };
-    u8 i;
-
-    if (WildOverride_IsActive())
-        PrintText(menu->windowId, gText_PokePickerPinActive, POKE_PICKER_LABEL_X, POKE_PICKER_STATUS_Y);
-    else
-        PrintText(menu->windowId, gText_PokePickerNoPin, POKE_PICKER_LABEL_X, POKE_PICKER_STATUS_Y);
-
-    for (i = 0; i < POKE_PICKER_ROW_COUNT; i++)
-    {
-        u8 y = POKE_PICKER_ROW_Y(i);
-
-        PrintText(menu->windowId, labels[i], POKE_PICKER_LABEL_X, y);
-
-        if (i == menu->cursor)
-            PrintText(menu->windowId, gText_PokePickerCursor, POKE_PICKER_CURSOR_X, y);
-
-        switch (i)
-        {
-        case POKE_PICKER_ROW_SPECIES:
-            PrintText(menu->windowId, gSpeciesNames[menu->species], POKE_PICKER_VALUE_X, y);
-            break;
-        case POKE_PICKER_ROW_LEVEL:
-            if (menu->level == WILD_OVERRIDE_NATURAL_LEVEL)
-            {
-                PrintText(menu->windowId, gText_PokePickerNatural, POKE_PICKER_VALUE_X, y);
-            }
-            else
-            {
-                ConvertIntToDecimalStringN(gStringVar1, menu->level, STR_CONV_MODE_LEFT_ALIGN, 3);
-                PrintText(menu->windowId, gStringVar1, POKE_PICKER_VALUE_X, y);
-            }
-            break;
-        case POKE_PICKER_ROW_MODE:
-            if (menu->mode == WILD_OVERRIDE_PERSISTENT)
-                PrintText(menu->windowId, gText_PokePickerPersistent, POKE_PICKER_VALUE_X, y);
-            else
-                PrintText(menu->windowId, gText_PokePickerOnce, POKE_PICKER_VALUE_X, y);
-            break;
-        case POKE_PICKER_ROW_SHINY:
-            if (menu->shiny == WILD_OVERRIDE_SHINY_FORCED)
-                PrintText(menu->windowId, gText_PokePickerForced, POKE_PICKER_VALUE_X, y);
-            else
-                PrintText(menu->windowId, gText_PokePickerNatural, POKE_PICKER_VALUE_X, y);
-            break;
-        }
-    }
-}
-
-static void DrawSpeciesScreen(struct PokePickerMenu *menu)
-{
-    u16 total = menu->speciesCount;
-    u16 natNum;
-    u16 species;
-    u8 i;
-
-    PrintText(menu->windowId, gText_PokePickerSpecies, POKE_PICKER_LABEL_X, POKE_PICKER_SPECIES_HEADER_Y);
-
-    for (i = 0; i < POKE_PICKER_SPECIES_ROWS; i++)
-    {
-        u8 y = POKE_PICKER_ROW_Y(i);
-        u16 index = menu->speciesScroll + i;
-
-        if (index >= total)
-            break;
-
-        natNum = GetNatNumFromIndex(menu, index);
-        species = NationalPokedexNumToSpecies(natNum);
-
-        ConvertIntToDecimalStringN(gStringVar1, natNum, STR_CONV_MODE_LEADING_ZEROS, 3);
-        PrintText(menu->windowId, gStringVar1, POKE_PICKER_SPECIES_NUMBER_X, y);
-        PrintText(menu->windowId, gSpeciesNames[species], POKE_PICKER_SPECIES_NAME_X, y);
-
-        if (i == menu->speciesRow)
-            PrintText(menu->windowId, gText_PokePickerCursor, POKE_PICKER_SPECIES_CURSOR_X, y);
-    }
-
-    natNum = GetVisibleSpeciesNatNum(menu);
-    species = NationalPokedexNumToSpecies(natNum);
-    if (species == SPECIES_NONE || species == SPECIES_EGG)
-        return;
-
-    PrintText(menu->windowId, gSpeciesNames[species], POKE_PICKER_SPECIES_INFO_X, POKE_PICKER_SPECIES_NAME_Y);
-    PrintText(menu->windowId, gTypeNames[menu->type1], POKE_PICKER_SPECIES_INFO_X, POKE_PICKER_SPECIES_TYPE1_Y);
-    if (menu->type2 != menu->type1 && menu->type2 != TYPE_NONE)
-        PrintText(menu->windowId, gTypeNames[menu->type2], POKE_PICKER_SPECIES_INFO_X, POKE_PICKER_SPECIES_TYPE2_Y);
-}
-
-static void DrawJumpScreen(struct PokePickerMenu *menu)
-{
-    u16 natNum = GetJumpNatNum(menu);
-    u8 i;
-
-    PrintText(menu->windowId, gText_PokePickerJump, POKE_PICKER_LABEL_X, POKE_PICKER_JUMP_TITLE_Y);
-
-    for (i = 0; i < POKE_PICKER_JUMP_DIGITS; i++)
-    {
-        ConvertIntToDecimalStringN(gStringVar1, menu->jumpDigits[i], STR_CONV_MODE_LEADING_ZEROS, 1);
-        PrintText(menu->windowId, gStringVar1, POKE_PICKER_JUMP_DIGIT_X + i * POKE_PICKER_JUMP_DIGIT_SPACING, POKE_PICKER_JUMP_DIGITS_Y);
-    }
-
-    PrintText(menu->windowId, gText_PokePickerCursor,
-              POKE_PICKER_JUMP_DIGIT_X + menu->jumpPos * POKE_PICKER_JUMP_DIGIT_SPACING - 2,
-              POKE_PICKER_JUMP_CURSOR_Y);
-
-    if (IsJumpNatNumValid(menu, natNum))
-        PrintText(menu->windowId, gSpeciesNames[NationalPokedexNumToSpecies(natNum)], POKE_PICKER_JUMP_NAME_X, POKE_PICKER_JUMP_NAME_Y);
-
-    PrintSmallText(menu->windowId, gText_PokePickerJumpHint, POKE_PICKER_JUMP_HINT_X, POKE_PICKER_JUMP_HINT_Y);
-}
-
-static void DrawConfirmScreen(struct PokePickerMenu *menu, const u8 *question)
-{
-    PrintText(menu->windowId, question, POKE_PICKER_QUESTION_X, POKE_PICKER_QUESTION_Y);
-    PrintText(menu->windowId, gText_PokePickerYes, POKE_PICKER_CONFIRM_YES_X, POKE_PICKER_CONFIRM_Y);
-    PrintText(menu->windowId, gText_PokePickerNo, POKE_PICKER_CONFIRM_NO_X, POKE_PICKER_CONFIRM_Y);
-
-    if (menu->confirmChoice)
-        PrintText(menu->windowId, gText_PokePickerCursor, POKE_PICKER_CONFIRM_CURSOR_YES, POKE_PICKER_CONFIRM_Y);
-    else
-        PrintText(menu->windowId, gText_PokePickerCursor, POKE_PICKER_CONFIRM_CURSOR_NO, POKE_PICKER_CONFIRM_Y);
-}
-
-static void DrawMessageScreen(struct PokePickerMenu *menu)
-{
-    PrintText(menu->windowId, menu->messageText, POKE_PICKER_MESSAGE_X, POKE_PICKER_MESSAGE_Y);
-}
-
-static void OpenSpeciesScreen(struct PokePickerMenu *menu)
-{
-    u16 total = menu->speciesCount;
-    u16 index = GetIndexFromSpecies(menu, menu->species);
-    u16 maxScroll;
-
-    if (total == 0)
-        return;
-
-    if (index > total - 1)
-        index = total - 1;
-
-    maxScroll = (total > POKE_PICKER_SPECIES_ROWS) ? total - POKE_PICKER_SPECIES_ROWS : 0;
-
-    menu->speciesRow = index % POKE_PICKER_SPECIES_ROWS;
-    menu->speciesScroll = index - menu->speciesRow;
-    if (menu->speciesScroll > maxScroll)
-    {
-        menu->speciesScroll = maxScroll;
-        menu->speciesRow = index - menu->speciesScroll;
-    }
-    menu->screen = POKE_PICKER_SPECIES;
-    menu->needsRedraw = TRUE;
-    UpdatePreview(menu);
-}
-
-static void OpenJumpScreen(struct PokePickerMenu *menu)
-{
-    u16 natNum = GetVisibleSpeciesNatNum(menu);
-
-    menu->jumpDigits[0] = natNum / 100;
-    menu->jumpDigits[1] = (natNum / 10) % 10;
-    menu->jumpDigits[2] = natNum % 10;
-    menu->jumpPos = 0;
-
-    DestroyPreview(menu);
-    menu->screen = POKE_PICKER_JUMP;
-    menu->needsRedraw = TRUE;
-}
-
-static void ConfirmJump(struct PokePickerMenu *menu)
-{
-    u16 natNum = GetJumpNatNum(menu);
-    u16 total = menu->speciesCount;
-    u16 index;
-    u16 maxScroll;
-
-    if (!IsJumpNatNumValid(menu, natNum))
-    {
-        menu->messageText = gText_PokePickerInvalid;
-        menu->messageReturn = POKE_PICKER_RETURN_JUMP;
-        menu->screen = POKE_PICKER_MESSAGE;
-        menu->needsRedraw = TRUE;
-        return;
-    }
-
-    for (index = 0; index < total; index++)
-    {
-        if (menu->natNums[index] == natNum)
-            break;
-    }
-
-    maxScroll = (total > POKE_PICKER_SPECIES_ROWS) ? total - POKE_PICKER_SPECIES_ROWS : 0;
-
-    menu->speciesRow = index % POKE_PICKER_SPECIES_ROWS;
-    menu->speciesScroll = index - menu->speciesRow;
-    if (menu->speciesScroll > maxScroll)
-    {
-        menu->speciesScroll = maxScroll;
-        menu->speciesRow = index - menu->speciesScroll;
-    }
-    menu->screen = POKE_PICKER_SPECIES;
-    menu->needsRedraw = TRUE;
-    UpdatePreview(menu);
-}
-
-static void MoveSpeciesCursor(struct PokePickerMenu *menu, s8 delta)
-{
-    s16 total = menu->speciesCount;
-    s16 index = menu->speciesScroll + menu->speciesRow;
-    s16 maxScroll;
-    u16 oldNatNum;
-
-    if (total <= 0)
-        return;
-
-    oldNatNum = GetVisibleSpeciesNatNum(menu);
-
-    index += delta;
-    if (index < 0)
-        index = 0;
-    if (index > total - 1)
-        index = total - 1;
-
-    maxScroll = (total > POKE_PICKER_SPECIES_ROWS) ? total - POKE_PICKER_SPECIES_ROWS : 0;
-
-    if (menu->speciesScroll > index)
-        menu->speciesScroll = index;
-    if (index >= menu->speciesScroll + POKE_PICKER_SPECIES_ROWS)
-        menu->speciesScroll = index - (POKE_PICKER_SPECIES_ROWS - 1);
-    if (menu->speciesScroll > maxScroll)
-        menu->speciesScroll = maxScroll;
-    menu->speciesRow = index - menu->speciesScroll;
-
-    if (GetVisibleSpeciesNatNum(menu) != oldNatNum)
-        UpdatePreview(menu);
-}
-
-static void PageSpeciesList(struct PokePickerMenu *menu, s8 pages)
-{
-    s16 total = menu->speciesCount;
-    s16 maxScroll;
-    s16 scroll;
-    u16 oldNatNum;
-
-    if (total <= 0)
-        return;
-
-    oldNatNum = GetVisibleSpeciesNatNum(menu);
-
-    maxScroll = (total > POKE_PICKER_SPECIES_ROWS) ? total - POKE_PICKER_SPECIES_ROWS : 0;
-
-    if (maxScroll == 0)
-        return;
-
-    if (pages > 0)
-    {
-        if (menu->speciesScroll >= maxScroll)
-            scroll = 0;
-        else
-            scroll = menu->speciesScroll + POKE_PICKER_SPECIES_ROWS;
-
-        if (scroll > maxScroll)
-            scroll = maxScroll;
-    }
-    else
-    {
-        if (menu->speciesScroll == 0)
-            scroll = maxScroll;
-        else
-            scroll = menu->speciesScroll - POKE_PICKER_SPECIES_ROWS;
-
-        if (scroll < 0)
-            scroll = 0;
-    }
-
-    menu->speciesScroll = scroll;
-    if (menu->speciesScroll + menu->speciesRow > total - 1)
-        menu->speciesRow = total - 1 - menu->speciesScroll;
-
-    if (GetVisibleSpeciesNatNum(menu) != oldNatNum)
-        UpdatePreview(menu);
-}
-
-static void AttemptActivate(struct PokePickerMenu *menu)
+static void PokePicker_CreatePreview(struct PokePicker *picker)
 {
     struct WildOverrideConfig config;
+    u16 species;
+    u16 natNum;
+    u8 type1;
+    u8 type2;
 
-    config.species = menu->species;
-    config.level = menu->level;
-    config.mode = menu->mode;
-    config.shiny = menu->shiny;
+    WildOverride_GetConfig(&config);
+    if (WildOverride_IsActive() && config.species != SPECIES_NONE)
+        species = config.species;
+    else
+        species = SPECIES_BULBASAUR;
 
-    if (!WildOverride_Validate(&config))
-    {
-        menu->messageText = gText_PokePickerInvalid;
-        menu->messageReturn = POKE_PICKER_RETURN_CONFIG;
-        menu->screen = POKE_PICKER_MESSAGE;
-        menu->needsRedraw = TRUE;
-        return;
-    }
+    natNum = SpeciesToNationalPokedexNum(species);
+    if (natNum == 0 || natNum > WILD_OVERRIDE_MAX_NATIONAL_DEX)
+        natNum = NATIONAL_DEX_BULBASAUR;
 
-    if (!sPokePickerWarningShown)
-    {
-        menu->confirmChoice = 0; // default to NO
-        menu->screen = POKE_PICKER_WARNING;
-        menu->needsRedraw = TRUE;
-        return;
-    }
+    // Normal sprite for every mode (R19). The preview always uses OBJ bank 0.
+    picker->previewSpriteId = CreateMonSpriteFromNationalDexNumber(natNum, POKE_PICKER_PREVIEW_X, POKE_PICKER_PREVIEW_Y, 0);
+    if (picker->previewSpriteId >= MAX_SPRITES)
+        picker->previewSpriteId = POKE_PICKER_SPRITE_NONE;
 
-    WildOverride_Activate(&config);
-    menu->messageText = gText_PokePickerPinActive;
-    menu->messageReturn = POKE_PICKER_RETURN_CLOSE;
-    menu->screen = POKE_PICKER_MESSAGE;
-    menu->needsRedraw = TRUE;
+    type1 = GetTypeBySpecies(species, 1);
+    type2 = GetTypeBySpecies(species, 2);
+    if (type1 >= NUMBER_OF_MON_TYPES)
+        type1 = TYPE_NORMAL;
+    if (type2 >= NUMBER_OF_MON_TYPES)
+        type2 = type1;
+
+    picker->typeSpriteIds[0] = POKE_PICKER_SPRITE_NONE;
+    picker->typeSpriteIds[1] = POKE_PICKER_SPRITE_NONE;
+
+    PokePicker_CreateTypeIcon(type1, &picker->typeSpriteIds[0], POKE_PICKER_TYPE1_X, POKE_PICKER_TYPE1_Y);
+    if (type2 != type1)
+        PokePicker_CreateTypeIcon(type2, &picker->typeSpriteIds[1], POKE_PICKER_TYPE2_X, POKE_PICKER_TYPE2_Y);
 }
 
-static void HandleConfigInput(struct PokePickerMenu *menu)
+static void PokePicker_DestroyPreview(struct PokePicker *picker)
 {
-    if (JOY_REPEAT(DPAD_UP))
+    u8 i;
+
+    if (picker->previewSpriteId != POKE_PICKER_SPRITE_NONE)
     {
-        PlaySE(SE_SELECT);
-        menu->cursor = (menu->cursor == 0) ? POKE_PICKER_ROW_COUNT - 1 : menu->cursor - 1;
-        menu->needsRedraw = TRUE;
+        FreeAndDestroyMonPicSprite(picker->previewSpriteId);
+        picker->previewSpriteId = POKE_PICKER_SPRITE_NONE;
     }
 
-    if (JOY_REPEAT(DPAD_DOWN))
+    for (i = 0; i < POKE_PICKER_TYPE_ICON_COUNT; i++)
     {
-        PlaySE(SE_SELECT);
-        menu->cursor = (menu->cursor + 1 >= POKE_PICKER_ROW_COUNT) ? 0 : menu->cursor + 1;
-        menu->needsRedraw = TRUE;
-    }
-
-    switch (menu->cursor)
-    {
-    case POKE_PICKER_ROW_LEVEL:
-        if (JOY_REPEAT(DPAD_RIGHT))
+        if (picker->typeSpriteIds[i] != POKE_PICKER_SPRITE_NONE)
         {
-            if (menu->level == WILD_OVERRIDE_NATURAL_LEVEL)
-                menu->level = 1;
-            else if (menu->level < WILD_OVERRIDE_MAX_LEVEL)
-                menu->level++;
-            PlaySE(SE_SELECT);
-            menu->needsRedraw = TRUE;
+            DestroySprite(&gSprites[picker->typeSpriteIds[i]]);
+            picker->typeSpriteIds[i] = POKE_PICKER_SPRITE_NONE;
         }
-        if (JOY_REPEAT(DPAD_LEFT))
-        {
-            if (menu->level == WILD_OVERRIDE_NATURAL_LEVEL)
-                menu->level = WILD_OVERRIDE_MAX_LEVEL;
-            else if (menu->level <= 1)
-                menu->level = WILD_OVERRIDE_NATURAL_LEVEL;
-            else
-                menu->level--;
-            PlaySE(SE_SELECT);
-            menu->needsRedraw = TRUE;
-        }
-        break;
-    case POKE_PICKER_ROW_MODE:
-        if (JOY_NEW(DPAD_RIGHT | DPAD_LEFT))
-        {
-            menu->mode = (menu->mode == WILD_OVERRIDE_ONCE) ? WILD_OVERRIDE_PERSISTENT : WILD_OVERRIDE_ONCE;
-            PlaySE(SE_SELECT);
-            menu->needsRedraw = TRUE;
-        }
-        break;
-    case POKE_PICKER_ROW_SHINY:
-        if (JOY_NEW(DPAD_RIGHT | DPAD_LEFT))
-        {
-            menu->shiny = (menu->shiny == WILD_OVERRIDE_SHINY_NATURAL) ? WILD_OVERRIDE_SHINY_FORCED : WILD_OVERRIDE_SHINY_NATURAL;
-            PlaySE(SE_SELECT);
-            menu->needsRedraw = TRUE;
-        }
-        break;
-    }
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-
-        switch (menu->cursor)
-        {
-        case POKE_PICKER_ROW_SPECIES:
-            OpenSpeciesScreen(menu);
-            break;
-        case POKE_PICKER_ROW_ACTIVATE:
-            AttemptActivate(menu);
-            break;
-        case POKE_PICKER_ROW_CLEAR:
-            menu->confirmChoice = 0; // default to NO
-            menu->screen = POKE_PICKER_CONFIRM_DEACTIVATE;
-            menu->needsRedraw = TRUE;
-            break;
-        }
-    }
-
-    if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        PokePicker_Destroy();
-        return;
-    }
-
-    if (JOY_NEW(START_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        PokePicker_Destroy();
-        return;
     }
 }
 
-static void HandleSpeciesInput(struct PokePickerMenu *menu)
+static void PokePicker_SnapshotObjPalettes(struct PokePicker *picker)
 {
-    if (JOY_REPEAT(DPAD_UP))
-    {
-        PlaySE(SE_SELECT);
-        MoveSpeciesCursor(menu, -1);
-        menu->needsRedraw = TRUE;
-    }
+    u8 i;
 
-    if (JOY_REPEAT(DPAD_DOWN))
-    {
-        PlaySE(SE_SELECT);
-        MoveSpeciesCursor(menu, 1);
-        menu->needsRedraw = TRUE;
-    }
-
-    if (menu->pageWrapLatch == 1 && !JOY_HELD(DPAD_LEFT))
-        menu->pageWrapLatch = 0;
-    if (menu->pageWrapLatch == 2 && !JOY_HELD(DPAD_RIGHT))
-        menu->pageWrapLatch = 0;
-
-    if (JOY_NEW(L_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        PageSpeciesList(menu, -1);
-        menu->needsRedraw = TRUE;
-    }
-    else if (JOY_NEW(DPAD_LEFT))
-    {
-        PlaySE(SE_SELECT);
-        PageSpeciesList(menu, -1);
-        if (menu->speciesCount > POKE_PICKER_SPECIES_ROWS && menu->speciesScroll == menu->speciesCount - POKE_PICKER_SPECIES_ROWS)
-            menu->pageWrapLatch = 1;
-        menu->needsRedraw = TRUE;
-    }
-    else if (JOY_REPEAT(DPAD_LEFT) && menu->pageWrapLatch == 0)
-    {
-        u16 maxScroll = (menu->speciesCount > POKE_PICKER_SPECIES_ROWS) ? menu->speciesCount - POKE_PICKER_SPECIES_ROWS : 0;
-
-        PlaySE(SE_SELECT);
-        if (maxScroll != 0 && menu->speciesScroll == 0)
-            menu->pageWrapLatch = 1;
-        PageSpeciesList(menu, -1);
-        menu->needsRedraw = TRUE;
-    }
-
-    if (JOY_NEW(R_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        PageSpeciesList(menu, 1);
-        menu->needsRedraw = TRUE;
-    }
-    else if (JOY_NEW(DPAD_RIGHT))
-    {
-        PlaySE(SE_SELECT);
-        PageSpeciesList(menu, 1);
-        if (menu->speciesCount > POKE_PICKER_SPECIES_ROWS && menu->speciesScroll == 0)
-            menu->pageWrapLatch = 2;
-        menu->needsRedraw = TRUE;
-    }
-    else if (JOY_REPEAT(DPAD_RIGHT) && menu->pageWrapLatch == 0)
-    {
-        u16 maxScroll = (menu->speciesCount > POKE_PICKER_SPECIES_ROWS) ? menu->speciesCount - POKE_PICKER_SPECIES_ROWS : 0;
-
-        PlaySE(SE_SELECT);
-        if (maxScroll != 0 && menu->speciesScroll >= maxScroll)
-            menu->pageWrapLatch = 2;
-        PageSpeciesList(menu, 1);
-        menu->needsRedraw = TRUE;
-    }
-
-    // SELECT opens the numeric jump screen.
-    if (JOY_NEW(SELECT_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        OpenJumpScreen(menu);
-        return;
-    }
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        menu->species = NationalPokedexNumToSpecies(GetVisibleSpeciesNatNum(menu));
-        DestroyPreview(menu);
-        menu->screen = POKE_PICKER_CONFIG;
-        menu->needsRedraw = TRUE;
-        return;
-    }
-
-    if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        DestroyPreview(menu);
-        menu->screen = POKE_PICKER_CONFIG;
-        menu->needsRedraw = TRUE;
-        return;
-    }
-
-    if (JOY_NEW(START_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        PokePicker_Destroy();
-        return;
-    }
+    for (i = 0; i < POKE_PICKER_OBJ_BANK_COUNT; i++)
+        memcpy(picker->savedObjPalette[i], &gPlttBufferUnfaded[OBJ_PLTT_ID(sPokePickerObjBankOffsets[i])], PLTT_SIZE_4BPP);
 }
 
-static void HandleJumpInput(struct PokePickerMenu *menu)
+static void PokePicker_RestoreObjPalettes(struct PokePicker *picker)
 {
-    if (JOY_REPEAT(DPAD_UP))
-    {
-        PlaySE(SE_SELECT);
-        menu->jumpDigits[menu->jumpPos] = (menu->jumpDigits[menu->jumpPos] + 1) % 10;
-        menu->needsRedraw = TRUE;
-    }
+    u8 i;
 
-    if (JOY_REPEAT(DPAD_DOWN))
-    {
-        PlaySE(SE_SELECT);
-        menu->jumpDigits[menu->jumpPos] = (menu->jumpDigits[menu->jumpPos] + 9) % 10;
-        menu->needsRedraw = TRUE;
-    }
-
-    if (JOY_REPEAT(DPAD_LEFT))
-    {
-        PlaySE(SE_SELECT);
-        menu->jumpPos = (menu->jumpPos == 0) ? POKE_PICKER_JUMP_DIGITS - 1 : menu->jumpPos - 1;
-        menu->needsRedraw = TRUE;
-    }
-
-    if (JOY_REPEAT(DPAD_RIGHT))
-    {
-        PlaySE(SE_SELECT);
-        menu->jumpPos = (menu->jumpPos + 1) % POKE_PICKER_JUMP_DIGITS;
-        menu->needsRedraw = TRUE;
-    }
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        ConfirmJump(menu);
-        return;
-    }
-
-    if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        menu->screen = POKE_PICKER_SPECIES;
-        menu->needsRedraw = TRUE;
-        UpdatePreview(menu);
-        return;
-    }
-
-    if (JOY_NEW(START_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        PokePicker_Destroy();
-        return;
-    }
+    for (i = 0; i < POKE_PICKER_OBJ_BANK_COUNT; i++)
+        LoadPalette(picker->savedObjPalette[i], OBJ_PLTT_ID(sPokePickerObjBankOffsets[i]), PLTT_SIZE_4BPP);
 }
 
-static void HandleConfirmInput(struct PokePickerMenu *menu)
+static void PokePicker_Cleanup(void)
 {
-    if (JOY_NEW(DPAD_RIGHT | DPAD_LEFT))
-    {
-        PlaySE(SE_SELECT);
-        menu->confirmChoice = menu->confirmChoice ? 0 : 1;
-        menu->needsRedraw = TRUE;
-    }
+    struct PokePicker *picker = sPokePicker;
 
-    if (JOY_NEW(A_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-
-        if (!menu->confirmChoice)
-        {
-            menu->screen = POKE_PICKER_CONFIG;
-            menu->needsRedraw = TRUE;
-            return;
-        }
-
-        if (menu->screen == POKE_PICKER_CONFIRM_DEACTIVATE)
-        {
-            WildOverride_Clear();
-            menu->screen = POKE_PICKER_CONFIG;
-            menu->needsRedraw = TRUE;
-            return;
-        }
-
-        // POKE_PICKER_WARNING
-        {
-            struct WildOverrideConfig config;
-
-            config.species = menu->species;
-            config.level = menu->level;
-            config.mode = menu->mode;
-            config.shiny = menu->shiny;
-
-            sPokePickerWarningShown = TRUE;
-            WildOverride_Activate(&config);
-            menu->messageText = gText_PokePickerPinActive;
-            menu->messageReturn = POKE_PICKER_RETURN_CLOSE;
-            menu->screen = POKE_PICKER_MESSAGE;
-            menu->needsRedraw = TRUE;
-        }
+    if (picker == NULL)
         return;
+
+    sPokePicker = NULL;
+
+    PokePicker_DestroyPreview(picker);
+    FreeSpriteTilesByTag(TAG_POKEPICKER_TYPE_ICONS);
+    PokePicker_RestoreObjPalettes(picker);
+
+    if (picker->bgTilemap != NULL)
+    {
+        UnsetBgTilemapBuffer(POKE_PICKER_BG);
+        Free(picker->bgTilemap);
     }
 
-    if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        menu->screen = POKE_PICKER_CONFIG;
-        menu->needsRedraw = TRUE;
-        return;
-    }
-
-    if (JOY_NEW(START_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        PokePicker_Destroy();
-        return;
-    }
+    Free(picker);
 }
 
-static void HandleMessageInput(struct PokePickerMenu *menu)
+void PokePickerExitToField(void)
 {
-    if (JOY_NEW(A_BUTTON | B_BUTTON | START_BUTTON))
-    {
-        PlaySE(SE_SELECT);
+    struct PokePicker *picker = sPokePicker;
 
-        if (menu->messageReturn == POKE_PICKER_RETURN_CLOSE)
-        {
-            PokePicker_Destroy();
-            return;
-        }
+    if (picker == NULL || picker->exiting)
+        return;
 
-        if (menu->messageReturn == POKE_PICKER_RETURN_JUMP)
-        {
-            menu->screen = POKE_PICKER_JUMP;
-            menu->needsRedraw = TRUE;
-            return;
-        }
-
-        menu->screen = POKE_PICKER_CONFIG;
-        menu->needsRedraw = TRUE;
-    }
+    picker->exiting = TRUE;
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
 }
 
-static void Task_PokePicker(u8 taskId)
+void Task_PokePicker(u8 taskId)
 {
-    struct PokePickerMenu *menu = sPokePickerMenu;
+    struct PokePicker *picker = sPokePicker;
 
-    if (menu == NULL)
+    if (picker == NULL)
     {
         DestroyTask(taskId);
         return;
     }
 
-    // Wait for the fade-in started by PokePicker_Show.
-    if (gPaletteFade.active)
-        return;
-
-    if (menu->needsRedraw)
+    switch (gTasks[taskId].data[0])
     {
-        DrawPokePickerMenu(menu);
-        menu->needsRedraw = FALSE;
-    }
-
-    switch (menu->screen)
-    {
-    case POKE_PICKER_SPECIES:
-        HandleSpeciesInput(menu);
+    case 0:
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
+        gTasks[taskId].data[0]++;
         break;
-    case POKE_PICKER_JUMP:
-        HandleJumpInput(menu);
+    case 1:
+        if (gPaletteFade.active)
+            break;
+        gTasks[taskId].data[0]++;
         break;
-    case POKE_PICKER_CONFIRM_DEACTIVATE:
-    case POKE_PICKER_WARNING:
-        HandleConfirmInput(menu);
-        break;
-    case POKE_PICKER_MESSAGE:
-        HandleMessageInput(menu);
-        break;
-    case POKE_PICKER_CONFIG:
     default:
-        HandleConfigInput(menu);
+        if (picker->exiting)
+        {
+            if (!gPaletteFade.active)
+            {
+                PokePicker_Cleanup();
+                DestroyTask(taskId);
+                SetMainCallback2(CB2_ReturnToField);
+            }
+            break;
+        }
+
+        if (JOY_NEW(START_BUTTON | B_BUTTON))
+            PokePickerExitToField();
         break;
     }
 }
 
-void PokePicker_Show(void)
+void CB2_OpenPokePicker(void)
 {
-    struct PokePickerMenu *menu;
-    struct WildOverrideConfig config;
-
-    if (sPokePickerMenu != NULL)
-        PokePicker_Destroy();
-
-    menu = AllocZeroed(sizeof(*menu));
-    if (menu == NULL)
+    switch (gMain.state)
     {
-        UnfreezeObjectEvents();
-        UnlockPlayerFieldControls();
-        return;
+    case 0:
+    default:
+        // Allocate and snapshot the field OBJ palettes before anything clears
+        // PLTT or resets the palette state; otherwise the snapshot would
+        // capture zeros (R9).
+        sPokePicker = AllocZeroed(sizeof(struct PokePicker));
+        if (sPokePicker == NULL)
+        {
+            SetMainCallback2(CB2_ReturnToField);
+            break;
+        }
+
+        PokePicker_SnapshotObjPalettes(sPokePicker);
+
+        SetVBlankCallback(NULL);
+        ResetPokePickerVideoRegisters(0);
+        DmaFillLarge16(3, 0, (u8 *)VRAM, VRAM_SIZE, 0x1000);
+        DmaClear32(3, OAM, OAM_SIZE);
+        DmaClear16(3, PLTT, PLTT_SIZE);
+        gMain.state = 1;
+        break;
+    case 1:
+        ScanlineEffect_Stop();
+        ResetTasks();
+        ResetSpriteData();
+        ResetPaletteFade();
+        FreeAllSpritePalettes();
+        // Keep OBJ banks 0-7 (mon sprite + engine) out of the allocator.
+        gReservedSpritePaletteCount = 8;
+        ResetAllPicSprites();
+        gMain.state++;
+        break;
+    case 2:
+        // sPokePicker was allocated (and the palette snapshot taken) in state 0.
+        sPokePicker->bgTilemap = AllocZeroed(BG_SCREEN_SIZE);
+        if (sPokePicker->bgTilemap == NULL)
+        {
+            PokePicker_Cleanup();
+            SetMainCallback2(CB2_ReturnToField);
+            break;
+        }
+
+        ResetBgsAndClearDma3BusyFlags(0);
+        InitBgsFromTemplates(0, sPokePickerBgTemplate, ARRAY_COUNT(sPokePickerBgTemplate));
+        SetBgTilemapBuffer(POKE_PICKER_BG, sPokePicker->bgTilemap);
+        FillBgTilemapBufferRect_Palette0(POKE_PICKER_BG, 0, 0, 0, 32, 32);
+        LoadPalette(gMessageBox_Pal, BG_PLTT_ID(POKE_PICKER_BG_PALETTE), PLTT_SIZE_4BPP);
+        LoadCompressedSpriteSheet(&sPokePickerTypeIconSheet);
+        LoadCompressedPalette(gMoveTypes_Pal, OBJ_PLTT_ID(POKE_PICKER_TYPE_PALETTE_BASE), 3 * PLTT_SIZE_4BPP);
+        CopyBgTilemapBufferToVram(POKE_PICKER_BG);
+        ShowBg(POKE_PICKER_BG);
+        SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON);
+
+        PokePicker_CreatePreview(sPokePicker);
+
+        sPokePicker->taskId = CreateTask(Task_PokePicker, 0);
+        gMain.state++;
+        break;
+    case 3:
+        EnableInterrupts(1);
+        SetVBlankCallback(VBlankCB_PokePicker);
+        SetMainCallback2(CB2_PokePicker);
+        break;
     }
-
-    menu->natNums = AllocZeroed(sizeof(*menu->natNums) * (WILD_OVERRIDE_MAX_NATIONAL_DEX + 1));
-    if (menu->natNums == NULL)
-    {
-        Free(menu);
-        UnfreezeObjectEvents();
-        UnlockPlayerFieldControls();
-        return;
-    }
-    BuildSpeciesList(menu);
-
-    HideMapNamePopUpWindow();
-    LoadMessageBoxAndBorderGfx();
-
-    menu->windowId = AddWindow(&sPokePickerWindowTemplate);
-    if (menu->windowId == WINDOW_NONE)
-    {
-        Free(menu->natNums);
-        Free(menu);
-        UnfreezeObjectEvents();
-        UnlockPlayerFieldControls();
-        return;
-    }
-
-    DrawStdWindowFrame(menu->windowId, FALSE);
-    memcpy(menu->savedObjPalette, &gPlttBufferUnfaded[OBJ_PLTT_ID(0)], sizeof(menu->savedObjPalette));
-
-    WildOverride_GetConfig(&config);
-    if (!WildOverride_IsActive() || config.species == SPECIES_NONE)
-    {
-        config.species = NationalPokedexNumToSpecies(NATIONAL_DEX_BULBASAUR);
-        config.level = WILD_OVERRIDE_NATURAL_LEVEL;
-        config.mode = WILD_OVERRIDE_ONCE;
-        config.shiny = WILD_OVERRIDE_SHINY_NATURAL;
-    }
-
-    menu->species = config.species;
-    menu->level = config.level;
-    menu->mode = config.mode;
-    menu->shiny = config.shiny;
-    menu->cursor = POKE_PICKER_ROW_SPECIES;
-    menu->speciesScroll = 0;
-    menu->speciesRow = 0;
-    menu->confirmChoice = 0;
-    menu->messageReturn = POKE_PICKER_RETURN_CONFIG;
-    menu->messageText = gText_PokePickerPinActive;
-    menu->previewSpriteId = POKE_PICKER_PREVIEW_NONE;
-    menu->screen = POKE_PICKER_CONFIG;
-    menu->needsRedraw = FALSE;
-    menu->taskId = CreateTask(Task_PokePicker, 1);
-
-    sPokePickerMenu = menu;
-
-    DrawPokePickerMenu(menu);
-    BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
-}
-
-void PokePicker_Destroy(void)
-{
-    struct PokePickerMenu *menu = sPokePickerMenu;
-
-    if (menu == NULL)
-        return;
-
-    sPokePickerMenu = NULL;
-
-    DestroyPreview(menu);
-    LoadPalette(menu->savedObjPalette, OBJ_PLTT_ID(0), PLTT_SIZE_4BPP);
-    ClearStdWindowAndFrame(menu->windowId, TRUE);
-    RemoveWindow(menu->windowId);
-    DestroyTask(menu->taskId);
-    Free(menu->natNums);
-    Free(menu);
-
-    UnfreezeObjectEvents();
-    UnlockPlayerFieldControls();
 }

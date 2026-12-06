@@ -670,7 +670,8 @@ static bool8 HandleStartMenuInput(void)
             && gMenuCallback != StartMenuExitCallback
             && gMenuCallback != StartMenuDebugCallback
             && gMenuCallback != StartMenuSafariZoneRetireCallback
-            && gMenuCallback != StartMenuBattlePyramidRetireCallback)
+            && gMenuCallback != StartMenuBattlePyramidRetireCallback
+            && gMenuCallback != StartMenuPokePickerCallback)
         {
            FadeScreen(FADE_TO_BLACK, 0);
         }
@@ -823,10 +824,8 @@ static bool8 StartMenuPokePickerCallback(void)
     {
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
-        HideStartMenuWindow(); // close the start menu and unlock the player
-        LockPlayerFieldControls(); // lock again while the overlay is open
-        FreezeObjectEvents();
-        PokePicker_Show(); // creates the window and the overlay task
+        CleanupOverworldWindowsAndTilemaps();
+        SetMainCallback2(CB2_OpenPokePicker);
 
         return TRUE;
     }
