@@ -6,9 +6,9 @@
   repository owner. Owner validation of the PokePicker states is pending.
 - Toolchain: devkitARM release 62 / GCC 13.2.0, pinned in `Dockerfile.build`
   (`devkitpro/devkitarm:20230928`).
-- Branch under test: `feat/pokepicker-ui` at commit `0b78461`.
+- Branch under test: `feat/pokepicker-ui` at commit `de9429b`.
 - ROM built from that commit: SHA-256
-  `ba7b955cf097965068f6f49ff359370e5578ff7d7f56d3352c8a2710e92e4973`,
+  `368a5ea494963feadb96eb48f40f29bb399ba84b252fdd037241c67f9241b0c5`,
   33,554,432 bytes (32 MiB), game code `BPEE`, fixed header byte `0x96`,
   header checksum `0x72`.
 - The save file is local and untracked (`pokeemerald_modern.sav`).
@@ -77,7 +77,7 @@ referenced here because none have been produced for this build.
 
 ## Build verification (executed)
 
-Run in the pinned container from commit `0b78461`:
+Run in the pinned container from commit `de9429b`:
 
 ```bash
 docker build -f Dockerfile.build -t wild-build:repo .
@@ -89,7 +89,7 @@ python3 scripts/validate-rom.py dist/modern-emerald-wild-*.gba
 Observed:
 
 - `make tools` + `make modern` succeed with GCC 13.2.0;
-- ROM SHA-256 `ba7b955cf097965068f6f49ff359370e5578ff7d7f56d3352c8a2710e92e4973`;
+- ROM SHA-256 `368a5ea494963feadb96eb48f40f29bb399ba84b252fdd037241c67f9241b0c5`;
 - `Valid GBA header: 33554432 bytes, game code BPEE, header checksum 0x72`;
 - `dist/` contains the `.gba` and `.sha256`.
 
