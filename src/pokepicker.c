@@ -5,54 +5,74 @@
 #include "graphics.h"
 #include "main.h"
 #include "malloc.h"
+#include "menu.h"
 #include "overworld.h"
 #include "palette.h"
 #include "pokedex.h"
 #include "pokemon.h"
 #include "scanline_effect.h"
+#include "sound.h"
 #include "sprite.h"
+#include "string_util.h"
 #include "task.h"
+#include "text_window.h"
 #include "trainer_pokemon_sprites.h"
 #include "wild_override.h"
 #include "pokepicker.h"
+#include "pokepicker_text.h"
 #include "constants/pokemon.h"
 #include "constants/rgb.h"
+#include "constants/songs.h"
+#include "data.h"
 
 // ---------------------------------------------------------------------------
 // PokePicker dedicated screen: BG / OBJ / palette map
 //
 // BG0      charblock 0 (0x06000000), screenblock 28 (0x0600E000), 32x32
-//          tiles (30x20 visible), 4bpp, priority 3 so every OBJ (mon preview 0,
-//          type icons 2) draws in front, BG palette bank 0. The screenblock
-//          sits outside charblock 0 so the tilemap does not overwrite the tile
-//          data. Tile art comes from the original tileset in
-//          graphics/pokepicker/ (256 tiles, 30 used); the layout is drawn in
-//          code with FillBgTilemapBufferRect rather than a committed .bin.
-// OBJ      mon preview owns OBJ palette bank 0. Type icons own banks 10/11/12
-//          (the summary screen keeps 13/14/15). Banks 0-7 stay reserved for the
-//          engine and the mon sprite through gReservedSpritePaletteCount = 8.
-// BG pal   bank 0 receives gPokePickerPal (16 colors, BGR555).
+//          tiles (30x20 visible), 4bpp, priority 3. Owns the accepted
+//          Task 3 layout unchanged: header rows 0-2, 8 px gap row 3,
+//          panels rows 4-16, 8 px gap row 17, footer rows 18-19.
+//          BG palette bank 0 receives gPokePickerPal.
+// BG1      charblock 2 (0x06008000), screenblock 27 (0x0600D800), 4bpp,
+//          priority 0. Transparent text layer: one full-screen window
+//          (30x20) on BG1, paletteNum 15, baseBlock 0x100. AddWindow owns
+//          the BG1 tilemap buffer (2048 bytes) and the window glyph buffer;
+//          both are freed by RemoveWindow. Text palette is the native
+//          overworld textbox palette at BG_PLT_ID(15); color 0 is
+//          transparent, so the BG0 layout shows through the window.
+// OBJ      mon preview owns OBJ palette bank 0 and is drawn in the ficha
+//          card. Type icons own banks 10/11/12 (the summary screen keeps
+//          13/14/15). Banks 0-7 stay reserved for the engine and the mon
+//          sprite through gReservedSpritePaletteCount = 8.
 //
-// OBJ banks 0, 10, 11 and 12 are snapshotted on open and restored on exit (R9).
-// The field reloads its own palettes on return, but the snapshot keeps the
-// overworld banks stable even if a bank is not rebuilt immediately.
+// OBJ banks 0, 10, 11 and 12 are snapshotted on open and restored on exit
+// (R9). The field reloads its own palettes on return, but the snapshot keeps
+// the overworld banks stable even if a bank is not rebuilt immediately.
 // ---------------------------------------------------------------------------
 
 #define TAG_POKEPICKER_TYPE_ICONS  30005
 
 #define POKE_PICKER_BG                 0
 #define POKE_PICKER_BG_PALETTE         0
+#define POKE_PICKER_TEXT_BG            1
+#define POKE_PICKER_TEXT_PALETTE       15
+#define POKE_PICKER_WINDOW_BASE_TILE   0x100
 #define POKE_PICKER_TYPE_PALETTE_BASE  10
 
 #define POKE_PICKER_SPRITE_NONE        0xFFFF
 #define POKE_PICKER_TYPE_ICON_COUNT    2
 
-#define POKE_PICKER_PREVIEW_X          160
-#define POKE_PICKER_PREVIEW_Y          40
-#define POKE_PICKER_TYPE1_X            176
-#define POKE_PICKER_TYPE1_Y            112
-#define POKE_PICKER_TYPE2_X            176
-#define POKE_PICKER_TYPE2_Y            128
+// Ficha card content (panel x1..10, y4..16 => 8..87 x 32..135 px).
+#define POKE_PICKER_PREVIEW_X          16
+#define POKE_PICKER_PREVIEW_Y          44
+#define POKE_PICKER_TYPE1_X            16
+#define POKE_PICKER_TYPE1_Y            120
+#define POKE_PICKER_TYPE2_X            48
+#define POKE_PICKER_TYPE2_Y            120
+
+// Right panel interior (panel x12..28, y4..16 => tiles x13..27, y5..15).
+#define POKE_PICKER_PANEL_X            13
+#define POKE_PICKER_PANEL_W            15
 
 // OBJ palette banks used by the screen: mon bank 0 and type banks 10/11/12.
 #define POKE_PICKER_OBJ_BANK_COUNT     4
@@ -60,6 +80,28 @@
 static const u8 sPokePickerObjBankOffsets[POKE_PICKER_OBJ_BANK_COUNT] =
 {
     0, 10, 11, 12,
+};
+
+enum
+{
+    POKE_PICKER_ROW_SPECIES,
+    POKE_PICKER_ROW_LEVEL,
+    POKE_PICKER_ROW_MODE,
+    POKE_PICKER_ROW_SHINY,
+    POKE_PICKER_ROW_ACTIVATE,
+    POKE_PICKER_ROW_COUNT,
+};
+
+enum PokePickerScreen
+{
+    POKE_PICKER_CONFIG,
+    POKE_PICKER_MESSAGE,
+};
+
+enum
+{
+    POKE_PICKER_MESSAGE_CONFIG,
+    POKE_PICKER_MESSAGE_CLOSE,
 };
 
 struct PokePicker
@@ -70,6 +112,14 @@ struct PokePicker
     u16 typeSpriteIds[POKE_PICKER_TYPE_ICON_COUNT];
     bool8 exiting;
     u16 savedObjPalette[POKE_PICKER_OBJ_BANK_COUNT][16];
+
+    u8 windowId;
+    u8 screen;
+    u8 cursor;
+    u8 messageReturn;
+    const u8 *messageText;
+    bool8 needsRedraw;
+    struct WildOverrideConfig draft;
 };
 
 EWRAM_DATA static struct PokePicker *sPokePicker = NULL;
@@ -86,6 +136,14 @@ static void PokePicker_Cleanup(void);
 static void PokePicker_FillBgRect(u16 tile, u8 x, u8 y, u8 width, u8 height);
 static void PokePicker_DrawPanel(u8 x, u8 y, u8 width, u8 height);
 static void PokePicker_DrawLayout(void);
+static void PokePicker_InitDraft(struct PokePicker *picker);
+static void PokePicker_DrawRows(struct PokePicker *picker);
+static void PokePicker_DrawConfigScreen(struct PokePicker *picker);
+static void PokePicker_DrawMessageScreen(struct PokePicker *picker);
+static void PokePicker_DrawScreen(struct PokePicker *picker);
+static void PokePicker_PrintText(u8 windowId, const u8 *text, u8 x, u8 y, const u8 *color, u8 fontId);
+static void PokePicker_HandleInput(struct PokePicker *picker);
+static void PokePicker_AttemptActivate(struct PokePicker *picker);
 
 static const struct BgTemplate sPokePickerBgTemplate[] =
 {
@@ -95,10 +153,60 @@ static const struct BgTemplate sPokePickerBgTemplate[] =
         .mapBaseIndex = 28, // screenblock 28, outside charblock 0
         .screenSize = 0,    // 32x32 tiles, 30x20 visible
         .paletteMode = 0,   // 4bpp
-        .priority = 3,      // below all OBJ: preview 0, type icons 2
+        .priority = 3,      // below all OBJ and the BG1 text layer
+        .baseTile = 0,
+    },
+    {
+        .bg = POKE_PICKER_TEXT_BG,
+        .charBaseIndex = 2, // separate charblock from the BG0 layout tiles
+        .mapBaseIndex = 27,
+        .screenSize = 0,
+        .paletteMode = 0,
+        .priority = 0,      // above BG0, below nothing else
         .baseTile = 0,
     },
 };
+
+// The text window covers the whole 30x20 screen so header, card, rows and
+// footer share one glyph buffer. Its tilemap lives at screenblock 27.
+static const struct WindowTemplate sPokePickerWindowTemplate =
+{
+    .bg = POKE_PICKER_TEXT_BG,
+    .tilemapLeft = 0,
+    .tilemapTop = 0,
+    .width = 30,
+    .height = 20,
+    .paletteNum = POKE_PICKER_TEXT_PALETTE,
+    .baseBlock = POKE_PICKER_WINDOW_BASE_TILE,
+};
+
+// InitWindows only resets the window table; AddWindow then allocates the
+// BG1 tilemap buffer and the window glyph buffer.
+static const struct WindowTemplate sPokePickerWindowTemplates[] =
+{
+    DUMMY_WIN_TEMPLATE,
+};
+
+// Text colors: transparent background so the BG0 layout stays visible.
+static const u8 sPokePickerColorsDark[] = { TEXT_COLOR_TRANSPARENT, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_TRANSPARENT };
+static const u8 sPokePickerColorsLight[] = { TEXT_COLOR_TRANSPARENT, TEXT_COLOR_WHITE, TEXT_COLOR_TRANSPARENT };
+
+static const u8 *const sPokePickerRowLabels[POKE_PICKER_ROW_COUNT] =
+{
+    gText_PokePickerSpecies,
+    gText_PokePickerLevel,
+    gText_PokePickerMode,
+    gText_PokePickerShiny,
+    gText_PokePickerActivate,
+};
+
+// Tile rows inside the right panel. The accepted panel interior is 11 tiles
+// (y5..15); the five rows fill it exactly: four 2-tile rows and one 3-tile
+// button. The spec's 28/56/72/88/108 origins cannot be expressed on the
+// accepted 8 px tile grid without moving the panels, so the rows are kept
+// inside the panels and separated by the selection fill/cursor instead.
+static const u8 sPokePickerRowY[POKE_PICKER_ROW_COUNT] = { 5, 7, 9, 11, 13 };
+static const u8 sPokePickerRowHeight[POKE_PICKER_ROW_COUNT] = { 2, 2, 2, 2, 3 };
 
 // Type icon tiles: gMoveTypes_Gfx is the concatenated 4bpp sheet used by the
 // summary screen. The size is the real uncompressed sheet size.
@@ -303,18 +411,16 @@ static void PokePicker_CreateTypeIcon(u8 typeId, u16 *spriteId, u8 x, u8 y)
     *spriteId = spriteId2;
 }
 
+// The preview always shows the draft species. It is recreated only when the
+// species changes (Task 5); level/mode/shiny focus changes keep the sprite.
 static void PokePicker_CreatePreview(struct PokePicker *picker)
 {
-    struct WildOverrideConfig config;
-    u16 species;
+    u16 species = picker->draft.species;
     u16 natNum;
     u8 type1;
     u8 type2;
 
-    WildOverride_GetConfig(&config);
-    if (WildOverride_IsActive() && config.species != SPECIES_NONE)
-        species = config.species;
-    else
+    if (species == SPECIES_NONE || species >= NUM_SPECIES)
         species = SPECIES_BULBASAUR;
 
     natNum = SpeciesToNationalPokedexNum(species);
@@ -396,8 +502,8 @@ static void PokePicker_DrawPanel(u8 x, u8 y, u8 width, u8 height)
     PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_BOTTOM_RIGHT, x + width - 1, y + height - 1, 1, 1);
 }
 
-// Basic screen layout on the 30x20 visible tilemap. Text and CONFIG controls
-// are added by Task 4 on top of these panels.
+// Accepted Task 3 layout, unchanged. Text and CONFIG controls are drawn on
+// top by the BG1 window and PokePicker_DrawRows.
 static void PokePicker_DrawLayout(void)
 {
     PokePicker_FillBgRect(POKE_PICKER_TILE_GRID, 0, 0, 30, 20);
@@ -416,6 +522,303 @@ static void PokePicker_DrawLayout(void)
     PokePicker_DrawPanel(12, 4, 17, 13);
 }
 
+static void PokePicker_InitDraft(struct PokePicker *picker)
+{
+    WildOverride_GetConfig(&picker->draft);
+    if (!WildOverride_IsActive() || picker->draft.species == SPECIES_NONE)
+    {
+        picker->draft.species = SPECIES_BULBASAUR;
+        picker->draft.level = WILD_OVERRIDE_NATURAL_LEVEL;
+        picker->draft.mode = WILD_OVERRIDE_ONCE;
+        picker->draft.shiny = WILD_OVERRIDE_SHINY_NATURAL;
+    }
+
+    picker->cursor = POKE_PICKER_ROW_SPECIES;
+    picker->screen = POKE_PICKER_CONFIG;
+    picker->messageReturn = POKE_PICKER_MESSAGE_CONFIG;
+    picker->messageText = NULL;
+    picker->needsRedraw = TRUE;
+}
+
+// Redraw only the five row regions inside the right panel. The panel borders
+// and the 8 px gap rows are never touched.
+static void PokePicker_DrawRows(struct PokePicker *picker)
+{
+    u8 i;
+
+    for (i = 0; i < POKE_PICKER_ROW_COUNT; i++)
+    {
+        u16 tile;
+
+        if (i == POKE_PICKER_ROW_ACTIVATE)
+            tile = POKE_PICKER_TILE_PRIMARY;
+        else if (i == picker->cursor)
+            tile = POKE_PICKER_TILE_SELECTED;
+        else
+            tile = POKE_PICKER_TILE_SURFACE;
+
+        PokePicker_FillBgRect(tile, POKE_PICKER_PANEL_X, sPokePickerRowY[i], POKE_PICKER_PANEL_W, sPokePickerRowHeight[i]);
+
+        if (i == picker->cursor)
+            PokePicker_FillBgRect(POKE_PICKER_TILE_CURSOR_SELECTED, POKE_PICKER_PANEL_X, sPokePickerRowY[i], 1, 1);
+    }
+
+    CopyBgTilemapBufferToVram(POKE_PICKER_BG);
+}
+
+static void PokePicker_PrintText(u8 windowId, const u8 *text, u8 x, u8 y, const u8 *color, u8 fontId)
+{
+    AddTextPrinterParameterized4(windowId, fontId, x, y, 0, 0, color, TEXT_SKIP_DRAW, text);
+}
+
+static void PokePicker_DrawConfigScreen(struct PokePicker *picker)
+{
+    u8 windowId = picker->windowId;
+    const u8 *status;
+    const u8 *value;
+    u8 x;
+    u8 i;
+
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+
+    // Header: title left, pick state right.
+    PokePicker_PrintText(windowId, gText_PokePickerTitle, 8, 4, sPokePickerColorsLight, FONT_NORMAL);
+    status = WildOverride_IsActive() ? gText_PokePickerPinActive : gText_PokePickerNoPin;
+    x = 232 - GetStringWidth(FONT_NORMAL, status, 0);
+    PokePicker_PrintText(windowId, status, x, 4, sPokePickerColorsLight, FONT_NORMAL);
+
+    // Ficha: national number and species name. The preview sprite and type
+    // icons are OBJ and are positioned over this card.
+    {
+        u16 natNum = SpeciesToNationalPokedexNum(picker->draft.species);
+
+        if (natNum == 0 || natNum > WILD_OVERRIDE_MAX_NATIONAL_DEX)
+            natNum = NATIONAL_DEX_BULBASAUR;
+
+        ConvertIntToDecimalStringN(gStringVar2, natNum, STR_CONV_MODE_LEADING_ZEROS, 3);
+        StringCopy(gStringVar1, gText_PokePickerNoPrefix);
+        StringAppend(gStringVar1, gStringVar2);
+        PokePicker_PrintText(windowId, gStringVar1, 12, 32, sPokePickerColorsDark, FONT_SMALL);
+    }
+    PokePicker_PrintText(windowId, gSpeciesNames[picker->draft.species], 12, 108, sPokePickerColorsDark, FONT_SMALL);
+
+    // Right panel rows: label left, draft value right.
+    for (i = 0; i < POKE_PICKER_ROW_COUNT; i++)
+    {
+        u8 y = sPokePickerRowY[i] * 8;
+
+        if (i == POKE_PICKER_ROW_ACTIVATE)
+        {
+            value = gText_PokePickerActivate;
+            x = 164 - GetStringWidth(FONT_NORMAL, value, 0) / 2;
+            PokePicker_PrintText(windowId, value, x, 112, sPokePickerColorsLight, FONT_NORMAL);
+            continue;
+        }
+
+        switch (i)
+        {
+        case POKE_PICKER_ROW_SPECIES:
+            value = gSpeciesNames[picker->draft.species];
+            break;
+        case POKE_PICKER_ROW_LEVEL:
+            if (picker->draft.level == WILD_OVERRIDE_NATURAL_LEVEL)
+            {
+                value = gText_PokePickerNatural;
+            }
+            else
+            {
+                ConvertIntToDecimalStringN(gStringVar1, picker->draft.level, STR_CONV_MODE_LEFT_ALIGN, 3);
+                value = gStringVar1;
+            }
+            break;
+        case POKE_PICKER_ROW_MODE:
+            value = (picker->draft.mode == WILD_OVERRIDE_PERSISTENT) ? gText_PokePickerPersistent : gText_PokePickerOnce;
+            break;
+        case POKE_PICKER_ROW_SHINY:
+            value = (picker->draft.shiny == WILD_OVERRIDE_SHINY_FORCED) ? gText_PokePickerForced : gText_PokePickerNatural;
+            break;
+        default:
+            value = NULL;
+            break;
+        }
+
+        if (value == NULL)
+            continue;
+
+        // x104 holds the focus cursor; labels start one tile later.
+        PokePicker_PrintText(windowId, sPokePickerRowLabels[i], 112, y, sPokePickerColorsDark, FONT_NORMAL);
+        x = 224 - GetStringWidth(FONT_NORMAL, value, 0);
+        PokePicker_PrintText(windowId, value, x, y, sPokePickerColorsDark, FONT_NORMAL);
+    }
+
+    // Footer.
+    PokePicker_PrintText(windowId, gText_PokePickerSelect, 8, 144, sPokePickerColorsLight, FONT_NORMAL);
+    x = 120 - GetStringWidth(FONT_NORMAL, gText_PokePickerChange, 0) / 2;
+    PokePicker_PrintText(windowId, gText_PokePickerChange, x, 144, sPokePickerColorsLight, FONT_NORMAL);
+    x = 232 - GetStringWidth(FONT_NORMAL, gText_PokePickerBack, 0);
+    PokePicker_PrintText(windowId, gText_PokePickerBack, x, 144, sPokePickerColorsLight, FONT_NORMAL);
+
+    CopyWindowToVram(windowId, COPYWIN_FULL);
+}
+
+static void PokePicker_DrawMessageScreen(struct PokePicker *picker)
+{
+    u8 windowId = picker->windowId;
+    const u8 *text;
+    u8 x;
+
+    // Opaque modal panel over the CONFIG layout (R8: no blending).
+    PokePicker_DrawPanel(7, 6, 16, 7);
+    CopyBgTilemapBufferToVram(POKE_PICKER_BG);
+
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+
+    if (picker->messageReturn == POKE_PICKER_MESSAGE_CLOSE)
+    {
+        text = gText_PokePickerActivated;
+        x = 120 - GetStringWidth(FONT_NORMAL, text, 0) / 2;
+        PokePicker_PrintText(windowId, text, x, 64, sPokePickerColorsDark, FONT_NORMAL);
+        text = gSpeciesNames[picker->draft.species];
+        x = 120 - GetStringWidth(FONT_NORMAL, text, 0) / 2;
+        PokePicker_PrintText(windowId, text, x, 80, sPokePickerColorsDark, FONT_NORMAL);
+    }
+    else
+    {
+        text = gText_PokePickerInvalid;
+        x = 120 - GetStringWidth(FONT_NORMAL, text, 0) / 2;
+        PokePicker_PrintText(windowId, text, x, 72, sPokePickerColorsDark, FONT_NORMAL);
+    }
+
+    CopyWindowToVram(windowId, COPYWIN_FULL);
+}
+
+static void PokePicker_DrawScreen(struct PokePicker *picker)
+{
+    if (picker->screen == POKE_PICKER_MESSAGE)
+    {
+        PokePicker_DrawMessageScreen(picker);
+    }
+    else
+    {
+        PokePicker_DrawLayout();
+        PokePicker_DrawRows(picker);
+        PokePicker_DrawConfigScreen(picker);
+    }
+}
+
+static void PokePicker_AttemptActivate(struct PokePicker *picker)
+{
+    if (!WildOverride_Validate(&picker->draft) || !WildOverride_Activate(&picker->draft))
+    {
+        PlaySE(SE_FAILURE);
+        picker->messageText = gText_PokePickerInvalid;
+        picker->messageReturn = POKE_PICKER_MESSAGE_CONFIG;
+        picker->screen = POKE_PICKER_MESSAGE;
+        picker->needsRedraw = TRUE;
+        return;
+    }
+
+    picker->messageText = gText_PokePickerActivated;
+    picker->messageReturn = POKE_PICKER_MESSAGE_CLOSE;
+    picker->screen = POKE_PICKER_MESSAGE;
+    picker->needsRedraw = TRUE;
+}
+
+static void PokePicker_HandleInput(struct PokePicker *picker)
+{
+    if (picker->screen == POKE_PICKER_MESSAGE)
+    {
+        if (JOY_NEW(A_BUTTON | B_BUTTON | START_BUTTON))
+        {
+            PlaySE(SE_SELECT);
+
+            if (picker->messageReturn == POKE_PICKER_MESSAGE_CLOSE)
+            {
+                PokePickerExitToField();
+            }
+            else
+            {
+                picker->screen = POKE_PICKER_CONFIG;
+                picker->needsRedraw = TRUE;
+            }
+        }
+        return;
+    }
+
+    if (JOY_REPEAT(DPAD_UP))
+    {
+        PlaySE(SE_SELECT);
+        picker->cursor = (picker->cursor == 0) ? POKE_PICKER_ROW_COUNT - 1 : picker->cursor - 1;
+        PokePicker_DrawRows(picker);
+    }
+
+    if (JOY_REPEAT(DPAD_DOWN))
+    {
+        PlaySE(SE_SELECT);
+        picker->cursor = (picker->cursor + 1 >= POKE_PICKER_ROW_COUNT) ? 0 : picker->cursor + 1;
+        PokePicker_DrawRows(picker);
+    }
+
+    switch (picker->cursor)
+    {
+    case POKE_PICKER_ROW_LEVEL:
+        if (JOY_REPEAT(DPAD_RIGHT))
+        {
+            if (picker->draft.level == WILD_OVERRIDE_NATURAL_LEVEL)
+                picker->draft.level = 1;
+            else if (picker->draft.level < WILD_OVERRIDE_MAX_LEVEL)
+                picker->draft.level++;
+            PlaySE(SE_SELECT);
+            picker->needsRedraw = TRUE;
+        }
+        if (JOY_REPEAT(DPAD_LEFT))
+        {
+            if (picker->draft.level == WILD_OVERRIDE_NATURAL_LEVEL)
+                picker->draft.level = WILD_OVERRIDE_MAX_LEVEL;
+            else if (picker->draft.level <= 1)
+                picker->draft.level = WILD_OVERRIDE_NATURAL_LEVEL;
+            else
+                picker->draft.level--;
+            PlaySE(SE_SELECT);
+            picker->needsRedraw = TRUE;
+        }
+        break;
+    case POKE_PICKER_ROW_MODE:
+        if (JOY_NEW(DPAD_RIGHT | DPAD_LEFT))
+        {
+            picker->draft.mode = (picker->draft.mode == WILD_OVERRIDE_ONCE) ? WILD_OVERRIDE_PERSISTENT : WILD_OVERRIDE_ONCE;
+            PlaySE(SE_SELECT);
+            picker->needsRedraw = TRUE;
+        }
+        break;
+    case POKE_PICKER_ROW_SHINY:
+        if (JOY_NEW(DPAD_RIGHT | DPAD_LEFT))
+        {
+            picker->draft.shiny = (picker->draft.shiny == WILD_OVERRIDE_SHINY_NATURAL) ? WILD_OVERRIDE_SHINY_FORCED : WILD_OVERRIDE_SHINY_NATURAL;
+            PlaySE(SE_SELECT);
+            picker->needsRedraw = TRUE;
+        }
+        break;
+    }
+
+    if (JOY_NEW(A_BUTTON))
+    {
+        // SPECIES is a no-op in Task 4 (Task 5 opens the list); A on a
+        // horizontal selector never confirms anything.
+        if (picker->cursor == POKE_PICKER_ROW_ACTIVATE)
+        {
+            PlaySE(SE_SELECT);
+            PokePicker_AttemptActivate(picker);
+        }
+    }
+
+    if (JOY_NEW(B_BUTTON | START_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        PokePickerExitToField();
+    }
+}
+
 static void PokePicker_Cleanup(void)
 {
     struct PokePicker *picker = sPokePicker;
@@ -425,9 +828,17 @@ static void PokePicker_Cleanup(void)
 
     sPokePicker = NULL;
 
+    DeactivateAllTextPrinters();
     PokePicker_DestroyPreview(picker);
     FreeSpriteTilesByTag(TAG_POKEPICKER_TYPE_ICONS);
     PokePicker_RestoreObjPalettes(picker);
+
+    if (picker->windowId != WINDOW_NONE)
+    {
+        RemoveWindow(picker->windowId);
+        UnsetBgTilemapBuffer(POKE_PICKER_TEXT_BG);
+        picker->windowId = WINDOW_NONE;
+    }
 
     if (picker->bgTilemap != NULL)
     {
@@ -482,8 +893,13 @@ void Task_PokePicker(u8 taskId)
             break;
         }
 
-        if (JOY_NEW(START_BUTTON | B_BUTTON))
-            PokePickerExitToField();
+        PokePicker_HandleInput(picker);
+
+        if (picker->needsRedraw)
+        {
+            PokePicker_DrawScreen(picker);
+            picker->needsRedraw = FALSE;
+        }
         break;
     }
 }
@@ -504,6 +920,10 @@ void CB2_OpenPokePicker(void)
             break;
         }
 
+        sPokePicker->windowId = WINDOW_NONE;
+        sPokePicker->previewSpriteId = POKE_PICKER_SPRITE_NONE;
+        sPokePicker->typeSpriteIds[0] = POKE_PICKER_SPRITE_NONE;
+        sPokePicker->typeSpriteIds[1] = POKE_PICKER_SPRITE_NONE;
         PokePicker_SnapshotObjPalettes(sPokePicker);
 
         SetVBlankCallback(NULL);
@@ -541,15 +961,35 @@ void CB2_OpenPokePicker(void)
         // Original tileset into BG charblock 0 and BG palette bank 0.
         LZ77UnCompVram(gPokePickerTiles, (void *)VRAM);
         LoadPalette(gPokePickerPal, BG_PLTT_ID(POKE_PICKER_BG_PALETTE), PLTT_SIZE_4BPP);
+        // Text palette for the BG1 window.
+        LoadPalette(GetOverworldTextboxPalettePtr(), BG_PLTT_ID(POKE_PICKER_TEXT_PALETTE), PLTT_SIZE_4BPP);
         PokePicker_DrawLayout();
 
         LoadCompressedSpriteSheet(&sPokePickerTypeIconSheet);
         LoadCompressedPalette(gMoveTypes_Pal, OBJ_PLTT_ID(POKE_PICKER_TYPE_PALETTE_BASE), 3 * PLTT_SIZE_4BPP);
+
+        if (!InitWindows(sPokePickerWindowTemplates))
+        {
+            PokePicker_Cleanup();
+            SetMainCallback2(CB2_ReturnToField);
+            break;
+        }
+
+        sPokePicker->windowId = AddWindow(&sPokePickerWindowTemplate);
+        if (sPokePicker->windowId == WINDOW_NONE)
+        {
+            PokePicker_Cleanup();
+            SetMainCallback2(CB2_ReturnToField);
+            break;
+        }
+
+        PokePicker_InitDraft(sPokePicker);
+        PokePicker_CreatePreview(sPokePicker);
+
         CopyBgTilemapBufferToVram(POKE_PICKER_BG);
         ShowBg(POKE_PICKER_BG);
+        ShowBg(POKE_PICKER_TEXT_BG);
         SetGpuRegBits(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON);
-
-        PokePicker_CreatePreview(sPokePicker);
 
         sPokePicker->taskId = CreateTask(Task_PokePicker, 0);
         gMain.state++;
