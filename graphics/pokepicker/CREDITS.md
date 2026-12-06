@@ -66,7 +66,8 @@ Palette indices (index 0 is also the background colour):
 | 28 | header + accent line | header with a 1 px accent bottom row |
 | 29 | cursor on selected | right-facing dark triangle on selected fill |
 | 30 | scrollbar bottom cap | track shadow fill + bottom border, rounded outer corner |
-| 31-255 | blank | index 0, unused |
+| 31 | cursor on surface | dark triangle on surface, used without a row fill |
+| 32-255 | blank | index 0, unused |
 
 Tilemaps are drawn in code with `FillBgTilemapBufferRect` in
 `src/pokepicker.c`; no `.bin` tilemap is committed.
