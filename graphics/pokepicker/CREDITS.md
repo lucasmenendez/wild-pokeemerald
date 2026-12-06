@@ -70,3 +70,23 @@ Palette indices (index 0 is also the background colour):
 
 Tilemaps are drawn in code with `FillBgTilemapBufferRect` in
 `src/pokepicker.c`; no `.bin` tilemap is committed.
+
+## Reused project assets
+
+The footer button icons are **not** new art. They are reused from the
+project's existing UI assets and blitted into the text window (palette 15,
+pixel index 0 transparent), the same way `src/ui_stat_editor.c` uses them:
+
+| Icon | Source | Size |
+|---|---|---|
+| A button | `graphics/ui_menu/a_button.png` | 8×8 |
+| B button | `graphics/ui_menu/b_button.png` | 8×8 |
+| SELECT button | `graphics/summary_screen/select_button.png` | 24×16 |
+| D-pad | `graphics/ui_menu/dpad_button.png` | 24×8 |
+
+## Asset reuse policy
+
+Prefer an existing project sprite or UI icon over drawing a new one whenever
+one exists: buttons, cursors, frames, status icons, type icons, arrows and
+window furniture. This applies to the whole game UI, not only PokePicker.
+Document every reused path here and keep the original credits intact.

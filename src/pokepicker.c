@@ -16,6 +16,7 @@
 #include "string_util.h"
 #include "task.h"
 #include "text_window.h"
+#include "window.h"
 #include "trainer_pokemon_sprites.h"
 #include "wild_override.h"
 #include "pokepicker.h"
@@ -460,6 +461,14 @@ static const struct CompressedSpriteSheet sPokePickerTypeIconSheet =
     .size = (NUMBER_OF_MON_TYPES + CONTEST_CATEGORIES_COUNT) * 0x100,
     .tag = TAG_POKEPICKER_TYPE_ICONS,
 };
+
+// Footer button icons reused from the project's own UI assets. They are
+// blitted into the text window and use palette 15; pixel index 0 is
+// transparent, exactly like their use in src/ui_stat_editor.c.
+static const u8 sPokePickerAButtonGfx[] = INCBIN_U8("graphics/ui_menu/a_button.4bpp");
+static const u8 sPokePickerBButtonGfx[] = INCBIN_U8("graphics/ui_menu/b_button.4bpp");
+static const u8 sPokePickerSelectButtonGfx[] = INCBIN_U8("graphics/summary_screen/select_button.4bpp");
+static const u8 sPokePickerDPadButtonGfx[] = INCBIN_U8("graphics/ui_menu/dpad_button.4bpp");
 
 #define POKE_PICKER_TYPE_ANIM(name, frame) \
     static const union AnimCmd sPokePickerAnim_##name[] = { ANIMCMD_FRAME((frame) * 8, 0, FALSE, FALSE), ANIMCMD_END };
@@ -1061,6 +1070,7 @@ static void PokePicker_DrawFooter(struct PokePicker *picker)
 {
     u8 windowId = picker->windowIds[POKE_PICKER_WINDOW_FOOTER];
     u8 x;
+    u8 groupX;
 
     if (windowId == WINDOW_NONE)
         return;
@@ -1070,33 +1080,41 @@ static void PokePicker_DrawFooter(struct PokePicker *picker)
     switch (picker->screen)
     {
     case POKE_PICKER_SPECIES:
-        // FONT_SMALL_NARROW is 8 px tall, so both legend lines fit the 16 px
-        // footer bar without overlapping.
-        PokePicker_PrintText(windowId, gText_PokePickerMove, 8, 0, sPokePickerColorsLight, FONT_SMALL_NARROW);
-        PokePicker_PrintText(windowId, gText_PokePickerSelectJump, 8, 8, sPokePickerColorsLight, FONT_SMALL_NARROW);
-        x = 120 - GetStringWidth(FONT_SMALL_NARROW, gText_PokePickerPick, 0) / 2;
-        PokePicker_PrintText(windowId, gText_PokePickerPick, x, 8, sPokePickerColorsLight, FONT_SMALL_NARROW);
-        x = 232 - GetStringWidth(FONT_SMALL_NARROW, gText_PokePickerPage, 0);
-        PokePicker_PrintText(windowId, gText_PokePickerPage, x, 0, sPokePickerColorsLight, FONT_SMALL_NARROW);
-        x = 232 - GetStringWidth(FONT_SMALL_NARROW, gText_PokePickerBack, 0);
-        PokePicker_PrintText(windowId, gText_PokePickerBack, x, 8, sPokePickerColorsLight, FONT_SMALL_NARROW);
+        // A PICK ... SELECT JUMP ... B BACK
+        BlitBitmapToWindow(windowId, sPokePickerAButtonGfx, 8, 4, 8, 8);
+        PokePicker_PrintText(windowId, gText_PokePickerActionPick, 20, 0, sPokePickerColorsLight, FONT_NARROW);
+
+        BlitBitmapToWindow(windowId, sPokePickerSelectButtonGfx, 96, 0, 24, 16);
+        PokePicker_PrintText(windowId, gText_PokePickerActionJump, 124, 0, sPokePickerColorsLight, FONT_NARROW);
+
+        x = 232 - GetStringWidth(FONT_NARROW, gText_PokePickerActionBack, 0);
+        BlitBitmapToWindow(windowId, sPokePickerBButtonGfx, x - 12, 4, 8, 8);
+        PokePicker_PrintText(windowId, gText_PokePickerActionBack, x, 0, sPokePickerColorsLight, FONT_NARROW);
         break;
     case POKE_PICKER_JUMP:
-        PokePicker_PrintText(windowId, gText_PokePickerDigit, 8, 0, sPokePickerColorsLight, FONT_SMALL_NARROW);
-        x = 232 - GetStringWidth(FONT_SMALL_NARROW, gText_PokePickerPosition, 0);
-        PokePicker_PrintText(windowId, gText_PokePickerPosition, x, 0, sPokePickerColorsLight, FONT_SMALL_NARROW);
-        PokePicker_PrintText(windowId, gText_PokePickerConfirm, 8, 8, sPokePickerColorsLight, FONT_SMALL_NARROW);
-        x = 232 - GetStringWidth(FONT_SMALL_NARROW, gText_PokePickerCancel, 0);
-        PokePicker_PrintText(windowId, gText_PokePickerCancel, x, 8, sPokePickerColorsLight, FONT_SMALL_NARROW);
+        // A CONFIRM ... B CANCEL
+        BlitBitmapToWindow(windowId, sPokePickerAButtonGfx, 8, 4, 8, 8);
+        PokePicker_PrintText(windowId, gText_PokePickerActionConfirm, 20, 0, sPokePickerColorsLight, FONT_NARROW);
+
+        x = 232 - GetStringWidth(FONT_NARROW, gText_PokePickerActionCancel, 0);
+        BlitBitmapToWindow(windowId, sPokePickerBButtonGfx, x - 12, 4, 8, 8);
+        PokePicker_PrintText(windowId, gText_PokePickerActionCancel, x, 0, sPokePickerColorsLight, FONT_NARROW);
         break;
     case POKE_PICKER_MESSAGE:
     case POKE_PICKER_CONFIG:
     default:
-        PokePicker_PrintText(windowId, gText_PokePickerSelect, 8, 0, sPokePickerColorsLight, FONT_NORMAL);
-        x = 120 - GetStringWidth(FONT_NORMAL, gText_PokePickerChange, 0) / 2;
-        PokePicker_PrintText(windowId, gText_PokePickerChange, x, 0, sPokePickerColorsLight, FONT_NORMAL);
-        x = 232 - GetStringWidth(FONT_NORMAL, gText_PokePickerBack, 0);
-        PokePicker_PrintText(windowId, gText_PokePickerBack, x, 0, sPokePickerColorsLight, FONT_NORMAL);
+        // A SELECT ... D-PAD CHANGE ... B BACK
+        BlitBitmapToWindow(windowId, sPokePickerAButtonGfx, 8, 4, 8, 8);
+        PokePicker_PrintText(windowId, gText_PokePickerActionSelect, 20, 0, sPokePickerColorsLight, FONT_NARROW);
+
+        groupX = 24 + 4 + GetStringWidth(FONT_NARROW, gText_PokePickerChangeShort, 0);
+        groupX = 120 - groupX / 2;
+        BlitBitmapToWindow(windowId, sPokePickerDPadButtonGfx, groupX, 4, 24, 8);
+        PokePicker_PrintText(windowId, gText_PokePickerChangeShort, groupX + 28, 0, sPokePickerColorsLight, FONT_NARROW);
+
+        x = 232 - GetStringWidth(FONT_NARROW, gText_PokePickerActionBack, 0);
+        BlitBitmapToWindow(windowId, sPokePickerBButtonGfx, x - 12, 4, 8, 8);
+        PokePicker_PrintText(windowId, gText_PokePickerActionBack, x, 0, sPokePickerColorsLight, FONT_NARROW);
         break;
     }
 
@@ -1247,12 +1265,12 @@ static void PokePicker_DrawSpeciesScreen(struct PokePicker *picker)
         ConvertIntToDecimalStringN(gStringVar2, last, STR_CONV_MODE_LEADING_ZEROS, 3);
         StringAppend(gStringVar1, gStringVar2);
 
-        // FONT_SMALL_NARROW is 8 px tall, so the range string and arrows fit
-        // the 8 px bar without spilling into the first list row.
-        PokePicker_PrintText(listWindow, gText_PokePickerArrowLeft, 4, POKE_PICKER_RANGE_Y, sPokePickerColorsLight, FONT_SMALL_NARROW);
+        // Simple "< 001-006 >" scheme: chevrons at the ends, range centred.
+        PokePicker_PrintText(listWindow, gText_PokePickerChevronLeft, 6, POKE_PICKER_RANGE_Y, sPokePickerColorsLight, FONT_SMALL_NARROW);
         x = 64 - GetStringWidth(FONT_SMALL_NARROW, gStringVar1, 0) / 2;
         PokePicker_PrintText(listWindow, gStringVar1, x, POKE_PICKER_RANGE_Y, sPokePickerColorsLight, FONT_SMALL_NARROW);
-        PokePicker_PrintText(listWindow, gText_PokePickerArrowRight, 120, POKE_PICKER_RANGE_Y, sPokePickerColorsLight, FONT_SMALL_NARROW);
+        x = 122 - GetStringWidth(FONT_SMALL_NARROW, gText_PokePickerChevronRight, 0);
+        PokePicker_PrintText(listWindow, gText_PokePickerChevronRight, x, POKE_PICKER_RANGE_Y, sPokePickerColorsLight, FONT_SMALL_NARROW);
     }
 
     // Six rows: national number + name.
