@@ -35,4 +35,22 @@ extern const u8 gText_PokePickerJump[];
 extern const u8 gText_PokePickerJumpHint[];
 extern const u8 gText_PokePickerCursor[];
 
+extern const u8 gText_PokePickerSelectSpecies[];
+extern const u8 gText_PokePickerNationalDex[];
+extern const u8 gText_PokePickerInvalidNumber[];
+extern const u8 gText_PokePickerArrowLeft[];
+extern const u8 gText_PokePickerArrowRight[];
+extern const u8 gText_PokePickerArrowUp[];
+extern const u8 gText_PokePickerArrowDown[];
+extern const u8 gText_PokePickerDash[];
+extern const u8 gText_PokePickerSlash[];
+extern const u8 gText_PokePickerMove[];
+extern const u8 gText_PokePickerSelectJump[];
+extern const u8 gText_PokePickerPick[];
+extern const u8 gText_PokePickerPage[];
+extern const u8 gText_PokePickerDigit[];
+extern const u8 gText_PokePickerPosition[];
+extern const u8 gText_PokePickerConfirm[];
+extern const u8 gText_PokePickerCancel[];
+
 #endif // GUARD_POKEPICKER_TEXT_H
