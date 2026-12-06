@@ -21,13 +21,17 @@
 // ---------------------------------------------------------------------------
 // PokePicker dedicated screen: BG / OBJ / palette map
 //
-// BG0      charblock 0, screenblock 0, 32x32 tiles (30x20 visible), 4bpp,
-//          priority 0, BG palette bank 0. The spike only fills it with tile 0;
-//          Tasks 3-6 build the real layout on this BG.
+// BG0      charblock 0 (0x06000000), screenblock 28 (0x0600E000), 32x32
+//          tiles (30x20 visible), 4bpp, priority 3 so every OBJ (mon preview 0,
+//          type icons 2) draws in front, BG palette bank 0. The screenblock
+//          sits outside charblock 0 so the tilemap does not overwrite the tile
+//          data. Tile art comes from the original tileset in
+//          graphics/pokepicker/ (256 tiles, 30 used); the layout is drawn in
+//          code with FillBgTilemapBufferRect rather than a committed .bin.
 // OBJ      mon preview owns OBJ palette bank 0. Type icons own banks 10/11/12
 //          (the summary screen keeps 13/14/15). Banks 0-7 stay reserved for the
 //          engine and the mon sprite through gReservedSpritePaletteCount = 8.
-// BG pal   bank 0 receives the shared UI palette (gMessageBox_Pal) for now.
+// BG pal   bank 0 receives gPokePickerPal (16 colors, BGR555).
 //
 // OBJ banks 0, 10, 11 and 12 are snapshotted on open and restored on exit (R9).
 // The field reloads its own palettes on return, but the snapshot keeps the
@@ -79,16 +83,19 @@ static void PokePicker_CreateTypeIcon(u8 typeId, u16 *spriteId, u8 x, u8 y);
 static void PokePicker_SnapshotObjPalettes(struct PokePicker *picker);
 static void PokePicker_RestoreObjPalettes(struct PokePicker *picker);
 static void PokePicker_Cleanup(void);
+static void PokePicker_FillBgRect(u16 tile, u8 x, u8 y, u8 width, u8 height);
+static void PokePicker_DrawPanel(u8 x, u8 y, u8 width, u8 height);
+static void PokePicker_DrawLayout(void);
 
 static const struct BgTemplate sPokePickerBgTemplate[] =
 {
     {
         .bg = POKE_PICKER_BG,
         .charBaseIndex = 0,
-        .mapBaseIndex = 0,
+        .mapBaseIndex = 28, // screenblock 28, outside charblock 0
         .screenSize = 0,    // 32x32 tiles, 30x20 visible
         .paletteMode = 0,   // 4bpp
-        .priority = 0,
+        .priority = 3,      // below all OBJ: preview 0, type icons 2
         .baseTile = 0,
     },
 };
@@ -370,6 +377,45 @@ static void PokePicker_RestoreObjPalettes(struct PokePicker *picker)
         LoadPalette(picker->savedObjPalette[i], OBJ_PLTT_ID(sPokePickerObjBankOffsets[i]), PLTT_SIZE_4BPP);
 }
 
+static void PokePicker_FillBgRect(u16 tile, u8 x, u8 y, u8 width, u8 height)
+{
+    FillBgTilemapBufferRect(POKE_PICKER_BG, tile, x, y, width, height, POKE_PICKER_BG_PALETTE);
+}
+
+// 1px border around a surface fill, using the corner tiles for a rounded look.
+static void PokePicker_DrawPanel(u8 x, u8 y, u8 width, u8 height)
+{
+    PokePicker_FillBgRect(POKE_PICKER_TILE_SURFACE, x, y, width, height);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_TOP, x + 1, y, width - 2, 1);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_BOTTOM, x + 1, y + height - 1, width - 2, 1);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_LEFT, x, y + 1, 1, height - 2);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_RIGHT, x + width - 1, y + 1, 1, height - 2);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_TOP_LEFT, x, y, 1, 1);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_TOP_RIGHT, x + width - 1, y, 1, 1);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_BOTTOM_LEFT, x, y + height - 1, 1, 1);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_BOTTOM_RIGHT, x + width - 1, y + height - 1, 1, 1);
+}
+
+// Basic screen layout on the 30x20 visible tilemap. Text and CONFIG controls
+// are added by Task 4 on top of these panels.
+static void PokePicker_DrawLayout(void)
+{
+    PokePicker_FillBgRect(POKE_PICKER_TILE_GRID, 0, 0, 30, 20);
+
+    // Header: two solid rows plus a one-tile accent line.
+    PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 0, 30, 2);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER_ACCENT, 0, 2, 30, 1);
+
+    // Footer.
+    PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 18, 30, 2);
+
+    // Ficha (summary) panel and the right configuration panel. Row 3 is an
+    // 8 px gap below the header; the panels end on row 16, leaving row 17 as
+    // an 8 px gap above the footer.
+    PokePicker_DrawPanel(1, 4, 10, 13);
+    PokePicker_DrawPanel(12, 4, 17, 13);
+}
+
 static void PokePicker_Cleanup(void)
 {
     struct PokePicker *picker = sPokePicker;
@@ -491,8 +537,12 @@ void CB2_OpenPokePicker(void)
         ResetBgsAndClearDma3BusyFlags(0);
         InitBgsFromTemplates(0, sPokePickerBgTemplate, ARRAY_COUNT(sPokePickerBgTemplate));
         SetBgTilemapBuffer(POKE_PICKER_BG, sPokePicker->bgTilemap);
-        FillBgTilemapBufferRect_Palette0(POKE_PICKER_BG, 0, 0, 0, 32, 32);
-        LoadPalette(gMessageBox_Pal, BG_PLTT_ID(POKE_PICKER_BG_PALETTE), PLTT_SIZE_4BPP);
+
+        // Original tileset into BG charblock 0 and BG palette bank 0.
+        LZ77UnCompVram(gPokePickerTiles, (void *)VRAM);
+        LoadPalette(gPokePickerPal, BG_PLTT_ID(POKE_PICKER_BG_PALETTE), PLTT_SIZE_4BPP);
+        PokePicker_DrawLayout();
+
         LoadCompressedSpriteSheet(&sPokePickerTypeIconSheet);
         LoadCompressedPalette(gMoveTypes_Pal, OBJ_PLTT_ID(POKE_PICKER_TYPE_PALETTE_BASE), 3 * PLTT_SIZE_4BPP);
         CopyBgTilemapBufferToVram(POKE_PICKER_BG);
