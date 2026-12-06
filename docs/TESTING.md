@@ -6,9 +6,9 @@
   repository owner. Owner validation of the PokePicker states is pending.
 - Toolchain: devkitARM release 62 / GCC 13.2.0, pinned in `Dockerfile.build`
   (`devkitpro/devkitarm:20230928`).
-- Branch under test: `feat/pokepicker-ui` at commit `de9429b`.
+- Branch under test: `feat/pokepicker-ui` at commit `784c136`.
 - ROM built from that commit: SHA-256
-  `368a5ea494963feadb96eb48f40f29bb399ba84b252fdd037241c67f9241b0c5`,
+  `c95fc56bfe988b1899f2c204c14947ea43775887ff6dd24b088795b1d3e41a7f`,
   33,554,432 bytes (32 MiB), game code `BPEE`, fixed header byte `0x96`,
   header checksum `0x72`.
 - The save file is local and untracked (`pokeemerald_modern.sav`).
@@ -39,7 +39,7 @@ Every row is **NOT RUN**. This matrix has not been executed on the
 | PP07 | Up/down at first and last species | NOT RUN | One species per press, limits |
 | PP08 | ←/→, L/R, wrap both ways, hold | NOT RUN | Six rows, range, scroll, wrap latch |
 | PP09 | JUMP 001, 150, 386 | NOT RUN | Cursor positioned; A later chooses the draft |
-| PP10 | JUMP 000, 387, 999 | NOT RUN | Inline error, screen stays, species unchanged |
+| PP10 | JUMP extremes: 386+↑→001, 001+↓→386, 380+10→386 | NOT RUN | Always 001-386, no error message, name visible |
 | PP11 | B from SPECIES/JUMP, START from both | NOT RUN | Cancel preserves previous selection; START exits |
 | PP12 | First activation, B/START | NOT RUN | No activation, warning still pending |
 | PP13 | First activation with A, later activations | NOT RUN | Real SUCCESS; warning once per session |
@@ -77,7 +77,7 @@ referenced here because none have been produced for this build.
 
 ## Build verification (executed)
 
-Run in the pinned container from commit `de9429b`:
+Run in the pinned container from commit `784c136`:
 
 ```bash
 docker build -f Dockerfile.build -t wild-build:repo .
@@ -89,7 +89,7 @@ python3 scripts/validate-rom.py dist/modern-emerald-wild-*.gba
 Observed:
 
 - `make tools` + `make modern` succeed with GCC 13.2.0;
-- ROM SHA-256 `368a5ea494963feadb96eb48f40f29bb399ba84b252fdd037241c67f9241b0c5`;
+- ROM SHA-256 `c95fc56bfe988b1899f2c204c14947ea43775887ff6dd24b088795b1d3e41a7f`;
 - `Valid GBA header: 33554432 bytes, game code BPEE, header checksum 0x72`;
 - `dist/` contains the `.gba` and `.sha256`.
 

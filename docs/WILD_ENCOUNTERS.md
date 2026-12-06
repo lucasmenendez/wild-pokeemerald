@@ -74,14 +74,15 @@ running pick.
 
 ### JUMP
 
-- Three digits, `001`–`386`. `UP/DOWN` increments/decrements the focused digit
-  circularly; `LEFT/RIGHT` moves the digit cursor circularly.
+- Three digits, always in `001`–`386`. `UP/DOWN` adjusts the whole value by the
+  focused digit's place (×100, ×10, ×1); `LEFT/RIGHT` moves the digit cursor
+  circularly. At `386` any up wraps to `001`, at `001` any down wraps to `386`,
+  and an intermediate overshoot clamps to the boundary (e.g. `380` + 10 → `386`).
 - The current species name updates immediately in the panel.
-- `A` on a valid number positions the list and returns to `SPECIES`; the
-  species is not chosen until `A` is pressed again in `SPECIES`.
-- An invalid number (`000`, `387`, `999`, or a gap) shows `INVALID NUMBER`
-  inline and plays `SE_FAILURE`; it does not close the screen or change the
-  draft. `B` returns to `SPECIES` with the previous cursor; `START` closes.
+- `A` positions the list and returns to `SPECIES`; the species is not chosen
+  until `A` is pressed again in `SPECIES`. There is no invalid number and no
+  `INVALID NUMBER` message.
+- `B` returns to `SPECIES` with the previous cursor; `START` closes.
 
 ### ACTIVE
 

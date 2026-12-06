@@ -264,11 +264,8 @@ Reutilizar `BuildSpeciesList`, `GetIndexFromSpecies`, `MoveSpeciesCursor`, `Page
 ### 3.5. JUMP — salto de número
 
 ![JUMP válido](mockups/04-jump.png)
-![JUMP inválido](mockups/05-jump-invalid.png)
 
-Panel x24 y32 w192 h100, tres celdas de 28 × 32 px en x72,106,140 y62. Dígito enfocado resaltado con flechas arriba/abajo. Nombre de especie actualizado inmediatamente, rango 001–386. Arriba/abajo incrementa/decrementa dígito circular 0–9; izquierda/derecha cambia posición circular 0–2; repetir según comportamiento vigente. Validar con `IsJumpNatNumValid`, que debe comprobar existencia en la lista, no solo el rango. A en número válido centra/posiciona la lista según `ConfirmJump` actual y vuelve a SPECIES. B recupera el cursor previo. START cierra.
-
-Cambio de UX: número inválido (`000`, `387`, `999`, huecos si los hubiera) muestra `INVALID NUMBER` en la misma pantalla, sin transición a una página vacía de error; A inválida conserva dígitos y foco y emite `PlaySE(SE_FAILURE)`. `SE_FAILURE` es el efecto usado por la Pokédex y otras pantallas del fork para errores de selección. No editar el borrador hasta confirmar en SPECIES.
+Panel x24 y32 w192 h100, tres celdas de 28 × 32 px en x72,106,140. Sin línea de rango (`NATIONAL DEX: 001-386` eliminada; el contenido sube 8 px). Dígito enfocado resaltado con una flecha arriba y otra abajo. Nombre de especie actualizado inmediatamente. Arriba/abajo ajusta el valor completo según el dígito enfocado (×100, ×10, ×1); izquierda/derecha cambia la posición circular 0–2; repetir según comportamiento vigente. El valor está **siempre** en 001–386: en 386 cualquier ↑ vuelve a 001, en 001 cualquier ↓ va a 386, y un salto intermedio que se pase del rango se recorta al límite (p. ej. 380 + 10 → 386). A posiciona la lista según `ConfirmJump` y vuelve a SPECIES; B recupera el cursor previo; START cierra. No hay estado inválido ni mensaje `INVALID NUMBER`; no editar el borrador hasta confirmar en SPECIES.
 
 ### 3.6. WARNING — primera activación de la sesión
 
@@ -454,7 +451,7 @@ Mantener `const u8 gText_*[] = _("...")`, nombres y placeholders en un módulo �
 | Marca/estado | `PokePicker`, `PokePicker+`, `NO PICK`, `ACTIVE PICK` |
 | CONFIG | `SPECIES`, `CHANGE SPECIES`, `LEVEL`, `MODE`, `SHINY`, `NATURAL`, `ONCE`, `PERSISTENT`, `FORCED`, `ACTIVATE PICK` |
 | SPECIES | `SELECT SPECIES`, `SELECT JUMP`, `A PICK`, `B BACK`, `UP/DN MOVE`, `< > PAGE` |
-| JUMP | `JUMP TO SPECIES`, `NATIONAL DEX: 001-386`, `INVALID NUMBER`, `A CONFIRM`, `B CANCEL` |
+| JUMP | `JUMP TO SPECIES`, `A CONFIRM`, `B CANCEL` |
 | WARNING | `TEMPORARY PICK`, `PICK IS NOT SAVED.`, `LOST ON LOAD OR RESET.`, `ACTIVATE ANYWAY?` |
 | SUCCESS | `PICK ACTIVATED!`, `READY FOR NEXT ENCOUNTER`, `A/B RETURN TO FIELD` |
 | ACTIVE | `NEXT ENCOUNTER`, `ELIGIBLE ENCOUNTERS`, `WAITING FOR BATTLE`, `UNTIL DEACTIVATED`, `DEACTIVATE PICK` |
@@ -509,7 +506,7 @@ Mantener toolchain fijada de `UPSTREAM.md`, CI existente y `scripts/validate-rom
 | PP07 | Arriba/abajo y límite inicial/final | Mover una especie y mantener límites del baseline |
 | PP08 | ←/→, L/R, wrap en ambos sentidos, hold | Seis filas, rango y scroll correctos, sin loop rápido por hold al wrap |
 | PP09 | JUMP 001, 150, 386 | Cursor posicionado en lista; A posterior elige borrador |
-| PP10 | JUMP 000, 387, 999 | Error inline, sin cerrar ni modificar especie |
+| PP10 | JUMP extremos: 386 + ↑ → 001, 001 + ↓ → 386, 380 + 10 → 386 | Siempre 001–386, sin mensaje de error, nombre visible |
 | PP11 | B desde SPECIES/JUMP, START desde ambos | Cancelación preserva selección previa; START sale sin activar |
 | PP12 | Primera activación, B/START | No activar; volver al contexto correcto; aviso aún pendiente |
 | PP13 | Primera activación con A, siguientes activaciones | SUCCESS real; advertencia una vez según alcance vigente |
