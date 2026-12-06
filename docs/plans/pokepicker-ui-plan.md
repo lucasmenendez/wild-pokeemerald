@@ -225,7 +225,7 @@ R20-R25 apply. Implement on the accepted 8 px grid and reuse the CONFIG window s
   - y7-8, y9-10, y11-12: LEVEL / MODE / SHINY, label x=16 and value right-aligned at x=128 (same geometry as CONFIG rows).
   - y13: `WAITING FOR BATTLE` / `UNTIL DEACTIVATED`, FONT_SMALL, centered.
   - y14-15: `DEACTIVATE PICK` button with danger tiles, light text, cursor tile when focused (it is the only focus).
-- Dialog component: grow `sPokePickerMessageWindow` and its BG0 panel to tilemap (2,4) 26x12 (x16 y32, 208x96) so WARNING, SUCCESS and CONFIRM_DEACTIVATE share one opaque modal. BG2 baseBlock stays 0 (312 tiles, charblock 1 has 512) and the BG0 panel draw becomes `PokePicker_DrawPanel(2, 4, 26, 12)`. Window-local text: title at y8, body FONT_NORMAL centered at y32/y48/y64, `YES` at x56 and `NO` at x152, y80, cursor `gText_PokePickerCursor` before the focused option. NO focused by default. A confirms, B cancels, START exits.
+- Dialog component: grow `sPokePickerMessageWindow` and its BG0 panel to tilemap (2,4) 26x13 (x16 y32, 208x104) so WARNING, SUCCESS and CONFIRM_DEACTIVATE share one opaque modal. BG2 baseBlock stays 0 (338 tiles, charblock 1 has 512) and the BG0 panel draw becomes `PokePicker_DrawPanel(2, 4, 26, 13)`. Window-local text: title at y8, body FONT_NORMAL centered at y32/y48/y64, `YES` at x56 and `NO` at x152, y80, cursor `gText_PokePickerCursor` before the focused option. NO focused by default. A confirms, B cancels, START exits.
 - WARNING: after `WildOverride_Validate` TRUE and `sPokePickerWarningShown == FALSE`, show WARNING over CONFIG with `gText_PokePickerWarning`. NO/B return to CONFIG with the warning still pending; YES calls Activate; mark shown only on success. `sPokePickerWarningShown` is a file-scope EWRAM static with session scope (never reset on open/close).
 - CONFIRM_DEACTIVATE: YES copies the active config into `draft` first, calls `WildOverride_Clear()` exactly once, then returns to CONFIG showing the draft. NO/B return to ACTIVE unmutated. START exits without deactivating.
 - SUCCESS: only after a successful Activate; `PICK ACTIVATED!` + name; A/B/START exit to the field; do not auto-open ACTIVE.
@@ -235,7 +235,7 @@ R20-R25 apply. Implement on the accepted 8 px grid and reuse the CONFIG window s
 - R22: fix the header and ficha tile-count comments. R23: center a single type badge at the preview x.
 - R24: keep `messageText`/`POKE_PICKER_MESSAGE_CONFIG`; delete only strings still unused after this task.
 - `rg 'CONFIRM_CLEAR|WILD_PIN'` must be clean.
-- Owner must re-validate the WARNING/SUCCESS/DEACTIVATE visuals and the ACTIVE screen in mGBA; the SUCCESS panel geometry changes from the accepted Task 4 version to the spec's 208x96 dialog.
+- Owner must re-validate the WARNING/SUCCESS/DEACTIVATE visuals and the ACTIVE screen in mGBA; the SUCCESS panel geometry changes from the accepted Task 4 version to the spec's 208x104 dialog.
 
 
 ### Task 7: Regression, captures, docs, stacked PR
