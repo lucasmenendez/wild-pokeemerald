@@ -72,13 +72,14 @@
 #define POKE_PICKER_TYPE_ICON_COUNT    2
 
 // Ficha card content (panel x1..10, y4..16 => 8..87 x 32..135 px).
-// The mon sprite x/y are its centre; 64x64 => x16..79, y40..103 here.
+// Sprite x/y are centres: mon 64x64 => x16..79, y40..103; type badges 32x16
+// => badge1 x16..48, badge2 x48..80, both y116..132.
 #define POKE_PICKER_PREVIEW_X          48
 #define POKE_PICKER_PREVIEW_Y          72
-#define POKE_PICKER_TYPE1_X            16
-#define POKE_PICKER_TYPE1_Y            120
-#define POKE_PICKER_TYPE2_X            48
-#define POKE_PICKER_TYPE2_Y            120
+#define POKE_PICKER_TYPE1_X            32
+#define POKE_PICKER_TYPE1_Y            124
+#define POKE_PICKER_TYPE2_X            64
+#define POKE_PICKER_TYPE2_Y            124
 
 // Right panel interior (panel x12..28, y4..16 => tiles x13..27, y5..15).
 #define POKE_PICKER_PANEL_X            13
@@ -684,9 +685,12 @@ static void PokePicker_DrawConfigScreen(struct PokePicker *picker)
         ConvertIntToDecimalStringN(gStringVar2, natNum, STR_CONV_MODE_LEADING_ZEROS, 3);
         StringCopy(gStringVar1, gText_PokePickerNoPrefix);
         StringAppend(gStringVar1, gStringVar2);
-        PokePicker_PrintText(cardWindow, gStringVar1, 4, 0, sPokePickerColorsDark, FONT_SMALL);
+        x = 40 - GetStringWidth(FONT_SMALL, gStringVar1, 0) / 2;
+        PokePicker_PrintText(cardWindow, gStringVar1, x, 0, sPokePickerColorsDark, FONT_SMALL);
     }
-    PokePicker_PrintText(cardWindow, gSpeciesNames[picker->draft.species], 4, 76, sPokePickerColorsDark, FONT_SMALL);
+    // Name centred in the card (window-local centre x=40) at screen y=104.
+    x = 40 - GetStringWidth(FONT_SMALL, gSpeciesNames[picker->draft.species], 0) / 2;
+    PokePicker_PrintText(cardWindow, gSpeciesNames[picker->draft.species], x, 72, sPokePickerColorsDark, FONT_SMALL);
 
     // Right panel rows: label left, draft value right. The window starts at
     // tile (12,4), so local y = screen y - 32.
