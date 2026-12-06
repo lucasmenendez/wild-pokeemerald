@@ -38,9 +38,9 @@ const u8 gText_PokePickerInvalidNumber[] = _("INVALID NUMBER");
 const u8 gText_PokePickerArrowUp[] = { CHAR_UP_ARROW, 0 };
 const u8 gText_PokePickerArrowDown[] = { CHAR_DOWN_ARROW, 0 };
 const u8 gText_PokePickerDash[] = _("-");
-const u8 gText_PokePickerSlash[] = _("/");
 const u8 gText_PokePickerChevronLeft[] = _("<");
 const u8 gText_PokePickerChevronRight[] = _(">");
+const u8 gText_PokePickerSpace[] = _(" ");
 
 // Footer action labels; the button itself is drawn with a project icon.
 const u8 gText_PokePickerActionSelect[] = _("SELECT");

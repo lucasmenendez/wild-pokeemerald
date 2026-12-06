@@ -77,19 +77,19 @@
 #define POKE_PICKER_TYPE_ICON_COUNT    2
 
 // National selector geometry (spec 3.4 adapted to the accepted 8 px grid).
-// The range bar is 16 px (rows 3-4) and the six 16 px rows occupy rows 5-16.
+// Row 3 is the 8 px gap below the header; the six 16 px rows occupy rows 4-15
+// and the list bottom border sits on row 16, so the last row is never clipped.
 #define POKE_PICKER_SPECIES_ROWS       6
 #define POKE_PICKER_LIST_TILE_X        1
-#define POKE_PICKER_LIST_TILE_Y        3
+#define POKE_PICKER_LIST_TILE_Y        4
 #define POKE_PICKER_LIST_TILE_W        16
-#define POKE_PICKER_LIST_TILE_H        14
-#define POKE_PICKER_RANGE_Y            2
-#define POKE_PICKER_ROW_Y(i)           (16 + (i) * 16)
+#define POKE_PICKER_LIST_TILE_H        12
+#define POKE_PICKER_ROW_Y(i)           ((i) * 16)
 #define POKE_PICKER_LIST_NUMBER_X      16
 #define POKE_PICKER_LIST_NAME_X        40
 #define POKE_PICKER_SCROLL_TILE_X      16
-#define POKE_PICKER_SCROLL_TILE_Y      5
-#define POKE_PICKER_SCROLL_TILE_H      11
+#define POKE_PICKER_SCROLL_TILE_Y      4
+#define POKE_PICKER_SCROLL_TILE_H      12
 #define POKE_PICKER_SCROLL_MIN_THUMB   8
 #define POKE_PICKER_FICHA_TILE_X       19
 
@@ -328,7 +328,8 @@ static const struct WindowTemplate sPokePickerPanelWindow =
     .baseBlock = 280,
 };
 
-// SPECIES list window: 16 px range bar (rows 3-4) + six rows (rows 5-16).
+// SPECIES list window: six 16 px rows (rows 4-15). The range lives in the
+// main header, so the list window starts at row 4 after the 8 px gap.
 static const struct WindowTemplate sPokePickerListWindow =
 {
     .bg = POKE_PICKER_TEXT_BG,
@@ -341,7 +342,7 @@ static const struct WindowTemplate sPokePickerListWindow =
 };
 
 // SPECIES ficha window: same 10x13 geometry as the CONFIG card, right side.
-// baseBlock 374 = list baseBlock 150 + 224 list tiles.
+// baseBlock 342 = list baseBlock 150 + 192 list tiles.
 static const struct WindowTemplate sPokePickerFichaWindow =
 {
     .bg = POKE_PICKER_TEXT_BG,
@@ -350,7 +351,7 @@ static const struct WindowTemplate sPokePickerFichaWindow =
     .width = 10,
     .height = 13,
     .paletteNum = POKE_PICKER_TEXT_PALETTE,
-    .baseBlock = 374,
+    .baseBlock = 342,
 };
 
 // JUMP modal text window: 24x13 tiles, replaces the list/ficha set.
@@ -861,8 +862,8 @@ static void PokePicker_DrawLayoutConfig(void)
     PokePicker_DrawPanel(12, 4, 17, 13);
 }
 
-// SPECIES layout: 16 px range bar (rows 3-4), list panel (rows 5-16), scroll
-// track at tile x16 and the ficha panel on the right.
+// SPECIES layout: 8 px gap row 3, six list rows 4-15, bottom border row 16,
+// scroll track at tile x16 and the ficha panel on the right.
 static void PokePicker_DrawLayoutSpecies(struct PokePicker *picker)
 {
     u32 trackTop = POKE_PICKER_SCROLL_TILE_Y * 8;
@@ -874,34 +875,32 @@ static void PokePicker_DrawLayoutSpecies(struct PokePicker *picker)
     PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER_ACCENT, 0, 2, 30, 1);
     PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 18, 30, 2);
 
-    // 16 px range bar directly under the header (rows 3-4). The bar takes the
-    // old 8 px gap row so the six 16 px list rows still fit rows 5-16.
-    PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y, POKE_PICKER_LIST_TILE_W, 2);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_SURFACE, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y + 2, POKE_PICKER_LIST_TILE_W, POKE_PICKER_LIST_TILE_H - 2);
+    // List surface rows 4-15; row 3 stays as the 8 px gap under the header.
+    PokePicker_FillBgRect(POKE_PICKER_TILE_SURFACE, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y, POKE_PICKER_LIST_TILE_W, POKE_PICKER_LIST_TILE_H);
 
     // Focused row fill (inset one tile so the borders stay visible).
     if (picker->speciesCount > 0)
     {
-        u8 row = POKE_PICKER_LIST_TILE_Y + 2 + picker->speciesRow * 2;
+        u8 row = POKE_PICKER_LIST_TILE_Y + picker->speciesRow * 2;
         PokePicker_FillBgRect(POKE_PICKER_TILE_SELECTED, POKE_PICKER_LIST_TILE_X + 1, row, POKE_PICKER_LIST_TILE_W - 2, 2);
     }
 
-    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y + 2, 1, POKE_PICKER_LIST_TILE_H - 2);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_RIGHT, POKE_PICKER_LIST_TILE_X + POKE_PICKER_LIST_TILE_W - 1, POKE_PICKER_LIST_TILE_Y + 2, 1, POKE_PICKER_LIST_TILE_H - 2);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_BOTTOM, POKE_PICKER_LIST_TILE_X + 1, POKE_PICKER_LIST_TILE_Y + POKE_PICKER_LIST_TILE_H - 1, POKE_PICKER_LIST_TILE_W - 2, 1);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_BOTTOM_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y + POKE_PICKER_LIST_TILE_H - 1, 1, 1);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y, 1, POKE_PICKER_LIST_TILE_H);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_RIGHT, POKE_PICKER_LIST_TILE_X + POKE_PICKER_LIST_TILE_W - 1, POKE_PICKER_LIST_TILE_Y, 1, POKE_PICKER_LIST_TILE_H);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_BOTTOM, POKE_PICKER_LIST_TILE_X + 1, POKE_PICKER_LIST_TILE_Y + POKE_PICKER_LIST_TILE_H, POKE_PICKER_LIST_TILE_W - 2, 1);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_BOTTOM_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y + POKE_PICKER_LIST_TILE_H, 1, 1);
 
     // Cursor on the focused row.
     if (picker->speciesCount > 0)
     {
-        u8 row = POKE_PICKER_LIST_TILE_Y + 2 + picker->speciesRow * 2;
+        u8 row = POKE_PICKER_LIST_TILE_Y + picker->speciesRow * 2;
         PokePicker_FillBgRect(POKE_PICKER_TILE_CURSOR_SELECTED, POKE_PICKER_LIST_TILE_X + 1, row, 1, 1);
     }
 
-    // Scrollbar integrated with the list's right edge: track at tile x16 rows
-    // 5-15 with a bottom cap at (16,16) flush with the list bottom border. The
-    // thumb uses the track height above the cap and keeps the min-8 px/clamp
-    // math. A list of six or fewer entries fills the track (no divide by zero).
+    // Scrollbar integrated with the list's right edge: track rows 4-15 with a
+    // bottom cap at row 16 flush with the list bottom border. The thumb uses
+    // the track height above the cap and keeps the min-8 px/clamp math. A list
+    // of six or fewer entries fills the track (no divide by zero).
     PokePicker_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_TRACK, POKE_PICKER_SCROLL_TILE_X, POKE_PICKER_SCROLL_TILE_Y, 1, POKE_PICKER_SCROLL_TILE_H);
     PokePicker_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_CAP, POKE_PICKER_SCROLL_TILE_X, POKE_PICKER_SCROLL_TILE_Y + POKE_PICKER_SCROLL_TILE_H, 1, 1);
     if (picker->speciesCount > 0)
@@ -1041,11 +1040,28 @@ static void PokePicker_DrawHeader(struct PokePicker *picker)
 
     if (picker->screen == POKE_PICKER_SPECIES)
     {
-        u16 natNum = PokePicker_GetVisibleSpeciesNatNum(picker);
-        ConvertIntToDecimalStringN(gStringVar1, natNum, STR_CONV_MODE_LEADING_ZEROS, 3);
-        StringAppend(gStringVar1, gText_PokePickerSlash);
-        ConvertIntToDecimalStringN(gStringVar2, WILD_OVERRIDE_MAX_NATIONAL_DEX, STR_CONV_MODE_LEADING_ZEROS, 3);
+        u16 first = 0;
+        u16 last = 0;
+
+        if (picker->speciesCount > 0)
+        {
+            u16 lastIndex = picker->speciesScroll + POKE_PICKER_SPECIES_ROWS - 1;
+
+            if (lastIndex >= picker->speciesCount)
+                lastIndex = picker->speciesCount - 1;
+            first = PokePicker_GetNatNumFromIndex(picker, picker->speciesScroll);
+            last = PokePicker_GetNatNumFromIndex(picker, lastIndex);
+        }
+
+        StringCopy(gStringVar1, gText_PokePickerChevronLeft);
+        StringAppend(gStringVar1, gText_PokePickerSpace);
+        ConvertIntToDecimalStringN(gStringVar2, first, STR_CONV_MODE_LEADING_ZEROS, 3);
         StringAppend(gStringVar1, gStringVar2);
+        StringAppend(gStringVar1, gText_PokePickerDash);
+        ConvertIntToDecimalStringN(gStringVar2, last, STR_CONV_MODE_LEADING_ZEROS, 3);
+        StringAppend(gStringVar1, gStringVar2);
+        StringAppend(gStringVar1, gText_PokePickerSpace);
+        StringAppend(gStringVar1, gText_PokePickerChevronRight);
         right = gStringVar1;
     }
     else if (picker->screen == POKE_PICKER_CONFIG || picker->screen == POKE_PICKER_MESSAGE)
@@ -1240,40 +1256,7 @@ static void PokePicker_DrawSpeciesScreen(struct PokePicker *picker)
     FillWindowPixelBuffer(listWindow, PIXEL_FILL(0));
     FillWindowPixelBuffer(fichaWindow, PIXEL_FILL(0));
 
-    // Range bar: first and last visible valid national numbers.
-    {
-        u16 first;
-        u16 last;
-        u8 x;
-
-        if (total == 0)
-        {
-            first = 0;
-            last = 0;
-        }
-        else
-        {
-            u16 lastIndex = picker->speciesScroll + POKE_PICKER_SPECIES_ROWS - 1;
-            if (lastIndex >= total)
-                lastIndex = total - 1;
-            first = PokePicker_GetNatNumFromIndex(picker, picker->speciesScroll);
-            last = PokePicker_GetNatNumFromIndex(picker, lastIndex);
-        }
-
-        ConvertIntToDecimalStringN(gStringVar1, first, STR_CONV_MODE_LEADING_ZEROS, 3);
-        StringAppend(gStringVar1, gText_PokePickerDash);
-        ConvertIntToDecimalStringN(gStringVar2, last, STR_CONV_MODE_LEADING_ZEROS, 3);
-        StringAppend(gStringVar1, gStringVar2);
-
-        // Simple "< 001-006 >" scheme: chevrons at the ends, range centred.
-        PokePicker_PrintText(listWindow, gText_PokePickerChevronLeft, 6, POKE_PICKER_RANGE_Y, sPokePickerColorsLight, FONT_SMALL_NARROW);
-        x = 64 - GetStringWidth(FONT_SMALL_NARROW, gStringVar1, 0) / 2;
-        PokePicker_PrintText(listWindow, gStringVar1, x, POKE_PICKER_RANGE_Y, sPokePickerColorsLight, FONT_SMALL_NARROW);
-        x = 122 - GetStringWidth(FONT_SMALL_NARROW, gText_PokePickerChevronRight, 0);
-        PokePicker_PrintText(listWindow, gText_PokePickerChevronRight, x, POKE_PICKER_RANGE_Y, sPokePickerColorsLight, FONT_SMALL_NARROW);
-    }
-
-    // Six rows: national number + name.
+    // Six rows: national number + name. The range is shown in the main header.
     for (i = 0; i < POKE_PICKER_SPECIES_ROWS; i++)
     {
         u16 index = picker->speciesScroll + i;
