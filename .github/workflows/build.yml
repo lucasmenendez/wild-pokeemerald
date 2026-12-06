@@ -2,26 +2,41 @@ name: Build ROM
 
 on:
   push:
-    branches: [ followers ]
+    branches: [main, feat/wild-pin, feat/pokepicker-ui]
   pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build_rom:
+  build:
     name: Build ROM
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
-      - name: Install dependencies
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build reproducible toolchain image
+        run: docker build -f Dockerfile.build -t wild-build:ci .
+
+      - name: Build and validate ROM
+        env:
+          VERSION: ${{ github.sha }}
         run: |
-          sudo apt-get update
-          sudo apt-get install binutils-arm-none-eabi gcc-arm-none-eabi libpng-dev
-      - name: Build & install agbcc
-        run: |
-          cd ..
-          git clone --depth 1 https://github.com/pret/agbcc
-          cd agbcc
-          ./build.sh
-          ./install.sh ../pokeemerald
-      - name: Build ROM
-        run: |
-          make modern
+          docker run --rm \
+            -e VERSION="${VERSION:0:8}" \
+            -v "$PWD:/workspace" \
+            wild-build:ci
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modern-emerald-${{ github.sha }}
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error

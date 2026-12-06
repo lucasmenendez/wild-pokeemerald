@@ -1,0 +1,42 @@
+# Reproducible Modern Emerald build environment.
+#
+# Toolchain: devkitARM release 62 / GCC 13.2.0, pinned by digest.
+# The devkitpro image is used only as a source of /opt/devkitpro/devkitARM;
+# its Debian 11 apt repositories are no longer usable, so the build itself
+# runs on a pinned Debian 12 (bookworm) base with current host packages.
+#
+# Build:
+#   docker build --platform linux/arm64 -f Dockerfile.build -t wild-build:r62 .
+#
+# Run from the repository root:
+#   docker run --rm -v "$PWD:/workspace" wild-build:r62
+#
+# The default command runs scripts/build.sh: clean build, ROM validation and
+# SHA-256 generation into dist/.
+
+ARG TOOLCHAIN_IMAGE=devkitpro/devkitarm@sha256:3e5feba25d62be549866a72a8469c224c46e556a6ffec61d5d2952029d6060cb
+ARG DEBIAN_IMAGE=debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+
+FROM ${TOOLCHAIN_IMAGE} AS toolchain
+
+FROM ${DEBIAN_IMAGE}
+
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        build-essential \
+        ca-certificates \
+        git \
+        libpng-dev \
+        pkg-config \
+        python3 \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY --from=toolchain /opt/devkitpro/devkitARM /opt/devkitpro/devkitARM
+
+ENV DEVKITPRO=/opt/devkitpro
+ENV DEVKITARM=/opt/devkitpro/devkitARM
+ENV PATH=/opt/devkitpro/devkitARM/bin:$PATH
+
+WORKDIR /workspace
+
+CMD ["bash", "scripts/build.sh"]
