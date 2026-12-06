@@ -274,13 +274,13 @@ Cambio de UX: número inválido (`000`, `387`, `999`, huecos si los hubiera) mue
 
 ![WARNING](mockups/06-warning.png)
 
-Diálogo x16 y32 w208 h104 sobre CONFIG (revisado 2026-12-06 por decisión del owner). Sin título y sin selector YES/NO: cuerpo `PICK IS NOT SAVED.` / `LOST ON LOAD OR RESET.`. **A** confirma y activa; **B** cancela, vuelve a CONFIG y deja el aviso pendiente; **START** sale. El footer muestra `A CONFIRM` / `B CANCEL`. Solo marcar aviso aceptado cuando la activación tiene éxito. Si `WildOverride_Activate` devuelve FALSE, no mostrar SUCCESS y no perder borrador.
+Diálogo x32 y48 w176 h72 sobre CONFIG (compacto, 2026-12-06). Sin título y sin selector YES/NO: cuerpo `PICK IS NOT SAVED.` / `LOST ON LOAD OR RESET.` en y=20/36. **A** confirma y activa; **B** cancela, vuelve a CONFIG y deja el aviso pendiente; **START** sale. El footer muestra `A CONFIRM` / `B CANCEL`. El fondo de los paneles se sustituye por el fondo de la pantalla para que el modal no flote sobre marcos vacíos. Solo marcar aviso aceptado cuando la activación tiene éxito. Si `WildOverride_Activate` devuelve FALSE, no mostrar SUCCESS y no perder borrador.
 
 ### 3.7. SUCCESS — activación realizada
 
 ![SUCCESS](mockups/07-success.png)
 
-Cabecera `ACTIVE PICK`, panel x16 y32 w208 h100, check y mensaje `PICK ACTIVATED!`, nombre de especie y confirmación de vuelta al mundo. Mostrar solo tras `WildOverride_Activate` exitoso. A/B/START cierran y devuelven control al jugador. No abrir ACTIVE automáticamente tras el éxito; ACTIVE aparece al volver a entrar por START. El mensaje es informativo, no implica que se vaya a forzar un encuentro inmediatamente ni que un encuentro no elegible vaya a ser sustituido.
+Panel compacto x32 y48 w176 h72, título `PICK ACTIVATED!` en y=8 y nombre de especie en y=36. Mostrar solo tras `WildOverride_Activate` exitoso. Cualquier botón (`PRESS ANY KEY` en el footer) cierra y devuelve control al jugador. No abrir ACTIVE automáticamente tras el éxito; ACTIVE aparece al volver a entrar por START. El mensaje es informativo, no implica que se vaya a forzar un encuentro inmediatamente ni que un encuentro no elegible vaya a ser sustituido.
 
 ### 3.8. ACTIVE — gestión del pick existente
 
@@ -295,7 +295,7 @@ Solo lectura: no hay flechas de edición ni cambio de especie. Único foco `DEAC
 
 ![CONFIRM_DEACTIVATE](mockups/10-deactivate.png)
 
-Mismo componente de diálogo que WARNING (revisado 2026-12-06 por decisión del owner); fondo ACTIVE, título `DEACTIVATE PICK?`, cuerpo `WILD ENCOUNTERS WILL RETURN TO NORMAL.`. Sin selector YES/NO: **A** invoca `WildOverride_Clear()` una sola vez, copia antes la configuración activa al borrador y vuelve a CONFIG; **B** vuelve a ACTIVE sin mutación; **START** cierra sin desactivar. El footer muestra `A CONFIRM` / `B CANCEL`. B nunca desactiva.
+Mismo componente compacto que WARNING (x32 y48 w176 h72, 2026-12-06); fondo ACTIVE, título `DEACTIVATE PICK?` en y=8, cuerpo `WILD ENCOUNTERS WILL\nRETURN TO NORMAL.` en y=28/44. Sin selector YES/NO: **A** invoca `WildOverride_Clear()` una sola vez, copia antes la configuración activa al borrador y vuelve a CONFIG; **B** vuelve a ACTIVE sin mutación; **START** cierra sin desactivar. El footer muestra `A CONFIRM` / `B CANCEL`. B nunca desactiva.
 
 Decisión de modal: renderizar el diálogo con panel opaco, sin dimming de fondo. El blending por hardware interactúa con el lifecycle de fade-in/out y con el sprite de preview; la prioridad es legibilidad y restauración limpia. Si más adelante se quiere fondo oscurecido, se implementará como tilemap BG pre-renderizado que se carga y restaura con el modal, no con blending dinámico.
 
@@ -525,7 +525,7 @@ Mantener toolchain fijada de `UPSTREAM.md`, CI existente y `scripts/validate-rom
 | PP23 | Fallo de alloc, sprite, tarea, transición | Salida recuperable; campo y controles restaurados |
 | PP24 | Campo con seguidor, clima, música, cambio de mapa | Sin corrupción gráfica ni efectos secundarios de transición |
 | PP25 | Load/reset/new game | Semántica RAM original; no persistencia nueva; save intacto |
-| PP26 | Fuentes, paletas, VBlank y transiciones | Sin clipping, parpadeos, tiles corruptos; color legible en GBA/mGBA |
+| PP26 | Fuentes, paletas, VBlank y transiciones | Sin clipping, parpadeos, tiles corruptos; color legible en GBA/mGBA; modal compacto 176x72 y `PRESS ANY KEY` cierra |
 | PP27 | Regresión de matriz existente Wxx | Reejecutar casos de `docs/TESTING.md` (incluyendo elegibilidad, Repel, randomizador, pesca, shiny, nivel, ONCE/PERSISTENT) y documentar N/A/NOT RUN |
 
 ### 7.1. Criterios de entrega

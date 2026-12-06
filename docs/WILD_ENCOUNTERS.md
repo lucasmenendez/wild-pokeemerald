@@ -114,10 +114,14 @@ running pick.
 
 ### SUCCESS and errors
 
-- A successful `WildOverride_Activate()` shows `PICK ACTIVATED!`. `A`, `B` or
-  `START` return to the field; `ACTIVE` is not opened automatically.
+- A successful `WildOverride_Activate()` shows `PICK ACTIVATED!`. Any button
+  (`PRESS ANY KEY` in the footer) returns to the field; `ACTIVE` is not opened
+  automatically.
 - A failed validation or activation shows `INVALID VALUE`, plays `SE_FAILURE`,
-  keeps the draft and returns to `CONFIG`. It never shows `SUCCESS`.
+  keeps the draft and returns to `CONFIG` on any button. It never shows
+  `SUCCESS`.
+- Both dialogs are compact 176x72 panels; the parent panel text is cleared and
+  the page background shows around the modal.
 
 ## Draft versus active state
 

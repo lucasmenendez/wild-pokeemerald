@@ -224,17 +224,17 @@ R20-R25 apply. Implement on the accepted 8 px grid and reuse the CONFIG window s
   - y5-6: `NEXT ENCOUNTER` (ONCE) / `ELIGIBLE ENCOUNTERS` (PERSISTENT), FONT_NARROW, centered.
   - y7-8, y9-10, y11-12: LEVEL / MODE / SHINY, label x=16 and value right-aligned at x=128 (same geometry as CONFIG rows).
   - y13-15: `DEACTIVATE PICK` button with danger tiles, light text, cursor tile when focused (it is the only focus). No status line (removed 2026-12-06: it overlapped the button).
-- Dialog component: grow `sPokePickerMessageWindow` and its BG0 panel to tilemap (2,4) 26x13 (x16 y32, 208x104) so WARNING, SUCCESS and CONFIRM_DEACTIVATE share one opaque modal. BG2 baseBlock stays 0 (338 tiles, charblock 1 has 512) and the BG0 panel draw becomes `PokePicker_DrawPanel(2, 4, 26, 13)`. Window-local text: title at y8 (CONFIRM_DEACTIVATE and SUCCESS only), body FONT_NORMAL centered. No YES/NO selector (owner decision 2026-12-06): A confirms, B cancels, START exits; the footer shows `A CONFIRM` / `B CANCEL`. The modal hides every preview OBJ (Pokémon sprite and both type badges).
+- Dialog component: `sPokePickerMessageWindow` and its BG0 panel use tilemap (4,6) 22x9 (x32 y48, 176x72) so WARNING, SUCCESS and CONFIRM_DEACTIVATE share one compact opaque modal. BG2 baseBlock stays 0 (198 tiles, charblock 1 has 512) and the BG0 panel draw becomes `PokePicker_DrawPanel(4, 6, 22, 9)`. The parent panel area is filled with `POKE_PICKER_TILE_GRID` (1,4,28,13) before the panel so the modal does not float over empty frames. Window-local text: title at y8 (CONFIRM_DEACTIVATE and SUCCESS only), WARNING body y20/36, DEACTIVATE body y28/44, SUCCESS name y36. No YES/NO selector: A confirms, B cancels, START exits; the footer shows `A CONFIRM` / `B CANCEL`. The modal hides every preview OBJ (Pokémon sprite and both type badges).
 - WARNING: after `WildOverride_Validate` TRUE and `sPokePickerWarningShown == FALSE`, show WARNING over CONFIG with `gText_PokePickerWarning` (no title, body `PICK IS NOT SAVED.\nLOST ON LOAD OR RESET.`). B returns to CONFIG with the warning still pending; A calls Activate; mark shown only on success. `sPokePickerWarningShown` is a file-scope EWRAM static with session scope (never reset on open/close).
 - CONFIRM_DEACTIVATE: A copies the active config into `draft` first, calls `WildOverride_Clear()` exactly once, then returns to CONFIG showing the draft. B returns to ACTIVE unmutated. START exits without deactivating.
-- SUCCESS: only after a successful Activate; `PICK ACTIVATED!` + name; A/B/START exit to the field; do not auto-open ACTIVE.
+- SUCCESS: only after a successful Activate; `PICK ACTIVATED!` + name; any button (`PRESS ANY KEY`) exits to the field; do not auto-open ACTIVE.
 - Every `WildOverride_Activate()` call site checks the bool8 return (R6): FALSE -> MESSAGE with `INVALID VALUE`, draft preserved, no SUCCESS.
 - R20: every non-MESSAGE draw path calls `HideBg(POKE_PICKER_MESSAGE_BG)`.
 - R21: check `PokePicker_ApplyScreenWindows` on every transition; FALSE -> `PlaySE(SE_FAILURE)`, stay on the current screen and redraw.
 - R22: fix the header and ficha tile-count comments. R23: center a single type badge at the preview x.
 - R24: keep `messageText`/`POKE_PICKER_MESSAGE_CONFIG`; delete only strings still unused after this task.
 - `rg 'CONFIRM_CLEAR|WILD_PIN'` must be clean.
-- Owner must re-validate the WARNING/SUCCESS/DEACTIVATE visuals and the ACTIVE screen in mGBA; the SUCCESS panel geometry changes from the accepted Task 4 version to the spec's 208x104 dialog.
+- Owner must re-validate the WARNING/SUCCESS/DEACTIVATE visuals and the ACTIVE screen in mGBA; the dialog is the compact 176x72 version and `PRESS ANY KEY` closes the message.
 
 
 ### Task 7: Regression, captures, docs, stacked PR

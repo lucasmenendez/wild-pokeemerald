@@ -6,9 +6,9 @@
   repository owner. Owner validation of the PokePicker states is pending.
 - Toolchain: devkitARM release 62 / GCC 13.2.0, pinned in `Dockerfile.build`
   (`devkitpro/devkitarm:20230928`).
-- Branch under test: `feat/pokepicker-ui` at commit `2704d74`.
+- Branch under test: `feat/pokepicker-ui` at commit `0b78461`.
 - ROM built from that commit: SHA-256
-  `2195b7b170684dc5761b7ba5035fd0c67c887a7f76d63903af23f5b54e0cddd1`,
+  `ba7b955cf097965068f6f49ff359370e5578ff7d7f56d3352c8a2710e92e4973`,
   33,554,432 bytes (32 MiB), game code `BPEE`, fixed header byte `0x96`,
   header checksum `0x72`.
 - The save file is local and untracked (`pokeemerald_modern.sav`).
@@ -55,7 +55,7 @@ Every row is **NOT RUN**. This matrix has not been executed on the
 | PP23 | Allocation/sprite/task/transition failure | NOT RUN | Recoverable exit, field and controls restored |
 | PP24 | Follower, weather, music, map change | NOT RUN | No graphics corruption or transition side effects |
 | PP25 | Load/reset/new game | NOT RUN | Original RAM semantics, no new persistence, save intact |
-| PP26 | Fonts, palettes, VBlank, transitions | NOT RUN | No clipping, flicker or corrupt tiles; legible on GBA/mGBA |
+| PP26 | Fonts, palettes, VBlank, transitions | NOT RUN | No clipping, flicker or corrupt tiles; compact 176x72 modal; `PRESS ANY KEY` |
 | PP27 | Existing Wxx regression matrix | NOT RUN | Re-run eligibility, Repel, randomizer, fishing, shiny, level, ONCE/PERSISTENT |
 
 ## Pending owner validation
@@ -77,7 +77,7 @@ referenced here because none have been produced for this build.
 
 ## Build verification (executed)
 
-Run in the pinned container from commit `2704d74`:
+Run in the pinned container from commit `0b78461`:
 
 ```bash
 docker build -f Dockerfile.build -t wild-build:repo .
@@ -89,7 +89,7 @@ python3 scripts/validate-rom.py dist/modern-emerald-wild-*.gba
 Observed:
 
 - `make tools` + `make modern` succeed with GCC 13.2.0;
-- ROM SHA-256 `2195b7b170684dc5761b7ba5035fd0c67c887a7f76d63903af23f5b54e0cddd1`;
+- ROM SHA-256 `ba7b955cf097965068f6f49ff359370e5578ff7d7f56d3352c8a2710e92e4973`;
 - `Valid GBA header: 33554432 bytes, game code BPEE, header checksum 0x72`;
 - `dist/` contains the `.gba` and `.sha256`.
 
