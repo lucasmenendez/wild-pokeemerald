@@ -204,8 +204,9 @@ Componentes: cabecera de 24 px, footer de 20 px, panel de especie de 80 × 108 p
 
 - Usar las fuentes del motor (`FONT_NORMAL`, `FONT_SMALL`), `GetStringWidth` o API equivalente para centrar/ajustar; el lettering de los mockups es una aproximación bitmap original, no la fuente final del juego.
 - No usar escalado fraccional, antialias ni texto prerenderizado en los tiles.
+- **Reutilización preferente de assets**: si el proyecto ya dispone de un sprite o icono de UI (botones A/B/SELECT/D-pad, cursores, marcos, iconos de estado o de tipo), reutilizarlo antes de dibujar uno nuevo. Aplica a toda la UI del juego, no solo a PokePicker. Documentar la ruta de origen y no duplicar arte externo.
 - El foco debe distinguirse por cursor + relleno/contorno, no únicamente color. Las acciones no enfocadas no muestran cursor.
-- Vista previa frontal de 64 × 64 px de la especie, no versión escalada inventada. Centrar con el comportamiento nativo de creación de sprite.
+- Vista previa frontal de la especie a 48 × 48 px (escala 0,75 del sprite nativo de 64 × 64, sin deformar ni inventar arte), centrada en la ficha; así las especies grandes no pisan el número ni el nombre.
 - Etiquetas de tipo de 32 × 16 px usando `graphics/types/` (reutilización nativa), ocultar el segundo cuando coincida o no exista.
 - Las coordenadas de las siguientes tablas son de pantalla completa, origen superior izquierdo. Transformar a coordenadas locales de cada ventana cuando se use el sistema de texto.
 
