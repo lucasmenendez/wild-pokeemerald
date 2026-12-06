@@ -42,6 +42,8 @@ Referencias leídas directamente de `feat/wild-pin` (los SHA de abajo son **blob
 | [`graphics_file_rules.mk`](https://github.com/lucasmenendez/wild-pokeemerald/blob/feat/wild-pin/graphics_file_rules.mk) | `d3074d1e0d3e4b4fdf08eb53a8af1439d513a20f` | Generación de gráficos y paletas |
 | [`src/pokemon_summary_screen.c`](https://github.com/lucasmenendez/wild-pokeemerald/blob/feat/wild-pin/src/pokemon_summary_screen.c) | `902cbd3c86ff3282fba7c7cf287e1f2d688b4c25` | Referencia local de iconos de tipos y controles |
 | [`docs/WILD_ENCOUNTERS.md`](https://github.com/lucasmenendez/wild-pokeemerald/blob/feat/wild-pin/docs/WILD_ENCOUNTERS.md) | `519c1eeed77529fa10e7cd0b69ec9fcc9ea778ce` | Contrato funcional vigente |
+| [`docs/TESTING.md`](https://github.com/lucasmenendez/wild-pokeemerald/blob/feat/wild-pin/docs/TESTING.md) | `8e15172cb965a15d92ff2fb286c6effbc747d91e` | Matriz de pruebas y estado de regresión |
+| [`UPSTREAM.md`](https://github.com/lucasmenendez/wild-pokeemerald/blob/feat/wild-pin/UPSTREAM.md) | `0980e0844e62ea923a42d439b19c40542d214548` | SHA base, toolchain y deltas locales |
 
 Revalidar los SHA o registrar el nuevo HEAD al empezar. La UI actual es un overlay de BG0 con `WindowTemplate` de 28 × 18 tiles, origen (1,1), paleta 15, `baseBlock=1`. `DrawWildPinMenu` rellena la ventana y copia a VRAM; `Task_WildPinMenu` delega en los handlers de cada estado. `WildOverride_ShowMenu` reserva memoria, construye una lista de números nacionales válidos y empieza siempre en CONFIG. `DestroyPreview` libera el sprite; el cierre restaura OBJ palette 0, borra la ventana y desbloquea el campo.
 
@@ -115,10 +117,9 @@ enum PokePickerScreen {
     POKE_PICKER_SPECIES,
     POKE_PICKER_JUMP,
     POKE_PICKER_ACTIVE,
-    POKE_PICKER_CONFIRM_ACTIVATE,
     POKE_PICKER_CONFIRM_DEACTIVATE,
-    POKE_PICKER_SUCCESS,
-    POKE_PICKER_MESSAGE,
+    POKE_PICKER_WARNING,           // first-time activation warning
+    POKE_PICKER_MESSAGE,           // SUCCESS, INVALID VALUE, error fallback
 };
 
 enum PokePickerConfigRow {
@@ -132,6 +133,8 @@ enum PokePickerConfigRow {
 ```
 
 `PokePickerMenu` contiene `struct WildOverrideConfig draft`, snapshot de `activeConfig` cuando procede, pantalla, foco, scroll, fila, latch de paginado, lista de números nacionales, dígitos, posición, elección YES/NO, dirty flags, error, IDs de ventanas, sprites, tareas y recursos gráficos de su propiedad. Inicializar IDs a sus sentinelas; no usar `0` como ID inválido si es un ID real.
+
+`POKE_PICKER_MESSAGE` cubre SUCCESS tras una activación válida, `INVALID VALUE` tras un salto o una validación fallida y cualquier notificación no interactiva. `messageReturn` decide el destino al cerrar. No existe un estado separado de confirmación de activación: la primera activación usa `POKE_PICKER_WARNING`; las siguientes van de CONFIG a Validate/Activate y después a MESSAGE.
 
 - CONFIG y SPECIES editan exclusivamente el borrador. El cursor provisional de SPECIES no cambia `draft.species` hasta A.
 - ACTIVE lee `WildOverride_IsActive()` y `WildOverride_GetConfig()` al abrir; no mostrar datos provisionales. Si no está activo, ir a CONFIG.
@@ -264,7 +267,7 @@ Reutilizar `BuildSpeciesList`, `GetIndexFromSpecies`, `MoveSpeciesCursor`, `Page
 
 Panel x24 y32 w192 h100, tres celdas de 28 × 32 px en x72,106,140 y62. Dígito enfocado resaltado con flechas arriba/abajo. Nombre de especie actualizado inmediatamente, rango 001–386. Arriba/abajo incrementa/decrementa dígito circular 0–9; izquierda/derecha cambia posición circular 0–2; repetir según comportamiento vigente. Validar con `IsJumpNatNumValid`, que debe comprobar existencia en la lista, no solo el rango. A en número válido centra/posiciona la lista según `ConfirmJump` actual y vuelve a SPECIES. B recupera el cursor previo. START cierra.
 
-Cambio de UX: número inválido (`000`, `387`, `999`, huecos si los hubiera) muestra `INVALID NUMBER` en la misma pantalla, sin transición a una página vacía de error; A inválida conserva dígitos y foco y emite feedback de error apropiado del motor. No editar el borrador hasta confirmar en SPECIES.
+Cambio de UX: número inválido (`000`, `387`, `999`, huecos si los hubiera) muestra `INVALID NUMBER` en la misma pantalla, sin transición a una página vacía de error; A inválida conserva dígitos y foco y emite `PlaySE(SE_FAILURE)`. `SE_FAILURE` es el efecto usado por la Pokédex y otras pantallas del fork para errores de selección. No editar el borrador hasta confirmar en SPECIES.
 
 ### 3.6. WARNING — primera activación de la sesión
 
@@ -293,7 +296,7 @@ Solo lectura: no hay flechas de edición ni cambio de especie. Único foco `DEAC
 
 Mismo componente de diálogo que WARNING; fondo ACTIVE, cabecera rojiza, `DEACTIVATE PICK?`, `WILD ENCOUNTERS WILL RETURN TO NORMAL.`. NO por defecto. YES invoca `WildOverride_Clear()` una sola vez; vuelve a CONFIG conservando el borrador. NO/B vuelve a ACTIVE sin mutación. START cierra sin desactivar. La acción roja nunca debe realizarse con B ni por abrir el diálogo.
 
-El sombreado del fondo en los mockups es ilustrativo; en la ROM se puede aplicar dimming por hardware si no entra en conflicto con fade/sprites, o renderizar el panel opaco sin dimming. La prioridad es legibilidad y restauración limpia.
+Decisión de modal: renderizar el diálogo con panel opaco, sin dimming de fondo. El blending por hardware interactúa con el lifecycle de fade-in/out y con el sprite de preview; la prioridad es legibilidad y restauración limpia. Si más adelante se quiere fondo oscurecido, se implementará como tilemap BG pre-renderizado que se carga y restaura con el modal, no con blending dinámico.
 
 ## 4. Inventario de assets: solo el repositorio propio
 
@@ -322,7 +325,7 @@ $(TYPESGFXDIR)/move_types.4bpp: $(types:%=$(TYPESGFXDIR)/%.4bpp) $(contest_types
 
 El build concatena tres `.gbapal` y `src/graphics.c` incorpora `gMoveTypes_Gfx` y `gMoveTypes_Pal` como recursos comprimidos. **No existe un `graphics/types/move_types.png` monolítico** en la ruta probada. `src/pokemon_summary_screen.c` usa `StartSpriteAnim(sprite, typeId)` y `sMoveTypeToOamPaletteNum[typeId]`, cargando tres bancos OBJ a partir de 13. Reutilizar el contrato de animaciones/mapeo, pero no la asignación fija de bancos sin comprobar el ownership de la nueva pantalla. Si los helpers son privados, extraer una tabla/helper común pequeña o implementar un adaptador local con tests; no copiar toda la pantalla de resumen.
 
-**Detalle a verificar antes del render:** la implementación actual de Wild PIN llama a `GetTypeBySpecies(species, 0)` y `(species, 1)`, mientras que el resumen nativo usa `(species, 1)` y `(species, 2)`. Inspeccionar la implementación de `GetTypeBySpecies` en el fork y usar la convención correcta, incluyendo reglas de tipos aleatorios si las hay. No asumir que ambos usos son equivalentes. Validar con Bulbasaur (Grass/Poison), especie monotipo y tipos aleatorizados.
+**Corrección requerida:** la implementación actual usa `GetTypeBySpecies(species, 0)` para `type1`, lo cual devuelve el **segundo** tipo: la función trata cualquier `typeNum != 1` como `types[1]`. Corregir a `GetTypeBySpecies(species, 1)` para type1 y `GetTypeBySpecies(species, 2)` para type2, igual que el resumen nativo. Validar con Bulbasaur (Grass/Poison), una especie monotipo (por ejemplo Pikachu: Electric/Electric, ocultar el segundo) y una especie con `tx_Random_Type` activo.
 
 ### 4.2. Tilesets locales que pueden servir para composición
 
@@ -403,6 +406,15 @@ flowchart TD
 
 No imponer una reescritura total si el patrón nativo permite un overlay aislado seguro con el mismo canvas. El criterio de aceptación es que la pantalla ocupe 240×160, tenga ownership de los recursos y regrese sin corrupción. La alternativa overlay requiere una prueba específica de coexistencia BG/OBJ; no asumir que el `savedObjPalette[16]` actual es suficiente para tres bancos de tipos y gráficos adicionales.
 
+### 5.2.1. Decisiones de transición, tipos y paletas
+
+Estas decisiones son obligatorias para el implementador:
+
+- **Fade único:** añadir el callback de PokePicker a la lista de excepciones de `HandleStartMenuInput` (`src/start_menu.c:669-676`) para que no se ejecute el `FadeScreen` externo. PokePicker posee su propio fade; no debe haber dos fades solapados. Alternativa equivalente: quitar el `FadeScreen` externo y dejar que el callback gestione toda la transición.
+- **Limpieza de campo:** usar el patrón nativo de Pokedex/OptionMenu: tras cerrar START, llamar a `CleanupOverworldWindowsAndTilemaps()` antes de configurar los BG de PokePicker; al salir, restaurar el campo con `CB2_ReturnToFieldWithOpenMenu` o el mecanismo equivalente. No mezclar la limpieza de overlay (`ClearStdWindowAndFrame` + `RemoveWindow`) con la de pantalla dedicada.
+- **Iconos de tipo:** duplicar `sMoveTypeToOamPaletteNum` como tabla local de `pokepicker.c` (igual que hacen `pokemon_summary_screen.c` y `pokedex_plus_hgss.c`). Cargar `gMoveTypes_Gfx` (4bpp concatenado) y `gMoveTypes_Pal` (3 bancos de 16 entradas). Reservar bancos OBJ explícitos: 0 para el sprite del Pokémon y 10/11/12 para los tipos, evitando 13/14/15 del summary. Documentar la asignación final en un comentario del código.
+- **Paletas OBJ:** guardar y restaurar todos los bancos usados (0 y 10/11/12) al entrar y salir; no asumir que los bancos del overworld son estables. El índice 0 de OBJ sigue siendo transparente.
+
 ### 5.3. Presupuesto gráfico preliminar
 
 - GBA: 240×160, 30×20 tiles visibles; mapa estándar 32×32 × 2 bytes = 2048 B por BG tilemap.
@@ -429,6 +441,8 @@ No imponer una reescritura total si el patrón nativo permite un overlay aislado
 | `UpdatePreview`, `DestroyPreview` | Reutilizar lógica con centro configurable y tipos corregidos si procede |
 | Nuevo `DrawActiveScreen`, `HandleActiveInput` | Solo lectura, acción de desactivar |
 | `WildOverride_ShowMenu`, `WildOverride_DestroyMenu` | Migrar a ciclo de vida de UI PokePicker; conservar API del core separada |
+
+**Bug de baseline a corregir:** `AttemptActivate` y el handler de confirmación de WARNING llaman a `WildOverride_Activate(&config)` sin comprobar el `bool8` de retorno. El refactor debe comprobar el resultado y, si es FALSE, mostrar `INVALID VALUE` en MESSAGE conservando el borrador; nunca mostrar SUCCESS ni un estado ficticio.
 
 ### 5.5. Localización y textos
 
