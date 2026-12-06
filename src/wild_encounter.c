@@ -487,7 +487,11 @@ static void CreateWildMon(u16 species, u8 level, bool8 allowOverride, u16 *final
         break;
     }
 
+    // FLAG_FORCE_SHINY re-rolls the personality inside CreateBoxMon and keeps
+    // only the nature, so a Cute Charm gender constraint cannot survive it.
+    // The forced shiny wins and the gender stays natural (R26).
     if (checkCuteCharm
+        && !params.forceShiny
         && !GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG)
         && GetMonAbility(&gPlayerParty[0]) == ABILITY_CUTE_CHARM
         && Random() % 3 != 0)
