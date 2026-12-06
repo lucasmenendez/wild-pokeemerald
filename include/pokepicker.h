@@ -43,6 +43,7 @@ enum PokePickerTile
     POKE_PICKER_TILE_WARNING,           // warning/status mark on surface
     POKE_PICKER_TILE_HEADER_ACCENT,     // header + bottom accent line
     POKE_PICKER_TILE_CURSOR_SELECTED,   // triangle on selected fill
+    POKE_PICKER_TILE_SCROLLBAR_CAP,     // scrollbar track bottom cap (tile 30)
 };
 
 extern const u32 gPokePickerTiles[];

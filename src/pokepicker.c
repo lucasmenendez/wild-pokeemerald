@@ -85,9 +85,9 @@
 #define POKE_PICKER_ROW_Y(i)           (8 + (i) * 16)
 #define POKE_PICKER_LIST_NUMBER_X      16
 #define POKE_PICKER_LIST_NAME_X        40
-#define POKE_PICKER_SCROLL_TILE_X      17
+#define POKE_PICKER_SCROLL_TILE_X      16
 #define POKE_PICKER_SCROLL_TILE_Y      5
-#define POKE_PICKER_SCROLL_TILE_H      12
+#define POKE_PICKER_SCROLL_TILE_H      11
 #define POKE_PICKER_SCROLL_MIN_THUMB   8
 #define POKE_PICKER_FICHA_TILE_X       19
 
@@ -800,12 +800,12 @@ static void PokePicker_DrawLayoutSpecies(struct PokePicker *picker)
     PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 18, 30, 2);
 
     // Range bar (row 4) and list surface (rows 5-16). The range bar is the top
-    // edge; the list keeps left/right/bottom borders so the six 16 px rows fit
-    // the 12-tile area without puncturing the top border.
+    // edge; the list keeps a left/bottom border. The right edge is the
+    // scrollbar track at tile x16, so no separate right border is drawn.
     PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y, POKE_PICKER_LIST_TILE_W, 1);
     PokePicker_FillBgRect(POKE_PICKER_TILE_SURFACE, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y + 1, POKE_PICKER_LIST_TILE_W, POKE_PICKER_LIST_TILE_H - 1);
 
-    // Focused row fill (inset one tile so the side borders stay visible).
+    // Focused row fill (inset one tile so the borders stay visible).
     if (picker->speciesCount > 0)
     {
         u8 row = POKE_PICKER_LIST_TILE_Y + 1 + picker->speciesRow * 2;
@@ -813,10 +813,8 @@ static void PokePicker_DrawLayoutSpecies(struct PokePicker *picker)
     }
 
     PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y + 1, 1, POKE_PICKER_LIST_TILE_H - 1);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_RIGHT, POKE_PICKER_LIST_TILE_X + POKE_PICKER_LIST_TILE_W - 1, POKE_PICKER_LIST_TILE_Y + 1, 1, POKE_PICKER_LIST_TILE_H - 1);
     PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_BOTTOM, POKE_PICKER_LIST_TILE_X + 1, POKE_PICKER_LIST_TILE_Y + POKE_PICKER_LIST_TILE_H - 1, POKE_PICKER_LIST_TILE_W - 2, 1);
     PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_BOTTOM_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y + POKE_PICKER_LIST_TILE_H - 1, 1, 1);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_BOTTOM_RIGHT, POKE_PICKER_LIST_TILE_X + POKE_PICKER_LIST_TILE_W - 1, POKE_PICKER_LIST_TILE_Y + POKE_PICKER_LIST_TILE_H - 1, 1, 1);
 
     // Cursor on the focused row.
     if (picker->speciesCount > 0)
@@ -825,9 +823,12 @@ static void PokePicker_DrawLayoutSpecies(struct PokePicker *picker)
         PokePicker_FillBgRect(POKE_PICKER_TILE_CURSOR_SELECTED, POKE_PICKER_LIST_TILE_X + 1, row, 1, 1);
     }
 
-    // Scroll track with a proportional thumb (minimum 8 px). A list of six or
-    // fewer entries fills the track and never divides by zero.
+    // Scrollbar integrated with the list's right edge: track at tile x16 rows
+    // 5-15 with a bottom cap at (16,16) flush with the list bottom border. The
+    // thumb uses the track height above the cap and keeps the min-8 px/clamp
+    // math. A list of six or fewer entries fills the track (no divide by zero).
     PokePicker_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_TRACK, POKE_PICKER_SCROLL_TILE_X, POKE_PICKER_SCROLL_TILE_Y, 1, POKE_PICKER_SCROLL_TILE_H);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_CAP, POKE_PICKER_SCROLL_TILE_X, POKE_PICKER_SCROLL_TILE_Y + POKE_PICKER_SCROLL_TILE_H, 1, 1);
     if (picker->speciesCount > 0)
     {
         u32 thumbH;
@@ -1001,22 +1002,24 @@ static void PokePicker_DrawFooter(struct PokePicker *picker)
     switch (picker->screen)
     {
     case POKE_PICKER_SPECIES:
-        PokePicker_PrintText(windowId, gText_PokePickerMove, 8, 0, sPokePickerColorsLight, FONT_NORMAL);
-        PokePicker_PrintText(windowId, gText_PokePickerSelectJump, 8, 8, sPokePickerColorsLight, FONT_NORMAL);
-        x = 120 - GetStringWidth(FONT_NORMAL, gText_PokePickerPick, 0) / 2;
-        PokePicker_PrintText(windowId, gText_PokePickerPick, x, 8, sPokePickerColorsLight, FONT_NORMAL);
-        x = 232 - GetStringWidth(FONT_NORMAL, gText_PokePickerPage, 0);
-        PokePicker_PrintText(windowId, gText_PokePickerPage, x, 0, sPokePickerColorsLight, FONT_NORMAL);
-        x = 232 - GetStringWidth(FONT_NORMAL, gText_PokePickerBack, 0);
-        PokePicker_PrintText(windowId, gText_PokePickerBack, x, 8, sPokePickerColorsLight, FONT_NORMAL);
+        // FONT_SMALL_NARROW is 8 px tall, so both legend lines fit the 16 px
+        // footer bar without overlapping.
+        PokePicker_PrintText(windowId, gText_PokePickerMove, 8, 0, sPokePickerColorsLight, FONT_SMALL_NARROW);
+        PokePicker_PrintText(windowId, gText_PokePickerSelectJump, 8, 8, sPokePickerColorsLight, FONT_SMALL_NARROW);
+        x = 120 - GetStringWidth(FONT_SMALL_NARROW, gText_PokePickerPick, 0) / 2;
+        PokePicker_PrintText(windowId, gText_PokePickerPick, x, 8, sPokePickerColorsLight, FONT_SMALL_NARROW);
+        x = 232 - GetStringWidth(FONT_SMALL_NARROW, gText_PokePickerPage, 0);
+        PokePicker_PrintText(windowId, gText_PokePickerPage, x, 0, sPokePickerColorsLight, FONT_SMALL_NARROW);
+        x = 232 - GetStringWidth(FONT_SMALL_NARROW, gText_PokePickerBack, 0);
+        PokePicker_PrintText(windowId, gText_PokePickerBack, x, 8, sPokePickerColorsLight, FONT_SMALL_NARROW);
         break;
     case POKE_PICKER_JUMP:
-        PokePicker_PrintText(windowId, gText_PokePickerDigit, 8, 0, sPokePickerColorsLight, FONT_NORMAL);
-        x = 232 - GetStringWidth(FONT_NORMAL, gText_PokePickerPosition, 0);
-        PokePicker_PrintText(windowId, gText_PokePickerPosition, x, 0, sPokePickerColorsLight, FONT_NORMAL);
-        PokePicker_PrintText(windowId, gText_PokePickerConfirm, 8, 8, sPokePickerColorsLight, FONT_NORMAL);
-        x = 232 - GetStringWidth(FONT_NORMAL, gText_PokePickerCancel, 0);
-        PokePicker_PrintText(windowId, gText_PokePickerCancel, x, 8, sPokePickerColorsLight, FONT_NORMAL);
+        PokePicker_PrintText(windowId, gText_PokePickerDigit, 8, 0, sPokePickerColorsLight, FONT_SMALL_NARROW);
+        x = 232 - GetStringWidth(FONT_SMALL_NARROW, gText_PokePickerPosition, 0);
+        PokePicker_PrintText(windowId, gText_PokePickerPosition, x, 0, sPokePickerColorsLight, FONT_SMALL_NARROW);
+        PokePicker_PrintText(windowId, gText_PokePickerConfirm, 8, 8, sPokePickerColorsLight, FONT_SMALL_NARROW);
+        x = 232 - GetStringWidth(FONT_SMALL_NARROW, gText_PokePickerCancel, 0);
+        PokePicker_PrintText(windowId, gText_PokePickerCancel, x, 8, sPokePickerColorsLight, FONT_SMALL_NARROW);
         break;
     case POKE_PICKER_MESSAGE:
     case POKE_PICKER_CONFIG:
@@ -1176,10 +1179,12 @@ static void PokePicker_DrawSpeciesScreen(struct PokePicker *picker)
         ConvertIntToDecimalStringN(gStringVar2, last, STR_CONV_MODE_LEADING_ZEROS, 3);
         StringAppend(gStringVar1, gStringVar2);
 
-        PokePicker_PrintText(listWindow, gText_PokePickerArrowLeft, 4, POKE_PICKER_RANGE_Y, sPokePickerColorsLight, FONT_SMALL);
-        x = 64 - GetStringWidth(FONT_SMALL, gStringVar1, 0) / 2;
-        PokePicker_PrintText(listWindow, gStringVar1, x, POKE_PICKER_RANGE_Y, sPokePickerColorsLight, FONT_SMALL);
-        PokePicker_PrintText(listWindow, gText_PokePickerArrowRight, 120, POKE_PICKER_RANGE_Y, sPokePickerColorsLight, FONT_SMALL);
+        // FONT_SMALL_NARROW is 8 px tall, so the range string and arrows fit
+        // the 8 px bar without spilling into the first list row.
+        PokePicker_PrintText(listWindow, gText_PokePickerArrowLeft, 4, POKE_PICKER_RANGE_Y, sPokePickerColorsLight, FONT_SMALL_NARROW);
+        x = 64 - GetStringWidth(FONT_SMALL_NARROW, gStringVar1, 0) / 2;
+        PokePicker_PrintText(listWindow, gStringVar1, x, POKE_PICKER_RANGE_Y, sPokePickerColorsLight, FONT_SMALL_NARROW);
+        PokePicker_PrintText(listWindow, gText_PokePickerArrowRight, 120, POKE_PICKER_RANGE_Y, sPokePickerColorsLight, FONT_SMALL_NARROW);
     }
 
     // Six rows: national number + name.
