@@ -7,6 +7,7 @@ const u8 gText_MenuPokePickerActive[] = _("PokePicker+");
 const u8 gText_PokePickerTitle[] = _("PokePicker");
 const u8 gText_PokePickerSpecies[] = _("SPECIES");
 const u8 gText_PokePickerChangeSpecies[] = _("CHANGE SPECIES");
+const u8 gText_PokePickerChangeShort[] = _("CHANGE");
 const u8 gText_PokePickerLevel[] = _("LEVEL");
 const u8 gText_PokePickerMode[] = _("MODE");
 const u8 gText_PokePickerShiny[] = _("SHINY");

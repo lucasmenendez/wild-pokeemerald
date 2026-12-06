@@ -72,8 +72,9 @@
 #define POKE_PICKER_TYPE_ICON_COUNT    2
 
 // Ficha card content (panel x1..10, y4..16 => 8..87 x 32..135 px).
-#define POKE_PICKER_PREVIEW_X          16
-#define POKE_PICKER_PREVIEW_Y          44
+// The mon sprite x/y are its centre; 64x64 => x16..79, y40..103 here.
+#define POKE_PICKER_PREVIEW_X          48
+#define POKE_PICKER_PREVIEW_Y          72
 #define POKE_PICKER_TYPE1_X            16
 #define POKE_PICKER_TYPE1_Y            120
 #define POKE_PICKER_TYPE2_X            48
@@ -693,14 +694,6 @@ static void PokePicker_DrawConfigScreen(struct PokePicker *picker)
     {
         u8 y = sPokePickerRowY[i] * 8 - 32;
 
-        if (i == POKE_PICKER_ROW_SPECIES)
-        {
-            // Two small lines: label + hint. The card shows the draft species.
-            PokePicker_PrintText(panelWindow, gText_PokePickerSpecies, 16, y, sPokePickerColorsDark, FONT_SMALL);
-            PokePicker_PrintText(panelWindow, gText_PokePickerChangeSpecies, 16, y + 8, sPokePickerColorsDark, FONT_SMALL);
-            continue;
-        }
-
         if (i == POKE_PICKER_ROW_ACTIVATE)
         {
             value = gText_PokePickerActivate;
@@ -711,6 +704,10 @@ static void PokePicker_DrawConfigScreen(struct PokePicker *picker)
 
         switch (i)
         {
+        case POKE_PICKER_ROW_SPECIES:
+            // The card shows the draft species; the row value is the action.
+            value = gText_PokePickerChangeShort;
+            break;
         case POKE_PICKER_ROW_LEVEL:
             if (picker->draft.level == WILD_OVERRIDE_NATURAL_LEVEL)
             {

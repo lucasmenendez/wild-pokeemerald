@@ -10,6 +10,7 @@ extern const u8 gText_MenuPokePickerActive[];
 extern const u8 gText_PokePickerTitle[];
 extern const u8 gText_PokePickerSpecies[];
 extern const u8 gText_PokePickerChangeSpecies[];
+extern const u8 gText_PokePickerChangeShort[];
 extern const u8 gText_PokePickerLevel[];
 extern const u8 gText_PokePickerMode[];
 extern const u8 gText_PokePickerShiny[];
