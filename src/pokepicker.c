@@ -22,82 +22,83 @@
 #include "text.h"
 #include "trainer_pokemon_sprites.h"
 #include "wild_override.h"
-#include "wild_override_menu.h"
-#include "wild_override_text.h"
+#include "pokepicker.h"
+#include "pokepicker_text.h"
 #include "window.h"
 
-// Screens of the Wild PIN overlay menu
-enum WildPinScreen
+// Screens of the PokePicker overlay menu
+enum PokePickerScreen
 {
-    WILD_PIN_CONFIG,
-    WILD_PIN_SPECIES,
-    WILD_PIN_JUMP,
-    WILD_PIN_CONFIRM_CLEAR,
-    WILD_PIN_CONFIRM_WARNING,
-    WILD_PIN_MESSAGE,
+    POKE_PICKER_CONFIG,
+    POKE_PICKER_SPECIES,
+    POKE_PICKER_JUMP,
+    POKE_PICKER_ACTIVE,
+    POKE_PICKER_CONFIRM_DEACTIVATE,
+    POKE_PICKER_WARNING,
+    POKE_PICKER_MESSAGE,
 };
 
 // Rows of the configuration screen
 enum
 {
-    WILD_PIN_ROW_SPECIES,
-    WILD_PIN_ROW_LEVEL,
-    WILD_PIN_ROW_MODE,
-    WILD_PIN_ROW_SHINY,
-    WILD_PIN_ROW_ACTIVATE,
-    WILD_PIN_ROW_CLEAR,
-    WILD_PIN_ROW_COUNT,
+    POKE_PICKER_ROW_SPECIES,
+    POKE_PICKER_ROW_LEVEL,
+    POKE_PICKER_ROW_MODE,
+    POKE_PICKER_ROW_SHINY,
+    POKE_PICKER_ROW_ACTIVATE,
+    POKE_PICKER_ROW_CLEAR,
+    POKE_PICKER_ROW_COUNT,
 };
 
-#define WILD_PIN_SPECIES_ROWS       6
+#define POKE_PICKER_SPECIES_ROWS       6
 
-#define WILD_PIN_STATUS_Y           8
-#define WILD_PIN_ROW_Y(i)           (24 + (i) * 16)
-#define WILD_PIN_CURSOR_X           8
-#define WILD_PIN_LABEL_X            16
-#define WILD_PIN_VALUE_X            112
+#define POKE_PICKER_STATUS_Y           8
+#define POKE_PICKER_ROW_Y(i)           (24 + (i) * 16)
+#define POKE_PICKER_CURSOR_X           8
+#define POKE_PICKER_LABEL_X            16
+#define POKE_PICKER_VALUE_X            112
 
-#define WILD_PIN_SPECIES_HEADER_Y   8
-#define WILD_PIN_SPECIES_CURSOR_X   12
-#define WILD_PIN_SPECIES_NUMBER_X   24
-#define WILD_PIN_SPECIES_NAME_X     48
-#define WILD_PIN_SPECIES_INFO_X     132
-#define WILD_PIN_SPECIES_NAME_Y     80
-#define WILD_PIN_SPECIES_TYPE1_Y    96
-#define WILD_PIN_SPECIES_TYPE2_Y    112
+#define POKE_PICKER_SPECIES_HEADER_Y   8
+#define POKE_PICKER_SPECIES_CURSOR_X   12
+#define POKE_PICKER_SPECIES_NUMBER_X   24
+#define POKE_PICKER_SPECIES_NAME_X     48
+#define POKE_PICKER_SPECIES_INFO_X     132
+#define POKE_PICKER_SPECIES_NAME_Y     80
+#define POKE_PICKER_SPECIES_TYPE1_Y    96
+#define POKE_PICKER_SPECIES_TYPE2_Y    112
 
-#define WILD_PIN_JUMP_TITLE_Y       8
-#define WILD_PIN_JUMP_DIGITS_Y      40
-#define WILD_PIN_JUMP_DIGIT_X       88
-#define WILD_PIN_JUMP_DIGIT_SPACING 24
-#define WILD_PIN_JUMP_CURSOR_Y      60
-#define WILD_PIN_JUMP_NAME_X        8
-#define WILD_PIN_JUMP_NAME_Y        80
-#define WILD_PIN_JUMP_HINT_X        8
-#define WILD_PIN_JUMP_HINT_Y        104
-#define WILD_PIN_JUMP_DIGITS        3
+#define POKE_PICKER_JUMP_TITLE_Y       8
+#define POKE_PICKER_JUMP_DIGITS_Y      40
+#define POKE_PICKER_JUMP_DIGIT_X       88
+#define POKE_PICKER_JUMP_DIGIT_SPACING 24
+#define POKE_PICKER_JUMP_CURSOR_Y      60
+#define POKE_PICKER_JUMP_NAME_X        8
+#define POKE_PICKER_JUMP_NAME_Y        80
+#define POKE_PICKER_JUMP_HINT_X        8
+#define POKE_PICKER_JUMP_HINT_Y        104
+#define POKE_PICKER_JUMP_DIGITS        3
 
-#define WILD_PIN_QUESTION_X         8
-#define WILD_PIN_QUESTION_Y         8
-#define WILD_PIN_CONFIRM_Y          72
-#define WILD_PIN_CONFIRM_YES_X      56
-#define WILD_PIN_CONFIRM_NO_X       112
-#define WILD_PIN_CONFIRM_CURSOR_YES 48
-#define WILD_PIN_CONFIRM_CURSOR_NO  104
+#define POKE_PICKER_QUESTION_X         8
+#define POKE_PICKER_QUESTION_Y         8
+#define POKE_PICKER_CONFIRM_Y          72
+#define POKE_PICKER_CONFIRM_YES_X      56
+#define POKE_PICKER_CONFIRM_NO_X       112
+#define POKE_PICKER_CONFIRM_CURSOR_YES 48
+#define POKE_PICKER_CONFIRM_CURSOR_NO  104
 
-#define WILD_PIN_MESSAGE_X          8
-#define WILD_PIN_MESSAGE_Y          8
+#define POKE_PICKER_MESSAGE_X          8
+#define POKE_PICKER_MESSAGE_Y          8
 
-#define WILD_PIN_PREVIEW_X          160
-#define WILD_PIN_PREVIEW_Y          40
-#define WILD_PIN_PREVIEW_NONE       0xFFFF
+#define POKE_PICKER_PREVIEW_X          160
+#define POKE_PICKER_PREVIEW_Y          40
+#define POKE_PICKER_PREVIEW_NONE       0xFFFF
 
 // Where a message screen returns to when the player presses A or B
-#define WILD_PIN_RETURN_CONFIG      0
-#define WILD_PIN_RETURN_CLOSE       1
-#define WILD_PIN_RETURN_JUMP        2
+#define POKE_PICKER_RETURN_CONFIG      0
+#define POKE_PICKER_RETURN_CLOSE       1
+#define POKE_PICKER_RETURN_JUMP        2
 
-struct WildPinMenu
+struct PokePickerMenu
 {
     u8 taskId;
     u8 windowId;
@@ -107,7 +108,7 @@ struct WildPinMenu
     u8 speciesRow;      // selected row inside the visible window, 0..5
     u8 pageWrapLatch;   // 1 = held left wrapped, 2 = held right wrapped
     u8 confirmChoice;   // 0 = NO, 1 = YES
-    u8 messageReturn;   // WILD_PIN_RETURN_*
+    u8 messageReturn;   // POKE_PICKER_RETURN_*
     u8 jumpDigits[3];   // numeric jump input, 0..9 each
     u8 jumpPos;         // 0 = hundreds, 1 = tens, 2 = units
     bool8 needsRedraw;
@@ -124,7 +125,7 @@ struct WildPinMenu
     u16 savedObjPalette[16]; // OBJ palette 0, used by the mon preview sprite
 };
 
-static const struct WindowTemplate sWildPinWindowTemplate =
+static const struct WindowTemplate sPokePickerWindowTemplate =
 {
     .bg = 0,
     .tilemapLeft = 1,
@@ -135,35 +136,35 @@ static const struct WindowTemplate sWildPinWindowTemplate =
     .baseBlock = 1,
 };
 
-EWRAM_DATA static struct WildPinMenu *sWildPinMenu = NULL;
-EWRAM_DATA static bool8 sWildPinWarningShown = FALSE;
+EWRAM_DATA static struct PokePickerMenu *sPokePickerMenu = NULL;
+EWRAM_DATA static bool8 sPokePickerWarningShown = FALSE;
 
-static void Task_WildPinMenu(u8 taskId);
-static void DrawWildPinMenu(struct WildPinMenu *menu);
-static void DrawConfigScreen(struct WildPinMenu *menu);
-static void DrawSpeciesScreen(struct WildPinMenu *menu);
-static void DrawJumpScreen(struct WildPinMenu *menu);
-static void DrawConfirmScreen(struct WildPinMenu *menu, const u8 *question);
-static void DrawMessageScreen(struct WildPinMenu *menu);
-static void HandleConfigInput(struct WildPinMenu *menu);
-static void HandleSpeciesInput(struct WildPinMenu *menu);
-static void HandleJumpInput(struct WildPinMenu *menu);
-static void HandleConfirmInput(struct WildPinMenu *menu);
-static void HandleMessageInput(struct WildPinMenu *menu);
-static void AttemptActivate(struct WildPinMenu *menu);
-static void OpenSpeciesScreen(struct WildPinMenu *menu);
-static void OpenJumpScreen(struct WildPinMenu *menu);
-static void ConfirmJump(struct WildPinMenu *menu);
-static void MoveSpeciesCursor(struct WildPinMenu *menu, s8 delta);
-static void PageSpeciesList(struct WildPinMenu *menu, s8 pages);
-static u16 GetVisibleSpeciesNatNum(struct WildPinMenu *menu);
-static u16 GetJumpNatNum(struct WildPinMenu *menu);
-static bool8 IsJumpNatNumValid(struct WildPinMenu *menu, u16 natNum);
-static void BuildSpeciesList(struct WildPinMenu *menu);
-static u16 GetNatNumFromIndex(struct WildPinMenu *menu, u16 index);
-static u16 GetIndexFromSpecies(struct WildPinMenu *menu, u16 species);
-static void UpdatePreview(struct WildPinMenu *menu);
-static void DestroyPreview(struct WildPinMenu *menu);
+static void Task_PokePicker(u8 taskId);
+static void DrawPokePickerMenu(struct PokePickerMenu *menu);
+static void DrawConfigScreen(struct PokePickerMenu *menu);
+static void DrawSpeciesScreen(struct PokePickerMenu *menu);
+static void DrawJumpScreen(struct PokePickerMenu *menu);
+static void DrawConfirmScreen(struct PokePickerMenu *menu, const u8 *question);
+static void DrawMessageScreen(struct PokePickerMenu *menu);
+static void HandleConfigInput(struct PokePickerMenu *menu);
+static void HandleSpeciesInput(struct PokePickerMenu *menu);
+static void HandleJumpInput(struct PokePickerMenu *menu);
+static void HandleConfirmInput(struct PokePickerMenu *menu);
+static void HandleMessageInput(struct PokePickerMenu *menu);
+static void AttemptActivate(struct PokePickerMenu *menu);
+static void OpenSpeciesScreen(struct PokePickerMenu *menu);
+static void OpenJumpScreen(struct PokePickerMenu *menu);
+static void ConfirmJump(struct PokePickerMenu *menu);
+static void MoveSpeciesCursor(struct PokePickerMenu *menu, s8 delta);
+static void PageSpeciesList(struct PokePickerMenu *menu, s8 pages);
+static u16 GetVisibleSpeciesNatNum(struct PokePickerMenu *menu);
+static u16 GetJumpNatNum(struct PokePickerMenu *menu);
+static bool8 IsJumpNatNumValid(struct PokePickerMenu *menu, u16 natNum);
+static void BuildSpeciesList(struct PokePickerMenu *menu);
+static u16 GetNatNumFromIndex(struct PokePickerMenu *menu, u16 index);
+static u16 GetIndexFromSpecies(struct PokePickerMenu *menu, u16 species);
+static void UpdatePreview(struct PokePickerMenu *menu);
+static void DestroyPreview(struct PokePickerMenu *menu);
 
 static void PrintText(u8 windowId, const u8 *text, u8 x, u8 y)
 {
@@ -178,7 +179,7 @@ static void PrintSmallText(u8 windowId, const u8 *text, u8 x, u8 y)
 // The 001-386 list skips national dex numbers without a valid species.
 // The mapping is cached in the menu state so navigation never walks the
 // whole species table again.
-static void BuildSpeciesList(struct WildPinMenu *menu)
+static void BuildSpeciesList(struct PokePickerMenu *menu)
 {
     u16 natNum;
     u16 count = 0;
@@ -196,7 +197,7 @@ static void BuildSpeciesList(struct WildPinMenu *menu)
     menu->speciesCount = count;
 }
 
-static u16 GetNatNumFromIndex(struct WildPinMenu *menu, u16 index)
+static u16 GetNatNumFromIndex(struct PokePickerMenu *menu, u16 index)
 {
     if (menu->natNums == NULL || index >= menu->speciesCount)
         return NATIONAL_DEX_BULBASAUR;
@@ -204,7 +205,7 @@ static u16 GetNatNumFromIndex(struct WildPinMenu *menu, u16 index)
     return menu->natNums[index];
 }
 
-static u16 GetIndexFromSpecies(struct WildPinMenu *menu, u16 species)
+static u16 GetIndexFromSpecies(struct PokePickerMenu *menu, u16 species)
 {
     u16 natNum = SpeciesToNationalPokedexNum(species);
     u16 i;
@@ -221,17 +222,17 @@ static u16 GetIndexFromSpecies(struct WildPinMenu *menu, u16 species)
     return 0;
 }
 
-static u16 GetVisibleSpeciesNatNum(struct WildPinMenu *menu)
+static u16 GetVisibleSpeciesNatNum(struct PokePickerMenu *menu)
 {
     return GetNatNumFromIndex(menu, menu->speciesScroll + menu->speciesRow);
 }
 
-static u16 GetJumpNatNum(struct WildPinMenu *menu)
+static u16 GetJumpNatNum(struct PokePickerMenu *menu)
 {
     return menu->jumpDigits[0] * 100 + menu->jumpDigits[1] * 10 + menu->jumpDigits[2];
 }
 
-static bool8 IsJumpNatNumValid(struct WildPinMenu *menu, u16 natNum)
+static bool8 IsJumpNatNumValid(struct PokePickerMenu *menu, u16 natNum)
 {
     u16 i;
 
@@ -253,16 +254,16 @@ static bool8 IsJumpNatNumValid(struct WildPinMenu *menu, u16 natNum)
     return FALSE;
 }
 
-static void DestroyPreview(struct WildPinMenu *menu)
+static void DestroyPreview(struct PokePickerMenu *menu)
 {
-    if (menu->previewSpriteId != WILD_PIN_PREVIEW_NONE)
+    if (menu->previewSpriteId != POKE_PICKER_PREVIEW_NONE)
     {
         FreeAndDestroyMonPicSprite(menu->previewSpriteId);
-        menu->previewSpriteId = WILD_PIN_PREVIEW_NONE;
+        menu->previewSpriteId = POKE_PICKER_PREVIEW_NONE;
     }
 }
 
-static void UpdatePreview(struct WildPinMenu *menu)
+static void UpdatePreview(struct PokePickerMenu *menu)
 {
     u16 natNum = GetVisibleSpeciesNatNum(menu);
     u16 species = NationalPokedexNumToSpecies(natNum);
@@ -284,33 +285,33 @@ static void UpdatePreview(struct WildPinMenu *menu)
     // The preview always occupies OBJ palette 0. HideStartMenuWindow/ClearStdWindow
     // do not touch it, so the palette is restored when the overlay closes.
     if (menu->shiny == WILD_OVERRIDE_SHINY_FORCED)
-        menu->previewSpriteId = CreateMonPicSprite_HandleDeoxys(species, 0, 0, TRUE, WILD_PIN_PREVIEW_X, WILD_PIN_PREVIEW_Y, 0, TAG_NONE);
+        menu->previewSpriteId = CreateMonPicSprite_HandleDeoxys(species, 0, 0, TRUE, POKE_PICKER_PREVIEW_X, POKE_PICKER_PREVIEW_Y, 0, TAG_NONE);
     else
-        menu->previewSpriteId = CreateMonSpriteFromNationalDexNumber(natNum, WILD_PIN_PREVIEW_X, WILD_PIN_PREVIEW_Y, 0);
+        menu->previewSpriteId = CreateMonSpriteFromNationalDexNumber(natNum, POKE_PICKER_PREVIEW_X, POKE_PICKER_PREVIEW_Y, 0);
 }
 
-static void DrawWildPinMenu(struct WildPinMenu *menu)
+static void DrawPokePickerMenu(struct PokePickerMenu *menu)
 {
     FillWindowPixelBuffer(menu->windowId, PIXEL_FILL(1));
 
     switch (menu->screen)
     {
-    case WILD_PIN_SPECIES:
+    case POKE_PICKER_SPECIES:
         DrawSpeciesScreen(menu);
         break;
-    case WILD_PIN_JUMP:
+    case POKE_PICKER_JUMP:
         DrawJumpScreen(menu);
         break;
-    case WILD_PIN_CONFIRM_CLEAR:
-        DrawConfirmScreen(menu, gText_WildPinClearQuestion);
+    case POKE_PICKER_CONFIRM_DEACTIVATE:
+        DrawConfirmScreen(menu, gText_PokePickerClearQuestion);
         break;
-    case WILD_PIN_CONFIRM_WARNING:
-        DrawConfirmScreen(menu, gText_WildPinWarning);
+    case POKE_PICKER_WARNING:
+        DrawConfirmScreen(menu, gText_PokePickerWarning);
         break;
-    case WILD_PIN_MESSAGE:
+    case POKE_PICKER_MESSAGE:
         DrawMessageScreen(menu);
         break;
-    case WILD_PIN_CONFIG:
+    case POKE_PICKER_CONFIG:
     default:
         DrawConfigScreen(menu);
         break;
@@ -319,77 +320,77 @@ static void DrawWildPinMenu(struct WildPinMenu *menu)
     CopyWindowToVram(menu->windowId, COPYWIN_FULL);
 }
 
-static void DrawConfigScreen(struct WildPinMenu *menu)
+static void DrawConfigScreen(struct PokePickerMenu *menu)
 {
-    const u8 *labels[WILD_PIN_ROW_COUNT] =
+    const u8 *labels[POKE_PICKER_ROW_COUNT] =
     {
-        gText_WildPinSpecies,
-        gText_WildPinLevel,
-        gText_WildPinMode,
-        gText_WildPinShiny,
-        gText_WildPinActivate,
-        gText_WildPinClear,
+        gText_PokePickerSpecies,
+        gText_PokePickerLevel,
+        gText_PokePickerMode,
+        gText_PokePickerShiny,
+        gText_PokePickerActivate,
+        gText_PokePickerClear,
     };
     u8 i;
 
     if (WildOverride_IsActive())
-        PrintText(menu->windowId, gText_WildPinPinActive, WILD_PIN_LABEL_X, WILD_PIN_STATUS_Y);
+        PrintText(menu->windowId, gText_PokePickerPinActive, POKE_PICKER_LABEL_X, POKE_PICKER_STATUS_Y);
     else
-        PrintText(menu->windowId, gText_WildPinNoPin, WILD_PIN_LABEL_X, WILD_PIN_STATUS_Y);
+        PrintText(menu->windowId, gText_PokePickerNoPin, POKE_PICKER_LABEL_X, POKE_PICKER_STATUS_Y);
 
-    for (i = 0; i < WILD_PIN_ROW_COUNT; i++)
+    for (i = 0; i < POKE_PICKER_ROW_COUNT; i++)
     {
-        u8 y = WILD_PIN_ROW_Y(i);
+        u8 y = POKE_PICKER_ROW_Y(i);
 
-        PrintText(menu->windowId, labels[i], WILD_PIN_LABEL_X, y);
+        PrintText(menu->windowId, labels[i], POKE_PICKER_LABEL_X, y);
 
         if (i == menu->cursor)
-            PrintText(menu->windowId, gText_WildPinCursor, WILD_PIN_CURSOR_X, y);
+            PrintText(menu->windowId, gText_PokePickerCursor, POKE_PICKER_CURSOR_X, y);
 
         switch (i)
         {
-        case WILD_PIN_ROW_SPECIES:
-            PrintText(menu->windowId, gSpeciesNames[menu->species], WILD_PIN_VALUE_X, y);
+        case POKE_PICKER_ROW_SPECIES:
+            PrintText(menu->windowId, gSpeciesNames[menu->species], POKE_PICKER_VALUE_X, y);
             break;
-        case WILD_PIN_ROW_LEVEL:
+        case POKE_PICKER_ROW_LEVEL:
             if (menu->level == WILD_OVERRIDE_NATURAL_LEVEL)
             {
-                PrintText(menu->windowId, gText_WildPinNatural, WILD_PIN_VALUE_X, y);
+                PrintText(menu->windowId, gText_PokePickerNatural, POKE_PICKER_VALUE_X, y);
             }
             else
             {
                 ConvertIntToDecimalStringN(gStringVar1, menu->level, STR_CONV_MODE_LEFT_ALIGN, 3);
-                PrintText(menu->windowId, gStringVar1, WILD_PIN_VALUE_X, y);
+                PrintText(menu->windowId, gStringVar1, POKE_PICKER_VALUE_X, y);
             }
             break;
-        case WILD_PIN_ROW_MODE:
+        case POKE_PICKER_ROW_MODE:
             if (menu->mode == WILD_OVERRIDE_PERSISTENT)
-                PrintText(menu->windowId, gText_WildPinPersistent, WILD_PIN_VALUE_X, y);
+                PrintText(menu->windowId, gText_PokePickerPersistent, POKE_PICKER_VALUE_X, y);
             else
-                PrintText(menu->windowId, gText_WildPinOnce, WILD_PIN_VALUE_X, y);
+                PrintText(menu->windowId, gText_PokePickerOnce, POKE_PICKER_VALUE_X, y);
             break;
-        case WILD_PIN_ROW_SHINY:
+        case POKE_PICKER_ROW_SHINY:
             if (menu->shiny == WILD_OVERRIDE_SHINY_FORCED)
-                PrintText(menu->windowId, gText_WildPinForced, WILD_PIN_VALUE_X, y);
+                PrintText(menu->windowId, gText_PokePickerForced, POKE_PICKER_VALUE_X, y);
             else
-                PrintText(menu->windowId, gText_WildPinNatural, WILD_PIN_VALUE_X, y);
+                PrintText(menu->windowId, gText_PokePickerNatural, POKE_PICKER_VALUE_X, y);
             break;
         }
     }
 }
 
-static void DrawSpeciesScreen(struct WildPinMenu *menu)
+static void DrawSpeciesScreen(struct PokePickerMenu *menu)
 {
     u16 total = menu->speciesCount;
     u16 natNum;
     u16 species;
     u8 i;
 
-    PrintText(menu->windowId, gText_WildPinSpecies, WILD_PIN_LABEL_X, WILD_PIN_SPECIES_HEADER_Y);
+    PrintText(menu->windowId, gText_PokePickerSpecies, POKE_PICKER_LABEL_X, POKE_PICKER_SPECIES_HEADER_Y);
 
-    for (i = 0; i < WILD_PIN_SPECIES_ROWS; i++)
+    for (i = 0; i < POKE_PICKER_SPECIES_ROWS; i++)
     {
-        u8 y = WILD_PIN_ROW_Y(i);
+        u8 y = POKE_PICKER_ROW_Y(i);
         u16 index = menu->speciesScroll + i;
 
         if (index >= total)
@@ -399,11 +400,11 @@ static void DrawSpeciesScreen(struct WildPinMenu *menu)
         species = NationalPokedexNumToSpecies(natNum);
 
         ConvertIntToDecimalStringN(gStringVar1, natNum, STR_CONV_MODE_LEADING_ZEROS, 3);
-        PrintText(menu->windowId, gStringVar1, WILD_PIN_SPECIES_NUMBER_X, y);
-        PrintText(menu->windowId, gSpeciesNames[species], WILD_PIN_SPECIES_NAME_X, y);
+        PrintText(menu->windowId, gStringVar1, POKE_PICKER_SPECIES_NUMBER_X, y);
+        PrintText(menu->windowId, gSpeciesNames[species], POKE_PICKER_SPECIES_NAME_X, y);
 
         if (i == menu->speciesRow)
-            PrintText(menu->windowId, gText_WildPinCursor, WILD_PIN_SPECIES_CURSOR_X, y);
+            PrintText(menu->windowId, gText_PokePickerCursor, POKE_PICKER_SPECIES_CURSOR_X, y);
     }
 
     natNum = GetVisibleSpeciesNatNum(menu);
@@ -411,53 +412,53 @@ static void DrawSpeciesScreen(struct WildPinMenu *menu)
     if (species == SPECIES_NONE || species == SPECIES_EGG)
         return;
 
-    PrintText(menu->windowId, gSpeciesNames[species], WILD_PIN_SPECIES_INFO_X, WILD_PIN_SPECIES_NAME_Y);
-    PrintText(menu->windowId, gTypeNames[menu->type1], WILD_PIN_SPECIES_INFO_X, WILD_PIN_SPECIES_TYPE1_Y);
+    PrintText(menu->windowId, gSpeciesNames[species], POKE_PICKER_SPECIES_INFO_X, POKE_PICKER_SPECIES_NAME_Y);
+    PrintText(menu->windowId, gTypeNames[menu->type1], POKE_PICKER_SPECIES_INFO_X, POKE_PICKER_SPECIES_TYPE1_Y);
     if (menu->type2 != menu->type1 && menu->type2 != TYPE_NONE)
-        PrintText(menu->windowId, gTypeNames[menu->type2], WILD_PIN_SPECIES_INFO_X, WILD_PIN_SPECIES_TYPE2_Y);
+        PrintText(menu->windowId, gTypeNames[menu->type2], POKE_PICKER_SPECIES_INFO_X, POKE_PICKER_SPECIES_TYPE2_Y);
 }
 
-static void DrawJumpScreen(struct WildPinMenu *menu)
+static void DrawJumpScreen(struct PokePickerMenu *menu)
 {
     u16 natNum = GetJumpNatNum(menu);
     u8 i;
 
-    PrintText(menu->windowId, gText_WildPinJump, WILD_PIN_LABEL_X, WILD_PIN_JUMP_TITLE_Y);
+    PrintText(menu->windowId, gText_PokePickerJump, POKE_PICKER_LABEL_X, POKE_PICKER_JUMP_TITLE_Y);
 
-    for (i = 0; i < WILD_PIN_JUMP_DIGITS; i++)
+    for (i = 0; i < POKE_PICKER_JUMP_DIGITS; i++)
     {
         ConvertIntToDecimalStringN(gStringVar1, menu->jumpDigits[i], STR_CONV_MODE_LEADING_ZEROS, 1);
-        PrintText(menu->windowId, gStringVar1, WILD_PIN_JUMP_DIGIT_X + i * WILD_PIN_JUMP_DIGIT_SPACING, WILD_PIN_JUMP_DIGITS_Y);
+        PrintText(menu->windowId, gStringVar1, POKE_PICKER_JUMP_DIGIT_X + i * POKE_PICKER_JUMP_DIGIT_SPACING, POKE_PICKER_JUMP_DIGITS_Y);
     }
 
-    PrintText(menu->windowId, gText_WildPinCursor,
-              WILD_PIN_JUMP_DIGIT_X + menu->jumpPos * WILD_PIN_JUMP_DIGIT_SPACING - 2,
-              WILD_PIN_JUMP_CURSOR_Y);
+    PrintText(menu->windowId, gText_PokePickerCursor,
+              POKE_PICKER_JUMP_DIGIT_X + menu->jumpPos * POKE_PICKER_JUMP_DIGIT_SPACING - 2,
+              POKE_PICKER_JUMP_CURSOR_Y);
 
     if (IsJumpNatNumValid(menu, natNum))
-        PrintText(menu->windowId, gSpeciesNames[NationalPokedexNumToSpecies(natNum)], WILD_PIN_JUMP_NAME_X, WILD_PIN_JUMP_NAME_Y);
+        PrintText(menu->windowId, gSpeciesNames[NationalPokedexNumToSpecies(natNum)], POKE_PICKER_JUMP_NAME_X, POKE_PICKER_JUMP_NAME_Y);
 
-    PrintSmallText(menu->windowId, gText_WildPinJumpHint, WILD_PIN_JUMP_HINT_X, WILD_PIN_JUMP_HINT_Y);
+    PrintSmallText(menu->windowId, gText_PokePickerJumpHint, POKE_PICKER_JUMP_HINT_X, POKE_PICKER_JUMP_HINT_Y);
 }
 
-static void DrawConfirmScreen(struct WildPinMenu *menu, const u8 *question)
+static void DrawConfirmScreen(struct PokePickerMenu *menu, const u8 *question)
 {
-    PrintText(menu->windowId, question, WILD_PIN_QUESTION_X, WILD_PIN_QUESTION_Y);
-    PrintText(menu->windowId, gText_WildPinYes, WILD_PIN_CONFIRM_YES_X, WILD_PIN_CONFIRM_Y);
-    PrintText(menu->windowId, gText_WildPinNo, WILD_PIN_CONFIRM_NO_X, WILD_PIN_CONFIRM_Y);
+    PrintText(menu->windowId, question, POKE_PICKER_QUESTION_X, POKE_PICKER_QUESTION_Y);
+    PrintText(menu->windowId, gText_PokePickerYes, POKE_PICKER_CONFIRM_YES_X, POKE_PICKER_CONFIRM_Y);
+    PrintText(menu->windowId, gText_PokePickerNo, POKE_PICKER_CONFIRM_NO_X, POKE_PICKER_CONFIRM_Y);
 
     if (menu->confirmChoice)
-        PrintText(menu->windowId, gText_WildPinCursor, WILD_PIN_CONFIRM_CURSOR_YES, WILD_PIN_CONFIRM_Y);
+        PrintText(menu->windowId, gText_PokePickerCursor, POKE_PICKER_CONFIRM_CURSOR_YES, POKE_PICKER_CONFIRM_Y);
     else
-        PrintText(menu->windowId, gText_WildPinCursor, WILD_PIN_CONFIRM_CURSOR_NO, WILD_PIN_CONFIRM_Y);
+        PrintText(menu->windowId, gText_PokePickerCursor, POKE_PICKER_CONFIRM_CURSOR_NO, POKE_PICKER_CONFIRM_Y);
 }
 
-static void DrawMessageScreen(struct WildPinMenu *menu)
+static void DrawMessageScreen(struct PokePickerMenu *menu)
 {
-    PrintText(menu->windowId, menu->messageText, WILD_PIN_MESSAGE_X, WILD_PIN_MESSAGE_Y);
+    PrintText(menu->windowId, menu->messageText, POKE_PICKER_MESSAGE_X, POKE_PICKER_MESSAGE_Y);
 }
 
-static void OpenSpeciesScreen(struct WildPinMenu *menu)
+static void OpenSpeciesScreen(struct PokePickerMenu *menu)
 {
     u16 total = menu->speciesCount;
     u16 index = GetIndexFromSpecies(menu, menu->species);
@@ -469,21 +470,21 @@ static void OpenSpeciesScreen(struct WildPinMenu *menu)
     if (index > total - 1)
         index = total - 1;
 
-    maxScroll = (total > WILD_PIN_SPECIES_ROWS) ? total - WILD_PIN_SPECIES_ROWS : 0;
+    maxScroll = (total > POKE_PICKER_SPECIES_ROWS) ? total - POKE_PICKER_SPECIES_ROWS : 0;
 
-    menu->speciesRow = index % WILD_PIN_SPECIES_ROWS;
+    menu->speciesRow = index % POKE_PICKER_SPECIES_ROWS;
     menu->speciesScroll = index - menu->speciesRow;
     if (menu->speciesScroll > maxScroll)
     {
         menu->speciesScroll = maxScroll;
         menu->speciesRow = index - menu->speciesScroll;
     }
-    menu->screen = WILD_PIN_SPECIES;
+    menu->screen = POKE_PICKER_SPECIES;
     menu->needsRedraw = TRUE;
     UpdatePreview(menu);
 }
 
-static void OpenJumpScreen(struct WildPinMenu *menu)
+static void OpenJumpScreen(struct PokePickerMenu *menu)
 {
     u16 natNum = GetVisibleSpeciesNatNum(menu);
 
@@ -493,11 +494,11 @@ static void OpenJumpScreen(struct WildPinMenu *menu)
     menu->jumpPos = 0;
 
     DestroyPreview(menu);
-    menu->screen = WILD_PIN_JUMP;
+    menu->screen = POKE_PICKER_JUMP;
     menu->needsRedraw = TRUE;
 }
 
-static void ConfirmJump(struct WildPinMenu *menu)
+static void ConfirmJump(struct PokePickerMenu *menu)
 {
     u16 natNum = GetJumpNatNum(menu);
     u16 total = menu->speciesCount;
@@ -506,9 +507,9 @@ static void ConfirmJump(struct WildPinMenu *menu)
 
     if (!IsJumpNatNumValid(menu, natNum))
     {
-        menu->messageText = gText_WildPinInvalid;
-        menu->messageReturn = WILD_PIN_RETURN_JUMP;
-        menu->screen = WILD_PIN_MESSAGE;
+        menu->messageText = gText_PokePickerInvalid;
+        menu->messageReturn = POKE_PICKER_RETURN_JUMP;
+        menu->screen = POKE_PICKER_MESSAGE;
         menu->needsRedraw = TRUE;
         return;
     }
@@ -519,21 +520,21 @@ static void ConfirmJump(struct WildPinMenu *menu)
             break;
     }
 
-    maxScroll = (total > WILD_PIN_SPECIES_ROWS) ? total - WILD_PIN_SPECIES_ROWS : 0;
+    maxScroll = (total > POKE_PICKER_SPECIES_ROWS) ? total - POKE_PICKER_SPECIES_ROWS : 0;
 
-    menu->speciesRow = index % WILD_PIN_SPECIES_ROWS;
+    menu->speciesRow = index % POKE_PICKER_SPECIES_ROWS;
     menu->speciesScroll = index - menu->speciesRow;
     if (menu->speciesScroll > maxScroll)
     {
         menu->speciesScroll = maxScroll;
         menu->speciesRow = index - menu->speciesScroll;
     }
-    menu->screen = WILD_PIN_SPECIES;
+    menu->screen = POKE_PICKER_SPECIES;
     menu->needsRedraw = TRUE;
     UpdatePreview(menu);
 }
 
-static void MoveSpeciesCursor(struct WildPinMenu *menu, s8 delta)
+static void MoveSpeciesCursor(struct PokePickerMenu *menu, s8 delta)
 {
     s16 total = menu->speciesCount;
     s16 index = menu->speciesScroll + menu->speciesRow;
@@ -551,12 +552,12 @@ static void MoveSpeciesCursor(struct WildPinMenu *menu, s8 delta)
     if (index > total - 1)
         index = total - 1;
 
-    maxScroll = (total > WILD_PIN_SPECIES_ROWS) ? total - WILD_PIN_SPECIES_ROWS : 0;
+    maxScroll = (total > POKE_PICKER_SPECIES_ROWS) ? total - POKE_PICKER_SPECIES_ROWS : 0;
 
     if (menu->speciesScroll > index)
         menu->speciesScroll = index;
-    if (index >= menu->speciesScroll + WILD_PIN_SPECIES_ROWS)
-        menu->speciesScroll = index - (WILD_PIN_SPECIES_ROWS - 1);
+    if (index >= menu->speciesScroll + POKE_PICKER_SPECIES_ROWS)
+        menu->speciesScroll = index - (POKE_PICKER_SPECIES_ROWS - 1);
     if (menu->speciesScroll > maxScroll)
         menu->speciesScroll = maxScroll;
     menu->speciesRow = index - menu->speciesScroll;
@@ -565,7 +566,7 @@ static void MoveSpeciesCursor(struct WildPinMenu *menu, s8 delta)
         UpdatePreview(menu);
 }
 
-static void PageSpeciesList(struct WildPinMenu *menu, s8 pages)
+static void PageSpeciesList(struct PokePickerMenu *menu, s8 pages)
 {
     s16 total = menu->speciesCount;
     s16 maxScroll;
@@ -577,7 +578,7 @@ static void PageSpeciesList(struct WildPinMenu *menu, s8 pages)
 
     oldNatNum = GetVisibleSpeciesNatNum(menu);
 
-    maxScroll = (total > WILD_PIN_SPECIES_ROWS) ? total - WILD_PIN_SPECIES_ROWS : 0;
+    maxScroll = (total > POKE_PICKER_SPECIES_ROWS) ? total - POKE_PICKER_SPECIES_ROWS : 0;
 
     if (maxScroll == 0)
         return;
@@ -587,7 +588,7 @@ static void PageSpeciesList(struct WildPinMenu *menu, s8 pages)
         if (menu->speciesScroll >= maxScroll)
             scroll = 0;
         else
-            scroll = menu->speciesScroll + WILD_PIN_SPECIES_ROWS;
+            scroll = menu->speciesScroll + POKE_PICKER_SPECIES_ROWS;
 
         if (scroll > maxScroll)
             scroll = maxScroll;
@@ -597,7 +598,7 @@ static void PageSpeciesList(struct WildPinMenu *menu, s8 pages)
         if (menu->speciesScroll == 0)
             scroll = maxScroll;
         else
-            scroll = menu->speciesScroll - WILD_PIN_SPECIES_ROWS;
+            scroll = menu->speciesScroll - POKE_PICKER_SPECIES_ROWS;
 
         if (scroll < 0)
             scroll = 0;
@@ -611,7 +612,7 @@ static void PageSpeciesList(struct WildPinMenu *menu, s8 pages)
         UpdatePreview(menu);
 }
 
-static void AttemptActivate(struct WildPinMenu *menu)
+static void AttemptActivate(struct PokePickerMenu *menu)
 {
     struct WildOverrideConfig config;
 
@@ -622,47 +623,47 @@ static void AttemptActivate(struct WildPinMenu *menu)
 
     if (!WildOverride_Validate(&config))
     {
-        menu->messageText = gText_WildPinInvalid;
-        menu->messageReturn = WILD_PIN_RETURN_CONFIG;
-        menu->screen = WILD_PIN_MESSAGE;
+        menu->messageText = gText_PokePickerInvalid;
+        menu->messageReturn = POKE_PICKER_RETURN_CONFIG;
+        menu->screen = POKE_PICKER_MESSAGE;
         menu->needsRedraw = TRUE;
         return;
     }
 
-    if (!sWildPinWarningShown)
+    if (!sPokePickerWarningShown)
     {
         menu->confirmChoice = 0; // default to NO
-        menu->screen = WILD_PIN_CONFIRM_WARNING;
+        menu->screen = POKE_PICKER_WARNING;
         menu->needsRedraw = TRUE;
         return;
     }
 
     WildOverride_Activate(&config);
-    menu->messageText = gText_WildPinPinActive;
-    menu->messageReturn = WILD_PIN_RETURN_CLOSE;
-    menu->screen = WILD_PIN_MESSAGE;
+    menu->messageText = gText_PokePickerPinActive;
+    menu->messageReturn = POKE_PICKER_RETURN_CLOSE;
+    menu->screen = POKE_PICKER_MESSAGE;
     menu->needsRedraw = TRUE;
 }
 
-static void HandleConfigInput(struct WildPinMenu *menu)
+static void HandleConfigInput(struct PokePickerMenu *menu)
 {
     if (JOY_REPEAT(DPAD_UP))
     {
         PlaySE(SE_SELECT);
-        menu->cursor = (menu->cursor == 0) ? WILD_PIN_ROW_COUNT - 1 : menu->cursor - 1;
+        menu->cursor = (menu->cursor == 0) ? POKE_PICKER_ROW_COUNT - 1 : menu->cursor - 1;
         menu->needsRedraw = TRUE;
     }
 
     if (JOY_REPEAT(DPAD_DOWN))
     {
         PlaySE(SE_SELECT);
-        menu->cursor = (menu->cursor + 1 >= WILD_PIN_ROW_COUNT) ? 0 : menu->cursor + 1;
+        menu->cursor = (menu->cursor + 1 >= POKE_PICKER_ROW_COUNT) ? 0 : menu->cursor + 1;
         menu->needsRedraw = TRUE;
     }
 
     switch (menu->cursor)
     {
-    case WILD_PIN_ROW_LEVEL:
+    case POKE_PICKER_ROW_LEVEL:
         if (JOY_REPEAT(DPAD_RIGHT))
         {
             if (menu->level == WILD_OVERRIDE_NATURAL_LEVEL)
@@ -684,7 +685,7 @@ static void HandleConfigInput(struct WildPinMenu *menu)
             menu->needsRedraw = TRUE;
         }
         break;
-    case WILD_PIN_ROW_MODE:
+    case POKE_PICKER_ROW_MODE:
         if (JOY_NEW(DPAD_RIGHT | DPAD_LEFT))
         {
             menu->mode = (menu->mode == WILD_OVERRIDE_ONCE) ? WILD_OVERRIDE_PERSISTENT : WILD_OVERRIDE_ONCE;
@@ -692,7 +693,7 @@ static void HandleConfigInput(struct WildPinMenu *menu)
             menu->needsRedraw = TRUE;
         }
         break;
-    case WILD_PIN_ROW_SHINY:
+    case POKE_PICKER_ROW_SHINY:
         if (JOY_NEW(DPAD_RIGHT | DPAD_LEFT))
         {
             menu->shiny = (menu->shiny == WILD_OVERRIDE_SHINY_NATURAL) ? WILD_OVERRIDE_SHINY_FORCED : WILD_OVERRIDE_SHINY_NATURAL;
@@ -708,15 +709,15 @@ static void HandleConfigInput(struct WildPinMenu *menu)
 
         switch (menu->cursor)
         {
-        case WILD_PIN_ROW_SPECIES:
+        case POKE_PICKER_ROW_SPECIES:
             OpenSpeciesScreen(menu);
             break;
-        case WILD_PIN_ROW_ACTIVATE:
+        case POKE_PICKER_ROW_ACTIVATE:
             AttemptActivate(menu);
             break;
-        case WILD_PIN_ROW_CLEAR:
+        case POKE_PICKER_ROW_CLEAR:
             menu->confirmChoice = 0; // default to NO
-            menu->screen = WILD_PIN_CONFIRM_CLEAR;
+            menu->screen = POKE_PICKER_CONFIRM_DEACTIVATE;
             menu->needsRedraw = TRUE;
             break;
         }
@@ -725,19 +726,19 @@ static void HandleConfigInput(struct WildPinMenu *menu)
     if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        WildOverride_DestroyMenu();
+        PokePicker_Destroy();
         return;
     }
 
     if (JOY_NEW(START_BUTTON))
     {
         PlaySE(SE_SELECT);
-        WildOverride_DestroyMenu();
+        PokePicker_Destroy();
         return;
     }
 }
 
-static void HandleSpeciesInput(struct WildPinMenu *menu)
+static void HandleSpeciesInput(struct PokePickerMenu *menu)
 {
     if (JOY_REPEAT(DPAD_UP))
     {
@@ -768,13 +769,13 @@ static void HandleSpeciesInput(struct WildPinMenu *menu)
     {
         PlaySE(SE_SELECT);
         PageSpeciesList(menu, -1);
-        if (menu->speciesCount > WILD_PIN_SPECIES_ROWS && menu->speciesScroll == menu->speciesCount - WILD_PIN_SPECIES_ROWS)
+        if (menu->speciesCount > POKE_PICKER_SPECIES_ROWS && menu->speciesScroll == menu->speciesCount - POKE_PICKER_SPECIES_ROWS)
             menu->pageWrapLatch = 1;
         menu->needsRedraw = TRUE;
     }
     else if (JOY_REPEAT(DPAD_LEFT) && menu->pageWrapLatch == 0)
     {
-        u16 maxScroll = (menu->speciesCount > WILD_PIN_SPECIES_ROWS) ? menu->speciesCount - WILD_PIN_SPECIES_ROWS : 0;
+        u16 maxScroll = (menu->speciesCount > POKE_PICKER_SPECIES_ROWS) ? menu->speciesCount - POKE_PICKER_SPECIES_ROWS : 0;
 
         PlaySE(SE_SELECT);
         if (maxScroll != 0 && menu->speciesScroll == 0)
@@ -793,13 +794,13 @@ static void HandleSpeciesInput(struct WildPinMenu *menu)
     {
         PlaySE(SE_SELECT);
         PageSpeciesList(menu, 1);
-        if (menu->speciesCount > WILD_PIN_SPECIES_ROWS && menu->speciesScroll == 0)
+        if (menu->speciesCount > POKE_PICKER_SPECIES_ROWS && menu->speciesScroll == 0)
             menu->pageWrapLatch = 2;
         menu->needsRedraw = TRUE;
     }
     else if (JOY_REPEAT(DPAD_RIGHT) && menu->pageWrapLatch == 0)
     {
-        u16 maxScroll = (menu->speciesCount > WILD_PIN_SPECIES_ROWS) ? menu->speciesCount - WILD_PIN_SPECIES_ROWS : 0;
+        u16 maxScroll = (menu->speciesCount > POKE_PICKER_SPECIES_ROWS) ? menu->speciesCount - POKE_PICKER_SPECIES_ROWS : 0;
 
         PlaySE(SE_SELECT);
         if (maxScroll != 0 && menu->speciesScroll >= maxScroll)
@@ -821,7 +822,7 @@ static void HandleSpeciesInput(struct WildPinMenu *menu)
         PlaySE(SE_SELECT);
         menu->species = NationalPokedexNumToSpecies(GetVisibleSpeciesNatNum(menu));
         DestroyPreview(menu);
-        menu->screen = WILD_PIN_CONFIG;
+        menu->screen = POKE_PICKER_CONFIG;
         menu->needsRedraw = TRUE;
         return;
     }
@@ -830,7 +831,7 @@ static void HandleSpeciesInput(struct WildPinMenu *menu)
     {
         PlaySE(SE_SELECT);
         DestroyPreview(menu);
-        menu->screen = WILD_PIN_CONFIG;
+        menu->screen = POKE_PICKER_CONFIG;
         menu->needsRedraw = TRUE;
         return;
     }
@@ -838,12 +839,12 @@ static void HandleSpeciesInput(struct WildPinMenu *menu)
     if (JOY_NEW(START_BUTTON))
     {
         PlaySE(SE_SELECT);
-        WildOverride_DestroyMenu();
+        PokePicker_Destroy();
         return;
     }
 }
 
-static void HandleJumpInput(struct WildPinMenu *menu)
+static void HandleJumpInput(struct PokePickerMenu *menu)
 {
     if (JOY_REPEAT(DPAD_UP))
     {
@@ -862,14 +863,14 @@ static void HandleJumpInput(struct WildPinMenu *menu)
     if (JOY_REPEAT(DPAD_LEFT))
     {
         PlaySE(SE_SELECT);
-        menu->jumpPos = (menu->jumpPos == 0) ? WILD_PIN_JUMP_DIGITS - 1 : menu->jumpPos - 1;
+        menu->jumpPos = (menu->jumpPos == 0) ? POKE_PICKER_JUMP_DIGITS - 1 : menu->jumpPos - 1;
         menu->needsRedraw = TRUE;
     }
 
     if (JOY_REPEAT(DPAD_RIGHT))
     {
         PlaySE(SE_SELECT);
-        menu->jumpPos = (menu->jumpPos + 1) % WILD_PIN_JUMP_DIGITS;
+        menu->jumpPos = (menu->jumpPos + 1) % POKE_PICKER_JUMP_DIGITS;
         menu->needsRedraw = TRUE;
     }
 
@@ -883,7 +884,7 @@ static void HandleJumpInput(struct WildPinMenu *menu)
     if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        menu->screen = WILD_PIN_SPECIES;
+        menu->screen = POKE_PICKER_SPECIES;
         menu->needsRedraw = TRUE;
         UpdatePreview(menu);
         return;
@@ -892,12 +893,12 @@ static void HandleJumpInput(struct WildPinMenu *menu)
     if (JOY_NEW(START_BUTTON))
     {
         PlaySE(SE_SELECT);
-        WildOverride_DestroyMenu();
+        PokePicker_Destroy();
         return;
     }
 }
 
-static void HandleConfirmInput(struct WildPinMenu *menu)
+static void HandleConfirmInput(struct PokePickerMenu *menu)
 {
     if (JOY_NEW(DPAD_RIGHT | DPAD_LEFT))
     {
@@ -912,20 +913,20 @@ static void HandleConfirmInput(struct WildPinMenu *menu)
 
         if (!menu->confirmChoice)
         {
-            menu->screen = WILD_PIN_CONFIG;
+            menu->screen = POKE_PICKER_CONFIG;
             menu->needsRedraw = TRUE;
             return;
         }
 
-        if (menu->screen == WILD_PIN_CONFIRM_CLEAR)
+        if (menu->screen == POKE_PICKER_CONFIRM_DEACTIVATE)
         {
             WildOverride_Clear();
-            menu->screen = WILD_PIN_CONFIG;
+            menu->screen = POKE_PICKER_CONFIG;
             menu->needsRedraw = TRUE;
             return;
         }
 
-        // WILD_PIN_CONFIRM_WARNING
+        // POKE_PICKER_WARNING
         {
             struct WildOverrideConfig config;
 
@@ -934,11 +935,11 @@ static void HandleConfirmInput(struct WildPinMenu *menu)
             config.mode = menu->mode;
             config.shiny = menu->shiny;
 
-            sWildPinWarningShown = TRUE;
+            sPokePickerWarningShown = TRUE;
             WildOverride_Activate(&config);
-            menu->messageText = gText_WildPinPinActive;
-            menu->messageReturn = WILD_PIN_RETURN_CLOSE;
-            menu->screen = WILD_PIN_MESSAGE;
+            menu->messageText = gText_PokePickerPinActive;
+            menu->messageReturn = POKE_PICKER_RETURN_CLOSE;
+            menu->screen = POKE_PICKER_MESSAGE;
             menu->needsRedraw = TRUE;
         }
         return;
@@ -947,7 +948,7 @@ static void HandleConfirmInput(struct WildPinMenu *menu)
     if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        menu->screen = WILD_PIN_CONFIG;
+        menu->screen = POKE_PICKER_CONFIG;
         menu->needsRedraw = TRUE;
         return;
     }
@@ -955,38 +956,38 @@ static void HandleConfirmInput(struct WildPinMenu *menu)
     if (JOY_NEW(START_BUTTON))
     {
         PlaySE(SE_SELECT);
-        WildOverride_DestroyMenu();
+        PokePicker_Destroy();
         return;
     }
 }
 
-static void HandleMessageInput(struct WildPinMenu *menu)
+static void HandleMessageInput(struct PokePickerMenu *menu)
 {
     if (JOY_NEW(A_BUTTON | B_BUTTON | START_BUTTON))
     {
         PlaySE(SE_SELECT);
 
-        if (menu->messageReturn == WILD_PIN_RETURN_CLOSE)
+        if (menu->messageReturn == POKE_PICKER_RETURN_CLOSE)
         {
-            WildOverride_DestroyMenu();
+            PokePicker_Destroy();
             return;
         }
 
-        if (menu->messageReturn == WILD_PIN_RETURN_JUMP)
+        if (menu->messageReturn == POKE_PICKER_RETURN_JUMP)
         {
-            menu->screen = WILD_PIN_JUMP;
+            menu->screen = POKE_PICKER_JUMP;
             menu->needsRedraw = TRUE;
             return;
         }
 
-        menu->screen = WILD_PIN_CONFIG;
+        menu->screen = POKE_PICKER_CONFIG;
         menu->needsRedraw = TRUE;
     }
 }
 
-static void Task_WildPinMenu(u8 taskId)
+static void Task_PokePicker(u8 taskId)
 {
-    struct WildPinMenu *menu = sWildPinMenu;
+    struct PokePickerMenu *menu = sPokePickerMenu;
 
     if (menu == NULL)
     {
@@ -994,45 +995,45 @@ static void Task_WildPinMenu(u8 taskId)
         return;
     }
 
-    // Wait for the fade-in started by WildOverride_ShowMenu.
+    // Wait for the fade-in started by PokePicker_Show.
     if (gPaletteFade.active)
         return;
 
     if (menu->needsRedraw)
     {
-        DrawWildPinMenu(menu);
+        DrawPokePickerMenu(menu);
         menu->needsRedraw = FALSE;
     }
 
     switch (menu->screen)
     {
-    case WILD_PIN_SPECIES:
+    case POKE_PICKER_SPECIES:
         HandleSpeciesInput(menu);
         break;
-    case WILD_PIN_JUMP:
+    case POKE_PICKER_JUMP:
         HandleJumpInput(menu);
         break;
-    case WILD_PIN_CONFIRM_CLEAR:
-    case WILD_PIN_CONFIRM_WARNING:
+    case POKE_PICKER_CONFIRM_DEACTIVATE:
+    case POKE_PICKER_WARNING:
         HandleConfirmInput(menu);
         break;
-    case WILD_PIN_MESSAGE:
+    case POKE_PICKER_MESSAGE:
         HandleMessageInput(menu);
         break;
-    case WILD_PIN_CONFIG:
+    case POKE_PICKER_CONFIG:
     default:
         HandleConfigInput(menu);
         break;
     }
 }
 
-void WildOverride_ShowMenu(void)
+void PokePicker_Show(void)
 {
-    struct WildPinMenu *menu;
+    struct PokePickerMenu *menu;
     struct WildOverrideConfig config;
 
-    if (sWildPinMenu != NULL)
-        WildOverride_DestroyMenu();
+    if (sPokePickerMenu != NULL)
+        PokePicker_Destroy();
 
     menu = AllocZeroed(sizeof(*menu));
     if (menu == NULL)
@@ -1055,7 +1056,7 @@ void WildOverride_ShowMenu(void)
     HideMapNamePopUpWindow();
     LoadMessageBoxAndBorderGfx();
 
-    menu->windowId = AddWindow(&sWildPinWindowTemplate);
+    menu->windowId = AddWindow(&sPokePickerWindowTemplate);
     if (menu->windowId == WINDOW_NONE)
     {
         Free(menu->natNums);
@@ -1081,31 +1082,31 @@ void WildOverride_ShowMenu(void)
     menu->level = config.level;
     menu->mode = config.mode;
     menu->shiny = config.shiny;
-    menu->cursor = WILD_PIN_ROW_SPECIES;
+    menu->cursor = POKE_PICKER_ROW_SPECIES;
     menu->speciesScroll = 0;
     menu->speciesRow = 0;
     menu->confirmChoice = 0;
-    menu->messageReturn = WILD_PIN_RETURN_CONFIG;
-    menu->messageText = gText_WildPinPinActive;
-    menu->previewSpriteId = WILD_PIN_PREVIEW_NONE;
-    menu->screen = WILD_PIN_CONFIG;
+    menu->messageReturn = POKE_PICKER_RETURN_CONFIG;
+    menu->messageText = gText_PokePickerPinActive;
+    menu->previewSpriteId = POKE_PICKER_PREVIEW_NONE;
+    menu->screen = POKE_PICKER_CONFIG;
     menu->needsRedraw = FALSE;
-    menu->taskId = CreateTask(Task_WildPinMenu, 1);
+    menu->taskId = CreateTask(Task_PokePicker, 1);
 
-    sWildPinMenu = menu;
+    sPokePickerMenu = menu;
 
-    DrawWildPinMenu(menu);
+    DrawPokePickerMenu(menu);
     BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
 }
 
-void WildOverride_DestroyMenu(void)
+void PokePicker_Destroy(void)
 {
-    struct WildPinMenu *menu = sWildPinMenu;
+    struct PokePickerMenu *menu = sPokePickerMenu;
 
     if (menu == NULL)
         return;
 
-    sWildPinMenu = NULL;
+    sPokePickerMenu = NULL;
 
     DestroyPreview(menu);
     LoadPalette(menu->savedObjPalette, OBJ_PLTT_ID(0), PLTT_SIZE_4BPP);
