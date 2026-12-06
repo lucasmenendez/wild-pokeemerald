@@ -27,8 +27,6 @@ const u8 gText_PokePickerJump[] = _("JUMP TO SPECIES");
 
 // Task 5: SPECIES selector and numeric JUMP.
 const u8 gText_PokePickerSelectSpecies[] = _("SELECT SPECIES");
-const u8 gText_PokePickerNationalDex[] = _("NATIONAL DEX: 001-386");
-const u8 gText_PokePickerInvalidNumber[] = _("INVALID NUMBER");
 // Font glyph codes (not translatable): the JUMP screen arrows.
 const u8 gText_PokePickerArrowUp[] = { CHAR_UP_ARROW, EOS };
 const u8 gText_PokePickerArrowDown[] = { CHAR_DOWN_ARROW, EOS };

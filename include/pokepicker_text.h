@@ -28,8 +28,6 @@ extern const u8 gText_PokePickerNoPrefix[];
 extern const u8 gText_PokePickerJump[];
 
 extern const u8 gText_PokePickerSelectSpecies[];
-extern const u8 gText_PokePickerNationalDex[];
-extern const u8 gText_PokePickerInvalidNumber[];
 extern const u8 gText_PokePickerArrowUp[];
 extern const u8 gText_PokePickerArrowDown[];
 extern const u8 gText_PokePickerDash[];

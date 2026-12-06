@@ -117,15 +117,14 @@
 #define POKE_PICKER_JUMP_TILE_H        13
 #define POKE_PICKER_JUMP_DIGIT_COUNT   3
 #define POKE_PICKER_JUMP_DIGIT_TILE_X  9
-#define POKE_PICKER_JUMP_DIGIT_TILE_Y  8
+#define POKE_PICKER_JUMP_DIGIT_TILE_Y  7
 #define POKE_PICKER_JUMP_DIGIT_TILE_W  4
 #define POKE_PICKER_JUMP_DIGIT_TILE_H  4
 #define POKE_PICKER_JUMP_DIGIT_SPACING 32
-#define POKE_PICKER_JUMP_TITLE_Y       12
-#define POKE_PICKER_JUMP_DIGIT_Y       44
-#define POKE_PICKER_JUMP_NAME_Y        80
-#define POKE_PICKER_JUMP_ARROW_UP_Y    20
-#define POKE_PICKER_JUMP_ARROW_DOWN_Y  68
+#define POKE_PICKER_JUMP_DIGIT_Y       36
+#define POKE_PICKER_JUMP_NAME_Y        72
+#define POKE_PICKER_JUMP_ARROW_UP_Y    12
+#define POKE_PICKER_JUMP_ARROW_DOWN_Y  60
 
 // Shared opaque dialog geometry (spec 3.6-3.9, R25/R33/R36). Compact modal on
 // tilemap (4,6) 22x9 = 176x72 px. Window-local text: title y8, body y28/44,
@@ -288,7 +287,7 @@ static u16 PokePicker_GetNatNumFromIndex(struct PokePicker *picker, u16 index);
 static u16 PokePicker_GetIndexFromSpecies(struct PokePicker *picker, u16 species);
 static u16 PokePicker_GetVisibleSpeciesNatNum(struct PokePicker *picker);
 static u16 PokePicker_GetJumpNatNum(struct PokePicker *picker);
-static bool8 PokePicker_IsJumpNatNumValid(struct PokePicker *picker, u16 natNum);
+static void PokePicker_AdjustJumpNumber(struct PokePicker *picker, s8 delta);
 static void PokePicker_MoveSpeciesCursor(struct PokePicker *picker, s8 delta);
 static void PokePicker_PageSpeciesList(struct PokePicker *picker, s8 pages);
 static void PokePicker_OpenSpeciesScreen(struct PokePicker *picker);
@@ -1485,7 +1484,7 @@ static void PokePicker_DrawJumpScreen(struct PokePicker *picker)
 {
     u8 windowId = picker->windowIds[POKE_PICKER_WINDOW_JUMP];
     u16 natNum = PokePicker_GetJumpNatNum(picker);
-    bool8 valid = PokePicker_IsJumpNatNumValid(picker, natNum);
+    const u8 *name;
     u8 x;
     u8 i;
 
@@ -1493,9 +1492,6 @@ static void PokePicker_DrawJumpScreen(struct PokePicker *picker)
         return;
 
     FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
-
-    x = 96 - GetStringWidth(FONT_NORMAL, gText_PokePickerNationalDex, 0) / 2;
-    PokePicker_PrintText(windowId, gText_PokePickerNationalDex, x, POKE_PICKER_JUMP_TITLE_Y, sPokePickerColorsDark, FONT_NORMAL);
 
     for (i = 0; i < POKE_PICKER_JUMP_DIGIT_COUNT; i++)
     {
@@ -1508,17 +1504,9 @@ static void PokePicker_DrawJumpScreen(struct PokePicker *picker)
     PokePicker_PrintText(windowId, gText_PokePickerArrowUp, x, POKE_PICKER_JUMP_ARROW_UP_Y, sPokePickerColorsDark, FONT_SMALL);
     PokePicker_PrintText(windowId, gText_PokePickerArrowDown, x, POKE_PICKER_JUMP_ARROW_DOWN_Y, sPokePickerColorsDark, FONT_SMALL);
 
-    if (valid)
-    {
-        const u8 *name = gSpeciesNames[NationalPokedexNumToSpecies(natNum)];
-        x = 96 - GetStringWidth(FONT_NORMAL, name, 0) / 2;
-        PokePicker_PrintText(windowId, name, x, POKE_PICKER_JUMP_NAME_Y, sPokePickerColorsDark, FONT_NORMAL);
-    }
-    else
-    {
-        x = 96 - GetStringWidth(FONT_NORMAL, gText_PokePickerInvalidNumber, 0) / 2;
-        PokePicker_PrintText(windowId, gText_PokePickerInvalidNumber, x, POKE_PICKER_JUMP_NAME_Y, sPokePickerColorsDanger, FONT_NORMAL);
-    }
+    name = gSpeciesNames[NationalPokedexNumToSpecies(natNum)];
+    x = 96 - GetStringWidth(FONT_NORMAL, name, 0) / 2;
+    PokePicker_PrintText(windowId, name, x, POKE_PICKER_JUMP_NAME_Y, sPokePickerColorsDark, FONT_NORMAL);
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
 }
@@ -1829,26 +1817,22 @@ static u16 PokePicker_GetJumpNatNum(struct PokePicker *picker)
     return picker->jumpDigits[0] * 100 + picker->jumpDigits[1] * 10 + picker->jumpDigits[2];
 }
 
-static bool8 PokePicker_IsJumpNatNumValid(struct PokePicker *picker, u16 natNum)
+static void PokePicker_AdjustJumpNumber(struct PokePicker *picker, s8 delta)
 {
-    u16 i;
+    s16 n = PokePicker_GetJumpNatNum(picker);
+    s16 step = (picker->jumpPos == 0) ? 100 : (picker->jumpPos == 1) ? 10 : 1;
+    s16 next = n + delta * step;
 
-    if (natNum == 0 || natNum > WILD_OVERRIDE_MAX_NATIONAL_DEX)
-        return FALSE;
+    // The value is always 001..386. At the extremes it wraps; an intermediate
+    // overshoot clamps to the boundary (R39).
+    if (next > WILD_OVERRIDE_MAX_NATIONAL_DEX)
+        next = (n == WILD_OVERRIDE_MAX_NATIONAL_DEX) ? 1 : WILD_OVERRIDE_MAX_NATIONAL_DEX;
+    else if (next < 1)
+        next = (n == 1) ? WILD_OVERRIDE_MAX_NATIONAL_DEX : 1;
 
-    if (NationalPokedexNumToSpecies(natNum) == SPECIES_NONE)
-        return FALSE;
-
-    if (picker->natNums == NULL)
-        return FALSE;
-
-    for (i = 0; i < picker->speciesCount; i++)
-    {
-        if (picker->natNums[i] == natNum)
-            return TRUE;
-    }
-
-    return FALSE;
+    picker->jumpDigits[0] = next / 100;
+    picker->jumpDigits[1] = (next / 10) % 10;
+    picker->jumpDigits[2] = next % 10;
 }
 
 static void PokePicker_MoveSpeciesCursor(struct PokePicker *picker, s8 delta)
@@ -1986,13 +1970,6 @@ static void PokePicker_ConfirmJump(struct PokePicker *picker)
     u16 index;
     u16 maxScroll;
 
-    if (!PokePicker_IsJumpNatNumValid(picker, natNum))
-    {
-        PlaySE(SE_FAILURE);
-        picker->needsRedraw = TRUE;
-        return;
-    }
-
     PlaySE(SE_SELECT);
 
     for (index = 0; index < total; index++)
@@ -2000,6 +1977,10 @@ static void PokePicker_ConfirmJump(struct PokePicker *picker)
         if (picker->natNums[index] == natNum)
             break;
     }
+    // 001..386 is complete in this fork; keep a silent fallback if a gap ever
+    // appears so A never leaves the screen without moving the list (R39).
+    if (index >= total)
+        index = total - 1;
 
     maxScroll = (total > POKE_PICKER_SPECIES_ROWS) ? total - POKE_PICKER_SPECIES_ROWS : 0;
 
@@ -2218,14 +2199,14 @@ static void PokePicker_HandleJumpInput(struct PokePicker *picker)
     if (JOY_REPEAT(DPAD_UP))
     {
         PlaySE(SE_SELECT);
-        picker->jumpDigits[picker->jumpPos] = (picker->jumpDigits[picker->jumpPos] + 1) % 10;
+        PokePicker_AdjustJumpNumber(picker, 1);
         picker->needsRedraw = TRUE;
     }
 
     if (JOY_REPEAT(DPAD_DOWN))
     {
         PlaySE(SE_SELECT);
-        picker->jumpDigits[picker->jumpPos] = (picker->jumpDigits[picker->jumpPos] + 9) % 10;
+        PokePicker_AdjustJumpNumber(picker, -1);
         picker->needsRedraw = TRUE;
     }
 
