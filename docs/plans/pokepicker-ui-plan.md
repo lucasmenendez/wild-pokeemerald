@@ -36,7 +36,7 @@ R1 → T6 · R2 → T2 · R3 → T2/T3 · R4 → T2 · R5 → T5 · R6 → T4/T6
   Output: `pokeemerald_modern.gba`. Never build with the host devkitARM (GCC 16.1.0 breaks the build).
 - ROM validation after every build: `python3 scripts/validate-rom.py pokeemerald_modern.gba` → must pass (size, `BPEE`, 0x96, checksum).
 - Symbol/size evidence: `make syms` then grep `pokeemerald_modern.sym` / `.map` for the new symbols.
-- The `WildOverride` encounter core is frozen: `src/wild_override.c`, `src/wild_encounter.c`, `include/wild_override.h` (API + behavior) must have **zero functional diffs** in this branch. UI may call the API but may not change it.
+- The `WildOverride` encounter core is frozen: `src/wild_override.c`, `src/wild_encounter.c`, `include/wild_override.h` (API + behavior) must have **zero functional diffs** in this branch. UI may call the API but may not change it. **Amendment R26:** the single approved exception is the `CreateWildMon` forced-shiny/Cute-Charm hunk in `src/wild_encounter.c`; the gate check is that this hunk is the only diff.
 - No SaveBlock layout, save format, encounter tables, species data or RNG changes. UI code must not consume RNG.
 - All new UI state lives in EWRAM (`EWRAM_DATA static`), allocated on open, freed on close, and open/close must be idempotent. No new persistence; no draft persistence across openings.
 - English UI now. Every new visible string lives in `src/pokepicker_text.c` / `include/pokepicker_text.h` (`const u8 gText_PokePicker*[] = _("...")`). No inline literals in menu logic.
@@ -214,6 +214,29 @@ Expected: entry state by IsActive; deactivate copies to draft then clears; warni
 Commit: `git commit -m "feat(pokepicker): active state and dialogs" -- src/pokepicker.c src/pokepicker_text.c include/pokepicker_text.h`
 
 Review focus / failure modes: Clear called twice or draft snapshot after Clear; WARNING marked accepted on NO/failure; SUCCESS on failed activation; ACTIVE showing draft instead of real config; modal leaving parent region unrestored.
+
+#### Amendments 2026-12-06 (post-review, owner approved fixes + Task 6)
+
+R20-R25 apply. Implement on the accepted 8 px grid and reuse the CONFIG window set and BG0 layout; no new windows for ACTIVE.
+
+- Entry: `WildOverride_IsActive()` TRUE -> `POKE_PICKER_ACTIVE`, else CONFIG. ACTIVE is read-only: no arrows, no draft edits, single focus on the deactivate button. B/START exit to the field.
+- ACTIVE reuses `PokePicker_DrawLayoutConfig` regions and the CONFIG windows. Card (tiles 1,4,10,13): preview at 48/72, number at the top, name at y=104, exactly like CONFIG. Right panel interior (tiles 13..27, rows 5..15):
+  - y5-6: `NEXT ENCOUNTER` (ONCE) / `ELIGIBLE ENCOUNTERS` (PERSISTENT), FONT_NARROW, centered.
+  - y7-8, y9-10, y11-12: LEVEL / MODE / SHINY, label x=16 and value right-aligned at x=128 (same geometry as CONFIG rows).
+  - y13: `WAITING FOR BATTLE` / `UNTIL DEACTIVATED`, FONT_SMALL, centered.
+  - y14-15: `DEACTIVATE PICK` button with danger tiles, light text, cursor tile when focused (it is the only focus).
+- Dialog component: grow `sPokePickerMessageWindow` and its BG0 panel to tilemap (2,4) 26x12 (x16 y32, 208x96) so WARNING, SUCCESS and CONFIRM_DEACTIVATE share one opaque modal. BG2 baseBlock stays 0 (312 tiles, charblock 1 has 512) and the BG0 panel draw becomes `PokePicker_DrawPanel(2, 4, 26, 12)`. Window-local text: title at y8, body FONT_NORMAL centered at y32/y48/y64, `YES` at x56 and `NO` at x152, y80, cursor `gText_PokePickerCursor` before the focused option. NO focused by default. A confirms, B cancels, START exits.
+- WARNING: after `WildOverride_Validate` TRUE and `sPokePickerWarningShown == FALSE`, show WARNING over CONFIG with `gText_PokePickerWarning`. NO/B return to CONFIG with the warning still pending; YES calls Activate; mark shown only on success. `sPokePickerWarningShown` is a file-scope EWRAM static with session scope (never reset on open/close).
+- CONFIRM_DEACTIVATE: YES copies the active config into `draft` first, calls `WildOverride_Clear()` exactly once, then returns to CONFIG showing the draft. NO/B return to ACTIVE unmutated. START exits without deactivating.
+- SUCCESS: only after a successful Activate; `PICK ACTIVATED!` + name; A/B/START exit to the field; do not auto-open ACTIVE.
+- Every `WildOverride_Activate()` call site checks the bool8 return (R6): FALSE -> MESSAGE with `INVALID VALUE`, draft preserved, no SUCCESS.
+- R20: every non-MESSAGE draw path calls `HideBg(POKE_PICKER_MESSAGE_BG)`.
+- R21: check `PokePicker_ApplyScreenWindows` on every transition; FALSE -> `PlaySE(SE_FAILURE)`, stay on the current screen and redraw.
+- R22: fix the header and ficha tile-count comments. R23: center a single type badge at the preview x.
+- R24: keep `messageText`/`POKE_PICKER_MESSAGE_CONFIG`; delete only strings still unused after this task.
+- `rg 'CONFIRM_CLEAR|WILD_PIN'` must be clean.
+- Owner must re-validate the WARNING/SUCCESS/DEACTIVATE visuals and the ACTIVE screen in mGBA; the SUCCESS panel geometry changes from the accepted Task 4 version to the spec's 208x96 dialog.
+
 
 ### Task 7: Regression, captures, docs, stacked PR
 
