@@ -1,56 +1,135 @@
-# Wild Encounter Selector (`WILD PIN`)
+# PokePicker — Wild Encounter Selector
 
 ## What it does
 
-`WILD PIN` lets the player force the next eligible wild encounter to a chosen
-national dex species (001–386), with:
+PokePicker is the player-facing UI for the `WildOverride` subsystem. It forces
+the next eligible wild encounter to a chosen national dex species (001–386),
+with:
 
 - natural or custom level (1–100);
 - `ONCE` or `PERSISTENT` mode;
 - natural or forced shiny.
 
-The state lives in RAM only. It is never written to the save file.
+The pick lives in RAM only. It is never written to the save file and does not
+change the save format.
 
 ## Opening
 
-Open the START menu and choose `WILD PIN`. The entry is available in the normal
-menu and in the DEBUG menu. It is not available in battle, during scripts or in
-incompatible areas.
+Open the START menu and choose `PokePicker`. The entry is available in the
+normal menu and in the DEBUG menu, at the position the previous selector used.
+It is not available in battle, during scripts or in incompatible areas.
 
-When a PIN is active, the START entry shows `WILD PIN+`.
+When a pick is active, the START entry reads `PokePicker+`.
 
-## Configuration
+## States and controls
+
+PokePicker is a dedicated 240×160 screen with native windows, fonts and
+sprites. It opens directly in `ACTIVE` when a pick is already running, and in
+`CONFIG` otherwise.
+
+| State | When it is shown |
+|---|---|
+| `CONFIG` | No pick active: create a draft and activate it |
+| `SPECIES` | National dex list opened from `CONFIG` |
+| `JUMP` | Numeric jump opened from `SPECIES` |
+| `ACTIVE` | A pick is running: read-only summary and deactivation |
+| `WARNING` | First successful activation of the session |
+| `CONFIRM_DEACTIVATE` | Destructive confirmation from `ACTIVE` |
+| `SUCCESS` | Activation succeeded; also carries the `INVALID VALUE` error |
+
+### CONFIG
 
 | Field | Values |
 |---|---|
-| `SPECIES` | 001–386; no capture/unlock requirement |
+| `SPECIES` | 001–386; no capture or unlock requirement |
 | `LEVEL` | `NATURAL` or 1–100 |
 | `MODE` | `ONCE` / `PERSISTENT` |
 | `SHINY` | `NATURAL` / `FORCED` |
-| `ACTIVATE PIN` | validates and applies the draft |
-| `CLEAR PIN` | asks for confirmation and removes the PIN |
+| `ACTIVATE PICK` | Validates the draft and starts the activation flow |
 
-- `B` cancels unconfirmed changes.
-- `ACTIVATE PIN` closes the overlay and returns to the world.
-- The first activation of a session shows a warning that the PIN is not saved.
+- `UP/DOWN`: move the focus through the five rows, circular.
+- `LEFT/RIGHT`: change the focused value. Level behaves like the baseline:
+  right from `NATURAL` goes to 1 and stops at 100; left from `NATURAL` goes to
+  100 and stops at `NATURAL` after 1. Mode and shiny alternate with discrete
+  presses.
+- `A` on `SPECIES` opens `SPECIES`; `A` on `ACTIVATE PICK` validates the draft.
+- `B` or `START`: close PokePicker without applying the draft.
 
-## Species selector
+There is no clear row in `CONFIG`: deactivation is done from `ACTIVE`.
+Everything edited here is a draft; only a successful activation changes the
+running pick.
 
-- National order 001–386, six visible rows.
-- Front preview, national number, name and types.
-- `UP/DOWN`: move by one.
-- `LEFT/RIGHT`: previous/next page (six species), circular.
-- `L/R`: previous/next page (alternative).
-- `SELECT`: numeric jump (three digits).
-- `A`: confirm species.
-- `B`: return without changing.
-- `START`: close the overlay.
+### SPECIES
 
-The cursor movement and digits use key repeat while the direction is held.
+- National order 001–386, six visible rows, with number, name, front preview
+  and type labels.
+- `UP/DOWN`: one species, with key repeat.
+- `LEFT/RIGHT`: previous/next page of six, circular, with the baseline wrap
+  latch (holding the direction does not loop rapidly at the wrap).
+- `L/R`: page shortcuts, not advertised in the footer.
+- `SELECT`: open `JUMP` with the focused number.
+- `A`: confirm the species into the draft and return to `CONFIG`.
+- `B`: return to `CONFIG` without changing the previous species.
+- `START`: close PokePicker without activating.
+
+### JUMP
+
+- Three digits, `001`–`386`. `UP/DOWN` increments/decrements the focused digit
+  circularly; `LEFT/RIGHT` moves the digit cursor circularly.
+- The current species name updates immediately in the panel.
+- `A` on a valid number positions the list and returns to `SPECIES`; the
+  species is not chosen until `A` is pressed again in `SPECIES`.
+- An invalid number (`000`, `387`, `999`, or a gap) shows `INVALID NUMBER`
+  inline and plays `SE_FAILURE`; it does not close the screen or change the
+  draft. `B` returns to `SPECIES` with the previous cursor; `START` closes.
+
+### ACTIVE
+
+- Shown only when `WildOverride_IsActive()` is true. It reads the real pick
+  through `WildOverride_GetConfig()`; there are no arrows and no direct edit.
+- The panel shows the species card, level, mode and shiny of the running pick.
+  `ONCE` shows `WAITING FOR BATTLE`; `PERSISTENT` shows `UNTIL DEACTIVATED`.
+- `A` opens `CONFIRM_DEACTIVATE`.
+- `B` or `START`: return to the field without touching the pick.
+- After a `ONCE` pick is consumed, the next opening shows `CONFIG` again.
+
+### WARNING
+
+- Shown the first time a pick is activated successfully in the session.
+- `YES` is on the left, `NO` on the right and focused by default.
+  `LEFT/RIGHT` changes the choice; `A` confirms; `B` returns to `CONFIG`
+  without applying and leaves the warning pending; `START` closes.
+- The warning is marked as shown only after `WildOverride_Activate()` returns
+  `TRUE`. A failed activation keeps it pending.
+
+### CONFIRM_DEACTIVATE
+
+- `NO` is focused by default and `B` can never confirm the destructive action.
+  `LEFT/RIGHT` changes the choice; `A` confirms; `B` returns to `ACTIVE`
+  without mutating the pick; `START` closes without deactivating.
+- `YES` copies the running config into the draft first, then calls
+  `WildOverride_Clear()` exactly once and returns to `CONFIG` with those values
+  preserved as the draft. The active pick is gone immediately.
+
+### SUCCESS and errors
+
+- A successful `WildOverride_Activate()` shows `PICK ACTIVATED!`. `A`, `B` or
+  `START` return to the field; `ACTIVE` is not opened automatically.
+- A failed validation or activation shows `INVALID VALUE`, plays `SE_FAILURE`,
+  keeps the draft and returns to `CONFIG`. It never shows `SUCCESS`.
+
+## Draft versus active state
+
+- Every edit in `CONFIG`/`SPECIES`/`JUMP` changes only the draft.
+- `ACTIVE` is read-only and reflects the engine config, not the draft.
+- Closing with `B` or `START` leaves any previously active pick untouched.
+- Deactivation snapshots the running config into the draft before clearing it,
+  so the values can be reactivated with one `A`.
+- The pick lives in EWRAM; it is never part of a SaveBlock.
 
 ## Encounter eligibility
 
-| Encounter | PIN applies |
+| Encounter | Picker applies |
 |---|---|
 | Grass, cave, surf | Yes |
 | Normal fishing, Rock Smash, Sweet Scent | Yes |
@@ -58,45 +137,83 @@ The cursor movement and digits use key repeat while the direction is held.
 | Trainers, scripts, gifts, eggs | No |
 | Safari, Battle Frontier | No |
 
-- The randomizer runs first; the PIN resolves afterwards, so the PIN wins.
-- Repel is evaluated against the original encounter level, before the PIN.
-- `NATURAL` keeps the original level, including Hard difficulty scaling.
-- A custom level is applied exactly.
-- `ONCE` is consumed only when a modified battle actually starts, not when the
-  Pokémon is created. Fleeing or defeating the Pokémon consumes it.
-- Rejected encounters do not consume the PIN.
-- Fishing records the final species, including PIN/randomizer overrides.
+- The randomizer runs first; PokePicker resolves afterwards, so the pick wins.
+- Repel and encounter-level restrictions are evaluated against the original
+  encounter level, before the pick.
+- `NATURAL` keeps the original rolled level, including Hard difficulty scaling.
+- A custom level replaces the rolled level exactly.
+- `ONCE` is consumed only when the modified battle actually starts, not when
+  the Pokémon is created. Fleeing or defeating the Pokémon still consumes it.
+- Rejected or ineligible encounters do not consume the pick.
+- `PERSISTENT` stays active across encounters until it is deactivated or reset.
+- Fishing and Sweet Scent chains record the final effective species.
 
 ## Shiny
 
-- `NATURAL` keeps the existing shiny probability and modifiers.
-- `FORCED` reuses `FLAG_FORCE_SHINY` around Pokémon creation and restores the
-  previous flag state.
-- Sweet Scent/fishing chains keep counting but do not reroll when the Pokémon is
-  already shiny.
+- `NATURAL` keeps the existing shiny probability and modifiers untouched.
+- `FORCED` sets `FLAG_FORCE_SHINY` around Pokémon creation and restores the
+  previous flag state, reusing the engine personality logic. It does not change
+  the trainer ID, does not re-roll a PID afterwards and introduces no
+  unbounded generation loop.
+- **R26 limitation:** forced shiny skips the Cute Charm gender branch in
+  `CreateWildMon()`. The forced personality re-roll preserves only the nature,
+  so the gender stays the naturally rolled one and Cute Charm's gender
+  guarantee is not applied to forced-shiny encounters. This is the only
+  encounter-core change in the PokePicker delivery.
+- Sweet Scent/fishing chains keep counting but do not reroll an already shiny
+  Pokémon.
 
 ## Reset
 
-The PIN is cleared:
+The pick is cleared:
 
 - when returning to the main menu;
 - on a new game;
 - on loading a save from the main menu.
 
 It survives map changes and non-eligible battles. Emulator save states may
-preserve RAM; that is expected.
+preserve RAM; that is expected and not a save-format change.
+
+## Assets
+
+Original UI art lives under `graphics/pokepicker/`:
+
+| File | Purpose |
+|---|---|
+| `tiles.png` | 128×128 indexed PNG, 16×16 grid of 8×8 4bpp tiles |
+| `tiles.pal` | JASC-PAL with the same 16 colours |
+| `CREDITS.md` | Provenance, palette table and tile mapping |
+
+`tiles.4bpp`, `tiles.gbapal` and `tiles.4bpp.lz` are generated by the build and
+are git-ignored. The code-side tile contract is `enum PokePickerTile` in
+`include/pokepicker.h`; the BG tilemaps are drawn in code, so no `.bin` map is
+committed.
+
+Shared resources are reused, not duplicated: Pokémon front sprites through the
+engine (`graphics/pokemon/`), type labels from `graphics/types/` through
+`gMoveTypes_Gfx`/`gMoveTypes_Pal`, and the A/B/SELECT/D-pad icons from
+`graphics/ui_menu/` and `graphics/summary_screen/` as documented in
+`graphics/pokepicker/CREDITS.md`. PokePicker uses its own BG palette bank and
+reserves OBJ banks 0 (Pokémon) and 10/11/12 (types), saving and restoring them
+on entry and exit.
+
+## Strings
+
+Every visible string is centralized in `src/pokepicker_text.c` /
+`include/pokepicker_text.h`. The UI is English for now; a future Spanish
+translation only needs to replace that table. No display literal is inlined in
+the menu logic, and the internal `WildOverride` subsystem keeps its own name.
 
 ## Build
 
-See `UPSTREAM.md`. The reproducible build is:
+See `UPSTREAM.md`. `.dockerignore` excludes `.git`, so pass the version
+explicitly when using the local container:
 
 ```bash
 docker build -f Dockerfile.build -t wild-build:repo .
-docker run --rm -v "$PWD:/workspace" wild-build:repo
+docker run --rm -e VERSION="$(git describe --tags --always --dirty)" \
+  -v "$PWD:/workspace" wild-build:repo
 ```
 
-## Future localization
-
-All new visible strings are centralized in `src/wild_override_text.c` /
-`include/wild_override_text.h`. A future Spanish translation only needs to
-replace that table; the UI logic does not contain visible literals.
+`scripts/build.sh` falls back to `git rev-parse --short HEAD` and then to
+`unknown` when `git describe` is unavailable.

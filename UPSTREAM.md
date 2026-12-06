@@ -19,16 +19,19 @@
 
 ## Local feature
 
-The only product change is the Wild Encounter Selector (`WILD PIN`).
+The product change is **PokePicker**, the UI for the existing `WildOverride`
+wild-encounter subsystem. PokePicker is a presentation layer: it does not change
+encounter rules, save data, species data or RNG.
 
 New files:
 
-- `include/wild_override.h`
-- `src/wild_override.c`
-- `include/wild_override_menu.h`
-- `src/wild_override_menu.c`
-- `include/wild_override_text.h`
-- `src/wild_override_text.c`
+- `include/pokepicker.h`
+- `include/pokepicker_text.h`
+- `src/pokepicker.c`
+- `src/pokepicker_text.c`
+- `graphics/pokepicker/tiles.png`
+- `graphics/pokepicker/tiles.pal`
+- `graphics/pokepicker/CREDITS.md`
 - `scripts/build.sh`
 - `scripts/validate-rom.py`
 - `Dockerfile.build`
@@ -38,24 +41,40 @@ New files:
 
 Modified integration points:
 
-- `src/wild_encounter.c`: resolution after the randomizer, eligibility gating, `ONCE` consumption, fishing species.
-- `src/start_menu.c`: `WILD PIN` entry and callback.
-- `src/main_menu.c`: state reset at the main menu.
-- `src/new_game.c`: state reset on a new game.
-- `.gitignore`: local index and release artifacts.
+- `src/start_menu.c`: `PokePicker`/`PokePicker+` entry, callback, and the fade
+  exclusion so PokePicker owns its transition.
+- `src/menu.c`: START menu window widened from 7 to 11 tiles so
+  `PokePicker+` is not truncated.
+- `src/graphics.c`: `gPokePickerTiles` and `gPokePickerPal` definitions.
+- `src/wild_encounter.c`: on top of the base integration, only the R26 hunk
+  (forced shiny skips the Cute Charm gender branch); for the Cute Charm
+  limitation see `docs/WILD_ENCOUNTERS.md`.
+- `src/main_menu.c`: `WildOverride_Reset()` when returning to the main menu
+  (base integration, unchanged in this branch).
+- `src/new_game.c`: reset on a new game (base integration, unchanged in this
+  branch).
+- `.gitignore`: release artifacts and generated graphics (base integration).
 
-Not changed:
+Unchanged on purpose:
 
+- `src/wild_override.c` and `include/wild_override.h`: the encounter core is
+  frozen; PokePicker only calls its API.
 - SaveBlocks and save format.
 - Encounter tables and species data.
 - Upstream Modern Emerald features.
-- UI remains English; strings are centralized for a future Spanish localization.
+- UI remains English; every visible string is centralized in
+  `src/pokepicker_text.c` / `include/pokepicker_text.h` for a future Spanish
+  localization.
 
 ## Build
 
+`.dockerignore` excludes `.git`, so `git describe` is unavailable inside the
+container. Pass the version explicitly for local builds:
+
 ```bash
 docker build -f Dockerfile.build -t wild-build:repo .
-docker run --rm -v "$PWD:/workspace" wild-build:repo
+docker run --rm -e VERSION="$(git describe --tags --always --dirty)" \
+  -v "$PWD:/workspace" wild-build:repo
 ```
 
 Output:
@@ -65,9 +84,21 @@ dist/modern-emerald-wild-<version>.gba
 dist/modern-emerald-wild-<version>.gba.sha256
 ```
 
-The script runs a clean build, `make tools`, `make modern`, validates the GBA header and writes the checksum.
+The script runs a clean build, `make tools`, `make modern`, validates the GBA
+header and writes the checksum. When `VERSION` is unset, `scripts/build.sh`
+falls back to `git describe --tags --always --dirty`, then to
+`git rev-parse --short HEAD`, then to `unknown`.
+
+## CI
+
+- `.github/workflows/build.yml`: builds on pushes to `main`, `feat/wild-pin`
+  and `feat/pokepicker-ui`, and on pull requests to `main`, with
+  `contents: read`.
+- `.github/workflows/release.yml`: release flow for `v*` tags.
 
 ## Git
 
-- Feature branch: `feat/wild-pin`
-- PR title: `feat(wild-pin): add wild encounter selector`
+- Stacked feature branch: `feat/pokepicker-ui`
+- Base of the stack: `feat/wild-pin` (PR #1)
+- Deliverable PR, owner approval required before opening:
+  `feat/pokepicker-ui` → `feat/wild-pin` (never target `main`).
