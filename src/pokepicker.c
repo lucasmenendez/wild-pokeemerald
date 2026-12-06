@@ -1920,16 +1920,34 @@ static bool8 PokePicker_ApplyScreenWindows(struct PokePicker *picker, u8 screen)
         }
     }
 
+    // RemoveWindow frees the glyph buffer but leaves the BG1 tilemap entries
+    // of its rectangle behind. Those stale indices would point at baseBlocks
+    // reused by another screen's windows, so clear the whole text tilemap and
+    // rewrite every needed window rectangle (header/footer included). Tile 0
+    // is the header's first glyph tile, which FillWindowPixelBuffer keeps
+    // transparent, so uncovered cells show BG0.
+    if (GetBgTilemapBuffer(POKE_PICKER_TEXT_BG) != NULL)
+        FillBgTilemapBufferRect(POKE_PICKER_TEXT_BG, 0, 0, 0, 30, 20, POKE_PICKER_TEXT_PALETTE);
+
     for (i = 0; i < POKE_PICKER_WINDOW_COUNT; i++)
     {
-        if (needed[i] && picker->windowIds[i] == WINDOW_NONE)
+        if (!needed[i])
+            continue;
+
+        if (picker->windowIds[i] == WINDOW_NONE)
         {
             picker->windowIds[i] = AddWindow(sPokePickerWindowTemplateTable[i]);
             if (picker->windowIds[i] == WINDOW_NONE)
                 return FALSE;
-            PutWindowTilemap(picker->windowIds[i]);
         }
+
+        PutWindowTilemap(picker->windowIds[i]);
     }
+
+    // The window glyph tiles are copied to VRAM by CopyWindowToVram in the
+    // draw path; the tilemap itself is flushed here so the cleared/rewritten
+    // rectangles are visible on the next VBlank.
+    CopyBgTilemapBufferToVram(POKE_PICKER_TEXT_BG);
 
     return TRUE;
 }
