@@ -77,10 +77,9 @@
 #define POKE_PICKER_TYPE_ICON_COUNT    2
 
 // National selector geometry (spec 3.4 adapted to the accepted 8 px grid).
-// Row 3 is the 8 px gap below the header, rows 4-15 the six 16 px rows, row 16
-// the bottom border and row 17 the 8 px gap above the footer. The panel thus
-// has the same 8 px clearance above and below; the focused row uses only the
-// cursor arrow, so the last row never collides with the bottom border.
+// Row 3 is the panel's top border (flush under the header), rows 4-15 the six
+// 16 px rows, row 16 the bottom border and row 17 the gap above the footer.
+// The scrollbar spans the full panel height, top border included.
 #define POKE_PICKER_SPECIES_ROWS       6
 #define POKE_PICKER_LIST_TILE_X        1
 #define POKE_PICKER_LIST_TILE_Y        4
@@ -90,8 +89,8 @@
 #define POKE_PICKER_LIST_NUMBER_X      16
 #define POKE_PICKER_LIST_NAME_X        40
 #define POKE_PICKER_SCROLL_TILE_X      16
-#define POKE_PICKER_SCROLL_TILE_Y      4
-#define POKE_PICKER_SCROLL_TILE_H      12
+#define POKE_PICKER_SCROLL_TILE_Y      3
+#define POKE_PICKER_SCROLL_TILE_H      13
 #define POKE_PICKER_SCROLL_MIN_THUMB   8
 #define POKE_PICKER_FICHA_TILE_X       19
 
@@ -330,7 +329,7 @@ static const struct WindowTemplate sPokePickerPanelWindow =
     .baseBlock = 280,
 };
 
-// SPECIES list window: six 16 px rows (rows 4-15). Row 3 is the top gap and
+// SPECIES list window: six 16 px rows (rows 4-15). Row 3 is the top border and
 // row 16 the bottom border; the text window only covers the six rows.
 static const struct WindowTemplate sPokePickerListWindow =
 {
@@ -343,8 +342,8 @@ static const struct WindowTemplate sPokePickerListWindow =
     .baseBlock = 150,
 };
 
-// SPECIES ficha window: 10x13, matching the CONFIG card and the list bottom
-// border row 16. baseBlock 342 = list baseBlock 150 + 192 list tiles.
+// SPECIES ficha window: 10x13 text area (rows 4-16). Its BG panel starts at
+// row 3 to align the top border. baseBlock 342 = list 150 + 192 list tiles.
 static const struct WindowTemplate sPokePickerFichaWindow =
 {
     .bg = POKE_PICKER_TEXT_BG,
@@ -864,9 +863,9 @@ static void PokePicker_DrawLayoutConfig(void)
     PokePicker_DrawPanel(12, 4, 17, 13);
 }
 
-// SPECIES layout: 8 px gap row 3, six list rows 4-15, bottom border row 16
-// and the 8 px gap row 17 above the footer. The focused row uses only the
-// cursor arrow (no fill), so the last row never collides with the border.
+// SPECIES layout: top border row 3 flush under the header, six list rows 4-15,
+// bottom border row 16 and the gap row 17 above the footer. The scrollbar
+// spans the full panel height, top border included.
 static void PokePicker_DrawLayoutSpecies(struct PokePicker *picker)
 {
     u32 trackTop = POKE_PICKER_SCROLL_TILE_Y * 8;
@@ -878,22 +877,26 @@ static void PokePicker_DrawLayoutSpecies(struct PokePicker *picker)
     PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER_ACCENT, 0, 2, 30, 1);
     PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 18, 30, 2);
 
-    // List surface rows 4-15; row 3 is the top gap.
+    // Top border strip (row 3) and list surface (rows 4-15).
+    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_TOP_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y - 1, 1, 1);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_TOP, POKE_PICKER_LIST_TILE_X + 1, POKE_PICKER_LIST_TILE_Y - 1, POKE_PICKER_LIST_TILE_W - 2, 1);
+    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_TOP_RIGHT, POKE_PICKER_LIST_TILE_X + POKE_PICKER_LIST_TILE_W - 1, POKE_PICKER_LIST_TILE_Y - 1, 1, 1);
     PokePicker_FillBgRect(POKE_PICKER_TILE_SURFACE, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y, POKE_PICKER_LIST_TILE_W, POKE_PICKER_LIST_TILE_H);
+
+    // Focused row fill (inset one tile so the borders stay visible) and cursor.
+    if (picker->speciesCount > 0)
+    {
+        u8 row = POKE_PICKER_LIST_TILE_Y + picker->speciesRow * 2;
+        PokePicker_FillBgRect(POKE_PICKER_TILE_SELECTED, POKE_PICKER_LIST_TILE_X + 1, row, POKE_PICKER_LIST_TILE_W - 2, 2);
+        PokePicker_FillBgRect(POKE_PICKER_TILE_CURSOR_SELECTED, POKE_PICKER_LIST_TILE_X + 1, row, 1, 1);
+    }
 
     PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y, 1, POKE_PICKER_LIST_TILE_H);
     PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_RIGHT, POKE_PICKER_LIST_TILE_X + POKE_PICKER_LIST_TILE_W - 1, POKE_PICKER_LIST_TILE_Y, 1, POKE_PICKER_LIST_TILE_H);
     PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_BOTTOM, POKE_PICKER_LIST_TILE_X + 1, POKE_PICKER_LIST_TILE_Y + POKE_PICKER_LIST_TILE_H, POKE_PICKER_LIST_TILE_W - 2, 1);
     PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_BOTTOM_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y + POKE_PICKER_LIST_TILE_H, 1, 1);
 
-    // Focused row: only the arrow, no fill.
-    if (picker->speciesCount > 0)
-    {
-        u8 row = POKE_PICKER_LIST_TILE_Y + picker->speciesRow * 2;
-        PokePicker_FillBgRect(POKE_PICKER_TILE_CURSOR_SURFACE, POKE_PICKER_LIST_TILE_X + 1, row, 1, 1);
-    }
-
-    // Scrollbar integrated with the list's right edge: track rows 4-15 with a
+    // Scrollbar integrated with the list's right edge: track rows 3-15 with a
     // bottom cap at row 16 flush with the list bottom border. The thumb uses
     // the track height above the cap and keeps the min-8 px/clamp math. A list
     // of six or fewer entries fills the track (no divide by zero).
@@ -928,8 +931,9 @@ static void PokePicker_DrawLayoutSpecies(struct PokePicker *picker)
             PokePicker_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_THUMB, POKE_PICKER_SCROLL_TILE_X, tileY + i, 1, 1);
     }
 
-    // Ficha panel spans rows 4-16, matching the list bottom border.
-    PokePicker_DrawPanel(POKE_PICKER_FICHA_TILE_X, 4, 10, 13);
+    // Ficha panel starts at row 3 too, so both top borders align; its text
+    // window and content still start at row 4.
+    PokePicker_DrawPanel(POKE_PICKER_FICHA_TILE_X, 3, 10, 14);
     CopyBgTilemapBufferToVram(POKE_PICKER_BG);
 }
 

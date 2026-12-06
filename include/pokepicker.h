@@ -9,7 +9,7 @@ void Task_PokePicker(u8 taskId);
 
 // Original PokePicker UI tileset (graphics/pokepicker/tiles.png + tiles.pal).
 // The sheet is a 16x16 grid of 8x8 tiles; tile number = row * 16 + column.
-// Tiles 0-31 carry art; tiles 32-255 are blank.
+// Tiles 0-30 carry art; tiles 31-255 are blank.
 // The mapping below is the contract Task 4+ builds text and controls on.
 enum PokePickerTile
 {
@@ -44,7 +44,6 @@ enum PokePickerTile
     POKE_PICKER_TILE_HEADER_ACCENT,     // header + bottom accent line
     POKE_PICKER_TILE_CURSOR_SELECTED,   // triangle on selected fill
     POKE_PICKER_TILE_SCROLLBAR_CAP,     // scrollbar track bottom cap (tile 30)
-    POKE_PICKER_TILE_CURSOR_SURFACE,    // triangle on surface, no row fill (tile 31)
 };
 
 extern const u32 gPokePickerTiles[];
