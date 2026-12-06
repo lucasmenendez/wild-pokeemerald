@@ -37,7 +37,7 @@
 //          card and right panel; SPECIES draws the range bar, list panel,
 //          scroll track and ficha; JUMP draws its opaque modal panel and digit
 //          cells; WARNING/SUCCESS/CONFIRM_DEACTIVATE draw the shared opaque
-//          dialog panel (2,4,26,12). BG palette bank 0 receives gPokePickerPal.
+//          dialog panel (2,4,26,13). BG palette bank 0 receives gPokePickerPal.
 // BG1      charblock 2 (0x06008000), screenblock 27 (0x0600D800), 4bpp,
 //          priority 1 (above BG0 at 3, below BG2 at 0 so the opaque modal
 //          text layer composites over the CONFIG windows). Transparent text
@@ -54,8 +54,8 @@
 //          frees them. Text palette is the native overworld textbox palette
 //          at BG_PLT_ID(15); color 0 is transparent, so BG0 shows through.
 // BG2      charblock 1 (0x06004000), screenblock 25 (0x0600C800), 4bpp,
-//          priority 0 (topmost BG). Shared opaque dialog window (2,4,26,12),
-//          baseBlock 0 = 312 tiles, hidden except while WARNING,
+//          priority 0 (topmost BG). Shared opaque dialog window (2,4,26,13),
+//          baseBlock 0 = 338 tiles, hidden except while WARNING,
 //          CONFIRM_DEACTIVATE or MESSAGE is shown.
 // OBJ      mon preview owns OBJ palette bank 0 and is drawn in the ficha
 //          card. Type icons own banks 10/11/12 (the summary screen keeps
@@ -128,12 +128,12 @@
 #define POKE_PICKER_JUMP_ARROW_DOWN_Y  68
 
 // Shared opaque dialog geometry (spec 3.6-3.9, R25). The BG0 panel and the
-// BG2 text window share tilemap (2,4) 26x12 = 208x96 px. Window-local text:
+// BG2 text window share tilemap (2,4) 26x13 = 208x104 px. Window-local text:
 // title y8, body y32/48/64, YES centred at x56 and NO at x152 on y80.
 #define POKE_PICKER_DIALOG_TILE_X      2
 #define POKE_PICKER_DIALOG_TILE_Y      4
 #define POKE_PICKER_DIALOG_TILE_W      26
-#define POKE_PICKER_DIALOG_TILE_H      12
+#define POKE_PICKER_DIALOG_TILE_H      13
 #define POKE_PICKER_DIALOG_CENTRE_X    104
 #define POKE_PICKER_DIALOG_TITLE_Y     8
 #define POKE_PICKER_DIALOG_BODY_Y      32
@@ -148,7 +148,7 @@
 #define POKE_PICKER_ACTIVE_ROW_Y       24
 #define POKE_PICKER_ACTIVE_STATUS_Y    72
 #define POKE_PICKER_ACTIVE_BUTTON_Y    80
-#define POKE_PICKER_ACTIVE_CENTRE_X    64
+#define POKE_PICKER_ACTIVE_CENTRE_X    68
 
 // OBJ palette banks used by the screen: the preview alternates between banks
 // 0 and 1 (double buffering) and the type icons use banks 10/11/12.
@@ -419,7 +419,7 @@ static const struct WindowTemplate sPokePickerJumpWindow =
     .baseBlock = 150,
 };
 
-// BG2 modal window: 26x12 = 312 tiles at charblock 1 base 0. Shared by
+// BG2 modal window: 26x13 = 338 tiles at charblock 1 base 0. Shared by
 // WARNING, SUCCESS and CONFIRM_DEACTIVATE (R25).
 static const struct WindowTemplate sPokePickerMessageWindow =
 {
@@ -427,7 +427,7 @@ static const struct WindowTemplate sPokePickerMessageWindow =
     .tilemapLeft = 2,
     .tilemapTop = 4,
     .width = 26,
-    .height = 12,
+    .height = 13,
     .paletteNum = POKE_PICKER_TEXT_PALETTE,
     .baseBlock = 0,
 };
