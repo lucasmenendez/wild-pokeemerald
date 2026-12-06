@@ -274,7 +274,7 @@ Cambio de UX: número inválido (`000`, `387`, `999`, huecos si los hubiera) mue
 
 ![WARNING](mockups/06-warning.png)
 
-Diálogo x16 y32 w208 h100 sobre CONFIG. `TEMPORARY PICK`, `PICK IS NOT SAVED.`, `LOST ON LOAD OR RESET.`, `ACTIVATE ANYWAY?`. YES a la izquierda, NO a la derecha y enfocado por defecto. Izquierda/derecha cambia elección; A confirma; B vuelve a CONFIG; START sale. Mantener la semántica vigente de `sWildPinWarningShown` (revisar su alcance de sesión al renombrar; no alterar el comportamiento de reset sin una decisión explícita). Solo marcar aviso aceptado cuando la activación tiene éxito. Si `WildOverride_Activate` devuelve FALSE, no mostrar SUCCESS y no perder borrador.
+Diálogo x16 y32 w208 h104 sobre CONFIG (revisado 2026-12-06 por decisión del owner). Sin título y sin selector YES/NO: cuerpo `PICK IS NOT SAVED.` / `LOST ON LOAD OR RESET.`. **A** confirma y activa; **B** cancela, vuelve a CONFIG y deja el aviso pendiente; **START** sale. El footer muestra `A CONFIRM` / `B CANCEL`. Solo marcar aviso aceptado cuando la activación tiene éxito. Si `WildOverride_Activate` devuelve FALSE, no mostrar SUCCESS y no perder borrador.
 
 ### 3.7. SUCCESS — activación realizada
 
@@ -287,7 +287,7 @@ Cabecera `ACTIVE PICK`, panel x16 y32 w208 h100, check y mensaje `PICK ACTIVATED
 ![ACTIVE Once](mockups/08-active-once.png)
 ![ACTIVE Persistent](mockups/09-active-persistent.png)
 
-Se abre si `WildOverride_IsActive()` es TRUE. Mismo layout general de CONFIG, tarjeta de especie en x8 y28 w80 h108. Panel derecho: cabecera x96 y28 w136 h20 (`NEXT ENCOUNTER` o `ELIGIBLE ENCOUNTERS`); tres filas x96 y52/68/84 w136 h14; estado informativo y102; botón rojo x96 y112 w136 h24. En modo ONCE, `WAITING FOR BATTLE`; en PERSISTENT, `UNTIL DEACTIVATED`. Evitar “all encounters” sin matiz: el override solo afecta a encuentros elegibles.
+Se abre si `WildOverride_IsActive()` es TRUE. Mismo layout general de CONFIG, tarjeta de especie en x8 y28 w80 h108. Panel derecho: cabecera x96 y28 w136 h20 en texto claro sobre el relleno verde (`NEXT ENCOUNTER` o `ELIGIBLE ENCOUNTERS`); tres filas x96 y52/68/84 w136 h14 (nivel, modo, shiny); botón rojo x96 y104 w136 h24 (`DEACTIVATE PICK`). No hay línea de estado: se eliminó porque se solapaba con el botón (2026-12-06). Evitar “all encounters” sin matiz: el override solo afecta a encuentros elegibles.
 
 Solo lectura: no hay flechas de edición ni cambio de especie. Único foco `DEACTIVATE PICK`. A abre diálogo, B/START devuelve al campo sin tocar el pick. Después de un ONCE consumido, la siguiente apertura muestra CONFIG. El nombre, tipo, nivel, modo y shiny corresponden al pick real; una configuración FORCED puede mostrar el sprite normal como preview de especie (no promete forma shiny exacta); preview shiny sería mejora opcional fuera de alcance.
 
@@ -295,7 +295,7 @@ Solo lectura: no hay flechas de edición ni cambio de especie. Único foco `DEAC
 
 ![CONFIRM_DEACTIVATE](mockups/10-deactivate.png)
 
-Mismo componente de diálogo que WARNING; fondo ACTIVE, cabecera rojiza, `DEACTIVATE PICK?`, `WILD ENCOUNTERS WILL RETURN TO NORMAL.`. NO por defecto. YES invoca `WildOverride_Clear()` una sola vez; vuelve a CONFIG conservando el borrador. NO/B vuelve a ACTIVE sin mutación. START cierra sin desactivar. La acción roja nunca debe realizarse con B ni por abrir el diálogo.
+Mismo componente de diálogo que WARNING (revisado 2026-12-06 por decisión del owner); fondo ACTIVE, título `DEACTIVATE PICK?`, cuerpo `WILD ENCOUNTERS WILL RETURN TO NORMAL.`. Sin selector YES/NO: **A** invoca `WildOverride_Clear()` una sola vez, copia antes la configuración activa al borrador y vuelve a CONFIG; **B** vuelve a ACTIVE sin mutación; **START** cierra sin desactivar. El footer muestra `A CONFIRM` / `B CANCEL`. B nunca desactiva.
 
 Decisión de modal: renderizar el diálogo con panel opaco, sin dimming de fondo. El blending por hardware interactúa con el lifecycle de fade-in/out y con el sprite de preview; la prioridad es legibilidad y restauración limpia. Si más adelante se quiere fondo oscurecido, se implementará como tilemap BG pre-renderizado que se carga y restaura con el modal, no con blending dinámico.
 
@@ -503,7 +503,7 @@ Mantener toolchain fijada de `UPSTREAM.md`, CI existente y `scripts/validate-rom
 | PP01 | Abrir START normal y debug, inactivo/activo | Nombre correcto, indicador activo, sin truncados ni entradas nuevas en zonas incompatibles |
 | PP02 | Entrada sin pick | CONFIG con defaults, sin botón de desactivar |
 | PP03 | Editar cualquier campo y B/START | No hay override aplicado |
-| PP04 | Nivel NATURAL → 1, 100, 1 → NATURAL, mantener dirección | Semántica y repeat iguales a baseline |
+| PP04 | Nivel NATURAL → 1 → 100 → NATURAL (derecha) y a la inversa (izquierda), mantener dirección | Circular en ambos sentidos, sin bloqueo en 100 |
 | PP05 | ONCE/PERSISTENT y NATURAL/FORCED | Valores y foco correctos, sin cambiar el core |
 | PP06 | SPECIES 001, 386 y nombres largos | Nombre, número, sprite, tipos correctos, sin solapes |
 | PP07 | Arriba/abajo y límite inicial/final | Mover una especie y mantener límites del baseline |
@@ -511,13 +511,13 @@ Mantener toolchain fijada de `UPSTREAM.md`, CI existente y `scripts/validate-rom
 | PP09 | JUMP 001, 150, 386 | Cursor posicionado en lista; A posterior elige borrador |
 | PP10 | JUMP 000, 387, 999 | Error inline, sin cerrar ni modificar especie |
 | PP11 | B desde SPECIES/JUMP, START desde ambos | Cancelación preserva selección previa; START sale sin activar |
-| PP12 | Primera activación, NO/B/START | No activar; volver al contexto correcto; aviso aún pendiente |
-| PP13 | Primera activación YES, siguientes activaciones | SUCCESS real; advertencia una vez según alcance vigente |
+| PP12 | Primera activación, B/START | No activar; volver al contexto correcto; aviso aún pendiente |
+| PP13 | Primera activación con A, siguientes activaciones | SUCCESS real; advertencia una vez según alcance vigente |
 | PP14 | Fallo de Validate/Activate | Error recuperable, sin mensaje de éxito ni estado ficticio |
 | PP15 | Reabrir tras activación | ACTIVE solo lectura con configuración exacta |
 | PP16 | ACTIVE B/START | Salir sin desactivar |
-| PP17 | Deactivate NO/B/START | Pick intacto; NO enfocado inicialmente |
-| PP18 | Deactivate YES | Clear una vez; CONFIG conserva valores de borrador, sin pick activo |
+| PP17 | Deactivate B/START | Pick intacto; sin selector, B vuelve a ACTIVE |
+| PP18 | Deactivate con A | Clear una vez; CONFIG conserva valores de borrador, sin pick activo |
 | PP19 | ONCE consumido por batalla | START no activo y CONFIG al reabrir; no consumir en encuentro rechazado |
 | PP20 | PERSISTENT varios encuentros | ACTIVE persiste hasta desactivar/reset |
 | PP21 | Tipos dual, monotipo, aleatorios, Deoxys/formas | Preview correcto, sin icono duplicado o slot inválido |

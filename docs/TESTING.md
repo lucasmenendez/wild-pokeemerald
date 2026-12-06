@@ -6,9 +6,9 @@
   repository owner. Owner validation of the PokePicker states is pending.
 - Toolchain: devkitARM release 62 / GCC 13.2.0, pinned in `Dockerfile.build`
   (`devkitpro/devkitarm:20230928`).
-- Branch under test: `feat/pokepicker-ui` at commit `9971923c3`.
+- Branch under test: `feat/pokepicker-ui` at commit `2704d74`.
 - ROM built from that commit: SHA-256
-  `3f97696ef2861534d529875d695192d8c5227694c98ffab33eeb5738170733d0`,
+  `2195b7b170684dc5761b7ba5035fd0c67c887a7f76d63903af23f5b54e0cddd1`,
   33,554,432 bytes (32 MiB), game code `BPEE`, fixed header byte `0x96`,
   header checksum `0x72`.
 - The save file is local and untracked (`pokeemerald_modern.sav`).
@@ -33,7 +33,7 @@ Every row is **NOT RUN**. This matrix has not been executed on the
 | PP01 | START menu, normal and debug, inactive/active | NOT RUN | Name, `PokePicker+` indicator and width |
 | PP02 | Entry without a pick | NOT RUN | CONFIG defaults, no deactivate action |
 | PP03 | Edit any field then B/START | NOT RUN | No override applied |
-| PP04 | Level `NATURAL`→1, 100, 1→`NATURAL`, held direction | NOT RUN | Semantics and repeat |
+| PP04 | Level `NATURAL`→1→100→`NATURAL` (right) and back (left), held direction | NOT RUN | Circular both ways, no stop at 100 |
 | PP05 | `ONCE`/`PERSISTENT`, `NATURAL`/`FORCED` | NOT RUN | Values and focus, core unchanged |
 | PP06 | Species 001, 386 and long names | NOT RUN | Number, name, sprite, types, no overlap |
 | PP07 | Up/down at first and last species | NOT RUN | One species per press, limits |
@@ -41,12 +41,12 @@ Every row is **NOT RUN**. This matrix has not been executed on the
 | PP09 | JUMP 001, 150, 386 | NOT RUN | Cursor positioned; A later chooses the draft |
 | PP10 | JUMP 000, 387, 999 | NOT RUN | Inline error, screen stays, species unchanged |
 | PP11 | B from SPECIES/JUMP, START from both | NOT RUN | Cancel preserves previous selection; START exits |
-| PP12 | First activation, NO/B/START | NOT RUN | No activation, warning still pending |
-| PP13 | First activation YES, later activations | NOT RUN | Real SUCCESS; warning once per session |
+| PP12 | First activation, B/START | NOT RUN | No activation, warning still pending |
+| PP13 | First activation with A, later activations | NOT RUN | Real SUCCESS; warning once per session |
 | PP14 | Validate/Activate failure | NOT RUN | Recoverable error, draft kept, no fake SUCCESS |
 | PP15 | Reopen after activation | NOT RUN | Read-only ACTIVE with the exact config |
 | PP16 | ACTIVE B/START | NOT RUN | Exit without deactivating |
-| PP17 | Deactivate NO/B/START | NOT RUN | Pick intact, NO focused initially |
+| PP17 | Deactivate B/START | NOT RUN | Pick intact; no selector, B returns to ACTIVE |
 | PP18 | Deactivate YES | NOT RUN | Clear once, CONFIG keeps the draft, no active pick |
 | PP19 | ONCE consumed by battle | NOT RUN | START inactive, CONFIG on reopen, rejected encounter does not consume |
 | PP20 | PERSISTENT across encounters | NOT RUN | ACTIVE until deactivate/reset |
@@ -77,7 +77,7 @@ referenced here because none have been produced for this build.
 
 ## Build verification (executed)
 
-Run in the pinned container from commit `9971923c3`:
+Run in the pinned container from commit `2704d74`:
 
 ```bash
 docker build -f Dockerfile.build -t wild-build:repo .
@@ -89,7 +89,7 @@ python3 scripts/validate-rom.py dist/modern-emerald-wild-*.gba
 Observed:
 
 - `make tools` + `make modern` succeed with GCC 13.2.0;
-- ROM SHA-256 `3f97696ef2861534d529875d695192d8c5227694c98ffab33eeb5738170733d0`;
+- ROM SHA-256 `2195b7b170684dc5761b7ba5035fd0c67c887a7f76d63903af23f5b54e0cddd1`;
 - `Valid GBA header: 33554432 bytes, game code BPEE, header checksum 0x72`;
 - `dist/` contains the `.gba` and `.sha256`.
 

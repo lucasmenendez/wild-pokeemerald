@@ -48,10 +48,10 @@ sprites. It opens directly in `ACTIVE` when a pick is already running, and in
 | `ACTIVATE PICK` | Validates the draft and starts the activation flow |
 
 - `UP/DOWN`: move the focus through the five rows, circular.
-- `LEFT/RIGHT`: change the focused value. Level behaves like the baseline:
-  right from `NATURAL` goes to 1 and stops at 100; left from `NATURAL` goes to
-  100 and stops at `NATURAL` after 1. Mode and shiny alternate with discrete
-  presses.
+- `LEFT/RIGHT`: change the focused value. Level is circular in both directions:
+  right from `NATURAL` goes to 1 and wraps from 100 back to `NATURAL`; left from
+  `NATURAL` goes to 100 and from 1 back to `NATURAL`. Mode and shiny alternate
+  with discrete presses.
 - `A` on `SPECIES` opens `SPECIES`; `A` on `ACTIVATE PICK` validates the draft.
 - `B` or `START`: close PokePicker without applying the draft.
 
@@ -88,28 +88,29 @@ running pick.
 - Shown only when `WildOverride_IsActive()` is true. It reads the real pick
   through `WildOverride_GetConfig()`; there are no arrows and no direct edit.
 - The panel shows the species card, level, mode and shiny of the running pick.
-  `ONCE` shows `WAITING FOR BATTLE`; `PERSISTENT` shows `UNTIL DEACTIVATED`.
 - `A` opens `CONFIRM_DEACTIVATE`.
 - `B` or `START`: return to the field without touching the pick.
 - After a `ONCE` pick is consumed, the next opening shows `CONFIG` again.
 
 ### WARNING
 
-- Shown the first time a pick is activated successfully in the session.
-- `YES` is on the left, `NO` on the right and focused by default.
-  `LEFT/RIGHT` changes the choice; `A` confirms; `B` returns to `CONFIG`
-  without applying and leaves the warning pending; `START` closes.
+- Shown the first time a pick is activated in the session. There is no title and
+  no YES/NO selector: the body says the pick is not saved and `A` activates,
+  `B` cancels.
+- `A` confirms the activation; `B` returns to `CONFIG` without applying and
+  leaves the warning pending; `START` closes.
 - The warning is marked as shown only after `WildOverride_Activate()` returns
   `TRUE`. A failed activation keeps it pending.
 
 ### CONFIRM_DEACTIVATE
 
-- `NO` is focused by default and `B` can never confirm the destructive action.
-  `LEFT/RIGHT` changes the choice; `A` confirms; `B` returns to `ACTIVE`
-  without mutating the pick; `START` closes without deactivating.
-- `YES` copies the running config into the draft first, then calls
+- The title `DEACTIVATE PICK?` and the body explain the destructive action.
+  There is no YES/NO selector: `A` deactivates, `B` cancels.
+- `A` copies the running config into the draft first, then calls
   `WildOverride_Clear()` exactly once and returns to `CONFIG` with those values
   preserved as the draft. The active pick is gone immediately.
+- `B` returns to `ACTIVE` without mutating the pick; `START` closes without
+  deactivating. `B` can never confirm the destructive action.
 
 ### SUCCESS and errors
 
