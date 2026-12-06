@@ -127,17 +127,21 @@
 #define POKE_PICKER_JUMP_ARROW_UP_Y    20
 #define POKE_PICKER_JUMP_ARROW_DOWN_Y  68
 
-// Shared opaque dialog geometry (spec 3.6-3.9, R25/R33). The BG0 panel and
-// the BG2 text window share tilemap (2,4) 26x13 = 208x104 px. Window-local
-// text: title y8, body y32/48/64. WARNING has no title and no YES/NO selector:
-// A confirms and B cancels, as the footer shows.
-#define POKE_PICKER_DIALOG_TILE_X      2
-#define POKE_PICKER_DIALOG_TILE_Y      4
-#define POKE_PICKER_DIALOG_TILE_W      26
-#define POKE_PICKER_DIALOG_TILE_H      13
-#define POKE_PICKER_DIALOG_CENTRE_X    104
+// Shared opaque dialog geometry (spec 3.6-3.9, R25/R33/R36). Compact modal on
+// tilemap (4,6) 22x9 = 176x72 px. Window-local text: title y8, body y28/44,
+// WARNING body y20/36, SUCCESS name y36. WARNING has no title and no YES/NO
+// selector: A confirms and B cancels, as the footer shows.
+#define POKE_PICKER_DIALOG_TILE_X      4
+#define POKE_PICKER_DIALOG_TILE_Y      6
+#define POKE_PICKER_DIALOG_TILE_W      22
+#define POKE_PICKER_DIALOG_TILE_H      9
+#define POKE_PICKER_DIALOG_CENTRE_X    88
 #define POKE_PICKER_DIALOG_TITLE_Y     8
-#define POKE_PICKER_DIALOG_BODY_Y      32
+#define POKE_PICKER_DIALOG_WARNING_Y   20
+#define POKE_PICKER_DIALOG_BODY_Y      28
+#define POKE_PICKER_DIALOG_NAME_Y      36
+// Any button closes the SUCCESS/error message ("PRESS ANY KEY", R37).
+#define POKE_PICKER_ANY_BUTTON         (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON | DPAD_UP | DPAD_DOWN | DPAD_LEFT | DPAD_RIGHT | L_BUTTON | R_BUTTON)
 
 // ACTIVE right-panel rows (window-local y = tile row * 8 - 32). The panel
 // interior is rows 5..15: header 5-6, LEVEL 7-8, MODE 9-10, SHINY 11-12 and a
@@ -408,15 +412,15 @@ static const struct WindowTemplate sPokePickerJumpWindow =
     .baseBlock = 150,
 };
 
-// BG2 modal window: 26x13 = 338 tiles at charblock 1 base 0. Shared by
-// WARNING, SUCCESS and CONFIRM_DEACTIVATE (R25).
+// BG2 modal window: 22x9 = 198 tiles at charblock 1 base 0. Shared by
+// WARNING, SUCCESS and CONFIRM_DEACTIVATE (R25/R36).
 static const struct WindowTemplate sPokePickerMessageWindow =
 {
     .bg = POKE_PICKER_MESSAGE_BG,
-    .tilemapLeft = 2,
-    .tilemapTop = 4,
-    .width = 26,
-    .height = 13,
+    .tilemapLeft = POKE_PICKER_DIALOG_TILE_X,
+    .tilemapTop = POKE_PICKER_DIALOG_TILE_Y,
+    .width = POKE_PICKER_DIALOG_TILE_W,
+    .height = POKE_PICKER_DIALOG_TILE_H,
     .paletteNum = POKE_PICKER_TEXT_PALETTE,
     .baseBlock = 0,
 };
@@ -1583,6 +1587,9 @@ static void PokePicker_DrawDialog(struct PokePicker *picker)
         || picker->typeSpriteIds[1] != POKE_PICKER_SPRITE_NONE)
         PokePicker_SetPreviewVisible(picker, FALSE);
 
+    // Replace the parent panels with the plain background so the compact modal
+    // does not float over empty frames (R36).
+    PokePicker_FillBgRect(POKE_PICKER_TILE_GRID, 1, 4, 28, 13);
     PokePicker_DrawPanel(POKE_PICKER_DIALOG_TILE_X, POKE_PICKER_DIALOG_TILE_Y, POKE_PICKER_DIALOG_TILE_W, POKE_PICKER_DIALOG_TILE_H);
     CopyBgTilemapBufferToVram(POKE_PICKER_BG);
 
@@ -1619,10 +1626,10 @@ static void PokePicker_DrawDialog(struct PokePicker *picker)
     switch (picker->screen)
     {
     case POKE_PICKER_WARNING:
-        PokePicker_DrawCenteredLines(messageWindow, gText_PokePickerWarning, POKE_PICKER_DIALOG_BODY_Y + 8, sPokePickerColorsDark, FONT_NORMAL);
+        PokePicker_DrawCenteredLines(messageWindow, gText_PokePickerWarning, POKE_PICKER_DIALOG_WARNING_Y, sPokePickerColorsDark, FONT_NORMAL);
         break;
     case POKE_PICKER_CONFIRM_DEACTIVATE:
-        PokePicker_DrawCenteredLines(messageWindow, gText_PokePickerDeactivateBody, POKE_PICKER_DIALOG_BODY_Y + 16, sPokePickerColorsDark, FONT_NORMAL);
+        PokePicker_DrawCenteredLines(messageWindow, gText_PokePickerDeactivateBody, POKE_PICKER_DIALOG_BODY_Y, sPokePickerColorsDark, FONT_NORMAL);
         break;
     case POKE_PICKER_MESSAGE:
         if (picker->messageReturn == POKE_PICKER_MESSAGE_CLOSE)
@@ -1635,7 +1642,7 @@ static void PokePicker_DrawDialog(struct PokePicker *picker)
                 config.species = SPECIES_BULBASAUR;
             name = gSpeciesNames[config.species];
             x = POKE_PICKER_DIALOG_CENTRE_X - GetStringWidth(FONT_NORMAL, name, 0) / 2;
-            PokePicker_PrintText(messageWindow, name, x, POKE_PICKER_DIALOG_BODY_Y + 16, sPokePickerColorsDark, FONT_NORMAL);
+            PokePicker_PrintText(messageWindow, name, x, POKE_PICKER_DIALOG_NAME_Y, sPokePickerColorsDark, FONT_NORMAL);
         }
         break;
     }
@@ -2352,7 +2359,7 @@ static void PokePicker_HandleInput(struct PokePicker *picker)
 {
     if (picker->screen == POKE_PICKER_MESSAGE)
     {
-        if (JOY_NEW(A_BUTTON | B_BUTTON | START_BUTTON))
+        if (JOY_NEW(POKE_PICKER_ANY_BUTTON))
         {
             PlaySE(SE_SELECT);
 
