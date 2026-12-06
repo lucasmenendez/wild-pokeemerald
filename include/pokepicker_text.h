@@ -18,18 +18,14 @@ extern const u8 gText_PokePickerNatural[];
 extern const u8 gText_PokePickerOnce[];
 extern const u8 gText_PokePickerPersistent[];
 extern const u8 gText_PokePickerForced[];
-extern const u8 gText_PokePickerYes[];
-extern const u8 gText_PokePickerNo[];
 extern const u8 gText_PokePickerPinActive[];
 extern const u8 gText_PokePickerNoPin[];
 extern const u8 gText_PokePickerClearQuestion[];
-extern const u8 gText_PokePickerWarningTitle[];
 extern const u8 gText_PokePickerWarning[];
 extern const u8 gText_PokePickerInvalid[];
 extern const u8 gText_PokePickerActivated[];
 extern const u8 gText_PokePickerNoPrefix[];
 extern const u8 gText_PokePickerJump[];
-extern const u8 gText_PokePickerCursor[];
 
 extern const u8 gText_PokePickerSelectSpecies[];
 extern const u8 gText_PokePickerNationalDex[];
@@ -49,13 +45,10 @@ extern const u8 gText_PokePickerActionCancel[];
 
 extern const u8 gText_PokePickerNextEncounter[];
 extern const u8 gText_PokePickerEligibleEncounters[];
-extern const u8 gText_PokePickerWaitingForBattle[];
-extern const u8 gText_PokePickerUntilDeactivated[];
 extern const u8 gText_PokePickerDeactivate[];
 extern const u8 gText_PokePickerDeactivateButton[];
 extern const u8 gText_PokePickerDeactivateBody[];
 extern const u8 gText_PokePickerActionDeactivate[];
-extern const u8 gText_PokePickerActionMove[];
 extern const u8 gText_PokePickerReturnToField[];
 extern const u8 gText_PokePickerReturn[];
 

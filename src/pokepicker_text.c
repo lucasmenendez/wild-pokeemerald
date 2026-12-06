@@ -16,18 +16,14 @@ const u8 gText_PokePickerNatural[] = _("NATURAL");
 const u8 gText_PokePickerOnce[] = _("ONCE");
 const u8 gText_PokePickerPersistent[] = _("PERSISTENT");
 const u8 gText_PokePickerForced[] = _("FORCED");
-const u8 gText_PokePickerYes[] = _("YES");
-const u8 gText_PokePickerNo[] = _("NO");
 const u8 gText_PokePickerPinActive[] = _("PICK ACTIVE");
 const u8 gText_PokePickerNoPin[] = _("NO PICK");
 const u8 gText_PokePickerClearQuestion[] = _("CLEAR PIN?");
-const u8 gText_PokePickerWarningTitle[] = _("TEMPORARY PICK");
-const u8 gText_PokePickerWarning[] = _("PICK IS NOT SAVED.\nLOST ON LOAD OR RESET.\nACTIVATE ANYWAY?");
+const u8 gText_PokePickerWarning[] = _("PICK IS NOT SAVED.\nLOST ON LOAD OR RESET.");
 const u8 gText_PokePickerInvalid[] = _("INVALID VALUE");
 const u8 gText_PokePickerActivated[] = _("PICK ACTIVATED!");
 const u8 gText_PokePickerNoPrefix[] = _("NO.");
 const u8 gText_PokePickerJump[] = _("JUMP TO SPECIES");
-const u8 gText_PokePickerCursor[] = _("▶");
 
 // Task 5: SPECIES selector and numeric JUMP.
 const u8 gText_PokePickerSelectSpecies[] = _("SELECT SPECIES");
@@ -52,12 +48,9 @@ const u8 gText_PokePickerActionCancel[] = _("CANCEL");
 // Task 6: ACTIVE state and shared dialogs.
 const u8 gText_PokePickerNextEncounter[] = _("NEXT ENCOUNTER");
 const u8 gText_PokePickerEligibleEncounters[] = _("ELIGIBLE ENCOUNTERS");
-const u8 gText_PokePickerWaitingForBattle[] = _("WAITING FOR BATTLE");
-const u8 gText_PokePickerUntilDeactivated[] = _("UNTIL DEACTIVATED");
 const u8 gText_PokePickerDeactivate[] = _("DEACTIVATE PICK?");
 const u8 gText_PokePickerDeactivateButton[] = _("DEACTIVATE PICK");
 const u8 gText_PokePickerDeactivateBody[] = _("WILD ENCOUNTERS WILL RETURN TO NORMAL.");
 const u8 gText_PokePickerActionDeactivate[] = _("DEACTIVATE");
-const u8 gText_PokePickerActionMove[] = _("MOVE");
 const u8 gText_PokePickerReturnToField[] = _("A/B RETURN TO FIELD");
 const u8 gText_PokePickerReturn[] = _("A/B RETURN");
