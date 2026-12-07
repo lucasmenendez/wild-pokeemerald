@@ -42,6 +42,7 @@
 #include "palette.h"
 #include "play_time.h"
 #include "pokephone_hud.h"
+#include "pokepills.h"
 #include "random.h"
 #include "roamer.h"
 #include "rotating_gate.h"
@@ -614,6 +615,7 @@ static void LoadCurrentMapData(void)
     gMapHeader = *Overworld_GetMapHeaderByGroupAndId(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum);
     gSaveBlock1Ptr->mapLayoutId = gMapHeader.mapLayoutId;
     gMapHeader.mapLayout = GetMapLayout();
+    PokePills_OnMapSectionChanged(sLastMapSectionId, gMapHeader.regionMapSectionId);
 }
 
 static void LoadSaveblockMapHeader(void)
@@ -1805,6 +1807,7 @@ void CB2_NewGame(void)
     ResetSafariZoneFlag_();
     NewGameInitData();
     PokePhoneHud_Init();
+    PokePills_Init();
     ResetInitialPlayerAvatarState();
     PlayTimeCounter_Start();
     ScriptContext_Init();
@@ -2004,6 +2007,7 @@ void CB2_ContinueSavedGame(void)
 
     LoadSaveblockMapHeader();
     PokePhoneHud_InitFromSave();
+    PokePills_Init();
     ClearDiveAndHoleWarps();
     trainerHillMapId = GetCurrentTrainerHillMapId();
     if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR)

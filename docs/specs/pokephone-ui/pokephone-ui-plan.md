@@ -123,7 +123,7 @@ Cada caso se ejecuta sobre la ROM final. Las capturas van a `.delivery/pokephone
 |---|---|---|
 | P01 | START sin teléfono | Sin `FLAG_POKEPHONE_OWNED`, START tiene 7 entradas y no muestra `PokePhone`; el HUD se oculta al abrirlo. |
 | P02 | Adquisición | En la habitación del jugador (Brendan y May) el objeto está delante de la GameCube; A muestra el mensaje, da el item, suena la fanfarria, el objeto desaparece y `PokePhone` aparece en Key Items. Repetir la interacción no duplica. |
-| P03 | Home | 240 × 160, cabecera 24, filas y = 24/64/104 (40 px, tile-aligned), pie 16; apps `PokePicker` y `Options`, tercera fila vacía; sin artefactos; comparar con `01-home`/`02-home-focus-options`. |
+| P03 | Home | 240 × 160, cabecera 24, filas y = 24/64/104 (40 px, tile-aligned), pie 16; apps `PokePicker`, `Options` y `PokePills` (tercera fila); sin artefactos; comparar con `01-home`/`02-home-focus-options`. |
 | P04 | Navegación Home | ↑/↓ mueve el foco con relleno + cursor; A abre cada app; B/START cierran al campo y restauran el HUD. |
 | P05 | HUD en campo | Con teléfono, barra 240 × 8 con el teléfono; sin pick no hay bola; con pick activo aparece la bola. |
 | P06 | HUD + START | START abierto: sin barra; al cerrar vuelve. |

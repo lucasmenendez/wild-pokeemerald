@@ -18,6 +18,7 @@ TILES = TileSheet(os.path.join(ROOT, "graphics/pokepicker/tiles.png"))
 
 ICON_PICKER = load(os.path.join(OUT, "assets/icons/pokepicker.png"))
 ICON_OPTIONS = load(os.path.join(OUT, "assets/icons/options@32.png"))
+ICON_PILLS = load(os.path.join(OUT, "assets/icons/pokepills@32.png"))
 A_BUTTON = load(os.path.join(ROOT, "graphics/ui_menu/a_button.png"))
 B_BUTTON = load(os.path.join(ROOT, "graphics/ui_menu/b_button.png"))
 HUD_EMPTY = load(os.path.join(OUT, "assets/hud/preview-on-empty.png"))
@@ -74,11 +75,30 @@ def app_row(c, y, icon, label, focused):
     NORMAL.draw(c, label, 64, y + 12, TEXT)
 
 
-def home(focus_options=False, name="01-home.png"):
+def home(focus=0, name="01-home.png"):
     c = base_screen("PokePhone")
-    app_row(c, 24, ICON_PICKER, "PokePicker", not focus_options)
-    app_row(c, 64, ICON_OPTIONS, "Options", focus_options)
+    app_row(c, 24, ICON_PICKER, "PokePicker", focus == 0)
+    app_row(c, 64, ICON_PILLS, "PokePills", focus == 1)
+    app_row(c, 104, ICON_OPTIONS, "Options", focus == 2)
     footer(c, "OPEN", "CLOSE")
+    c.save(os.path.join(PREVIEWS, name))
+
+
+def home_prompt(name="08-home-pokepills-prompt.png"):
+    # PokePills focused (second row); the confirmation asks in the phone's own
+    # message window (the footer band), so the Home stays open underneath.
+    c = base_screen("PokePhone")
+    app_row(c, 24, ICON_PICKER, "PokePicker", False)
+    app_row(c, 64, ICON_PILLS, "PokePills", True)
+    app_row(c, 104, ICON_OPTIONS, "Options", False)
+    label = "Use a PokePill?"
+    x = (240 - text_width(NORMAL, label)) // 2
+    NORMAL.draw(c, label, x, 146, LIGHT)
+    c.blit(A_BUTTON[2], 8, 8, x + text_width(NORMAL, label) + 6, 148)
+    NORMAL.draw(c, "YES", x + text_width(NORMAL, label) + 18, 144, LIGHT)
+    b_x = x + text_width(NORMAL, label) + 50
+    c.blit(B_BUTTON[2], 8, 8, b_x - 8, 148)
+    NORMAL.draw(c, "NO", b_x + 4, 144, LIGHT)
     c.save(os.path.join(PREVIEWS, name))
 
 
@@ -123,23 +143,35 @@ def option_topbar(c):
     SMALL.draw(c, label, x, 0, OPT_WHITE)
 
 
-def native_options(on=True, name="03-options-on.png"):
+def native_options(on=True, pills_on=True, focus=1, desc=None, name="03-options-on.png"):
     c = Canvas(240, 160, OPT_BG)
     option_topbar(c)
     window(c, 8, 24, 224, 88)     # options panel, interior 16..224 / 32..104
     window(c, 8, 112, 224, 48)    # description, interior 16..224 / 120..152
 
     # Focused row: the hardware window (WIN0) darkens BG0 over the row.
-    c.darken(16, 32, 208, 16, 0.16)
+    c.darken(16, 32 + focus * 16, 208, 16, 0.16)
 
     NORMAL.draw(c, "HUD", 24, 33, OPT_ORANGE)
     on_color, off_color = (OPT_RED, OPT_GRAY) if on else (OPT_GRAY, OPT_RED)
     NORMAL.draw(c, "ON", 120, 32, on_color)
     NORMAL.draw(c, "OFF", 214 - text_width(NORMAL, "OFF"), 32, off_color)
-    NORMAL.draw(c, "CANCEL", 24, 49, OPT_ORANGE)
 
-    desc = "Show the PokePhone HUD." if on else "Hide the PokePhone HUD."
-    NORMAL.draw(c, desc, 24, 121, OPT_GRAY)
+    NORMAL.draw(c, "PokePills", 24, 49, OPT_ORANGE)
+    pills_on_color, pills_off_color = (OPT_RED, OPT_GRAY) if pills_on else (OPT_GRAY, OPT_RED)
+    NORMAL.draw(c, "ON", 120, 48, pills_on_color)
+    NORMAL.draw(c, "OFF", 214 - text_width(NORMAL, "OFF"), 48, pills_off_color)
+
+    NORMAL.draw(c, "CANCEL", 24, 65, OPT_ORANGE)
+
+    if desc is None:
+        if focus == 0:
+            desc = "Show the PokePhone HUD." if on else "Hide the PokePhone HUD."
+        else:
+            desc = ("ON shows the HUD counter and enables\nthe Home app. OFF hides both." if pills_on
+                    else "OFF hides the HUD and disables it.\nTurn it on to use the Home app.")
+    for i, line in enumerate(desc.split("\n")):
+        NORMAL.draw(c, line, 24, 121 + i * 16, OPT_GRAY)
     c.save(os.path.join(PREVIEWS, name))
 
 
@@ -166,7 +198,7 @@ def overview():
         "-tile", "2x3", "-geometry", "480x320+8+8", "-filter", "point",
         "-background", "#11121F", os.path.join(PREVIEWS, "overview.png"),
     ], check=True)
-    for f in prev:
+    for f in prev + ["08-home-pokepills-prompt.png"]:
         subprocess.run([
             "magick", os.path.join(PREVIEWS, f), "-scale", "400%",
             os.path.join(PREVIEWS, f[:-4] + "@4x.png"),
@@ -177,15 +209,17 @@ if __name__ == "__main__":
     for stale in ("05-hud-field.png", "05-hud-field@4x.png",
                   "07-hud-off-field.png", "07-hud-off-field@4x.png",
                   "08-hud-field-pick.png", "08-hud-field-pick@4x.png",
-                  "06-hud-battle-pick.png", "06-hud-battle-pick@4x.png"):
+                  "06-hud-battle-pick.png", "06-hud-battle-pick@4x.png",
+                  "08-options-pills-confirm.png", "08-options-pills-confirm@4x.png"):
         p = os.path.join(PREVIEWS, stale)
         if os.path.exists(p):
             os.remove(p)
 
-    home(False, "01-home.png")
-    home(True, "02-home-focus-options.png")
-    native_options(True, "03-options-on.png")
-    native_options(False, "04-options-off.png")
+    home(0, "01-home.png")
+    home(2, "02-home-focus-options.png")
+    home_prompt("08-home-pokepills-prompt.png")
+    native_options(True, True, 1, None, "03-options-on.png")
+    native_options(False, False, 1, None, "04-options-off.png")
     context("05-hud-battle-pick.png", "pick-evidence.png", HUD_PICK)
     context("06-field-start-hidden.png", "start-menu.png", None)
 

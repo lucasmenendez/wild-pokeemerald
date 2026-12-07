@@ -16,28 +16,39 @@ START menu. The pickup happens once per save.
 **START.** After picking it up, START shows `PokePhone`. Opening it hides the
 START menu and shows the full-screen phone Home.
 
-**Home.** Two apps are installed: `PokePicker` and `Options`. The third row is
-reserved for a future app. The selected row uses a fill plus a cursor.
+**Home.** Three apps are installed: `PokePicker`, `PokePills` and `Options`; Options is always the last app.
+The selected row uses a fill plus a cursor. A on `PokePills` opens a prompt in
+the phone's message window without closing the Home.
 
 **Options.** Opens the real Option Plus menu in PokePhone mode, filtered to
-`HUD` and `CANCEL`, with the player's window frame and the custom Option Plus
-palette. `HUD` turns the field/battle bar ON or OFF immediately. The setting
-lives in EWRAM: it survives maps, battles and loading a save during the
-session, and returns to ON after a console reset. It is never written to the
-save.
+`HUD`, `PokePills` and `CANCEL`, with the player's window frame and the custom
+Option Plus palette. `HUD` turns the field/battle bar ON or OFF immediately.
+`PokePills` is a pure ON/OFF toggle: ON shows the HUD counter and enables the
+Home app; OFF hides the counter and disables the use.
+
+**PokePills.** The Home app uses one of 3 pills per route. OFF shows a message
+and does nothing; a healthy party or no pills left show a message without
+consuming. With damage and pills, A/B asks first: A restores the whole party's
+HP, PP and status with `HealPlayerParty()`, consumes one pill and plays
+`MUS_HEAL`; B cancels. The counter refills when the route/area
+(`regionMapSectionId`) changes. The setting and count live in EWRAM and survive
+maps, battles and loading a save during the session; they return to ON and 3
+after a console reset. Nothing is written to the save.
 
 **HUD.** A 240 × 8 bar at the top of the field and battle screens: phone icon
 always, Pokéball only while a PokePicker pick is active (`ONCE` or
-`PERSISTENT`). The bar is hidden in START, PC, bag, party, summary, battle bag,
-PokePhone, PokePicker, move animations, evolutions, item use and transitions.
-`ONCE` is consumed when an eligible wild battle starts; `PERSISTENT` stays.
+`PERSISTENT`), and a pill + remaining number while PokePills is ON. The bar is
+hidden in START, PC, bag, party, summary, battle bag, PokePhone, PokePicker,
+move animations, evolutions, item use and transitions. `ONCE` is consumed when
+an eligible wild battle starts; `PERSISTENT` stays.
 
 | Context | Controls |
 |---|---|
 | Field | START opens the menu; `PokePhone` opens the phone |
-| Home | D-pad moves the focus; A opens the app; B/START closes the phone |
+| Home | D-pad moves the focus; A opens the app (`PokePills` opens its prompt); B/START closes the phone; B closes an open prompt without closing the phone |
 | PokePicker | B at the root panel returns to Home; SUCCESS returns to the field |
-| Options | Up/Down moves between `HUD` and `CANCEL`; A/Left/Right toggles HUD; B/`CANCEL` returns to Home |
+| Options | Up/Down moves between `HUD`, `PokePills` and `CANCEL`; A/Left/Right toggles the value; B/`CANCEL` returns to Home |
+| PokePills prompt | A confirms and heals on the damaged-party case; A/B close the OFF/healthy/0 messages; B cancels the confirmation |
 
 **Build.** The supported build is the Docker toolchain (devkitARM r62 / GCC
 13.2.0):

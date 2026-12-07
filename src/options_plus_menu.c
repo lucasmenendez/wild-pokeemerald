@@ -17,6 +17,7 @@
 #include "strings.h"
 #include "pokephone_hud.h"
 #include "pokephone_text.h"
+#include "pokepills.h"
 #include "gba/m4a_internal.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
@@ -55,6 +56,7 @@ enum
     // PokePhone-only rows. They are appended so normal Option Plus indices and
     // saves never shift; only the scoped mode ever exposes them.
     MENUITEM_MAIN_POKEPHONE_HUD,
+    MENUITEM_MAIN_POKEPHONE_PILLS,
     MENUITEM_MAIN_POKEPHONE_CANCEL,
     MENUITEM_MAIN_COUNT,
 };
@@ -244,6 +246,8 @@ static void DrawChoices_OverworldSpeed(int selection, int y);
 static void DrawChoices_DoubleBattles(int selection, int y);
 static void DrawChoices_PokePhoneHud(int selection, int y);
 static int ProcessInput_PokePhoneHud(int selection);
+static void DrawChoices_PokePills(int selection, int y);
+static int ProcessInput_PokePills(int selection);
 static int PokePhone_MainItem(int pos);
 static void PokePhone_ApplyHudSelection(void);
 static void DrawBgWindowFrames(void);
@@ -298,6 +302,7 @@ struct // MENU_MAIN
     [MENUITEM_MAIN_SURFOVERWORLD]           = {DrawChoices_SurfOverworld,    ProcessInput_Options_Two},
     [MENUITEM_MAIN_OVERWORLD_SPEED]         = {DrawChoices_OverworldSpeed,   ProcessInput_Options_Two},
     [MENUITEM_MAIN_POKEPHONE_HUD]           = {DrawChoices_PokePhoneHud,     ProcessInput_PokePhoneHud},
+    [MENUITEM_MAIN_POKEPHONE_PILLS]         = {DrawChoices_PokePills,       ProcessInput_PokePills},
     [MENUITEM_MAIN_POKEPHONE_CANCEL]        = {NULL,                          NULL},
 };
 
@@ -379,6 +384,7 @@ static const u8 *const sOptionMenuItemsNamesMain[MENUITEM_MAIN_COUNT] =
     [MENUITEM_MAIN_SURFOVERWORLD]       = sText_SurfSprites,
     [MENUITEM_MAIN_OVERWORLD_SPEED]     = sText_OverworldSpeed,
     [MENUITEM_MAIN_POKEPHONE_HUD]       = gText_PokePhoneHud,
+    [MENUITEM_MAIN_POKEPHONE_PILLS]     = gText_PokePills,
     [MENUITEM_MAIN_POKEPHONE_CANCEL]    = gText_PokePhoneCancel,
 };
 
@@ -421,7 +427,8 @@ static const u8 *const sOptionMenuItemsNamesSound[MENUITEM_SOUND_COUNT] =
 };
 
 // Maps a visible Main-list position to the real menu item. In normal mode the
-// two are identical; in PokePhone mode positions 0/1 are HUD and CANCEL.
+// two are identical; in PokePhone mode positions 0/1/2 are HUD, PokePills and
+// CANCEL.
 static int PokePhone_MainItem(int pos)
 {
     if (sPokePhoneOptionsMode && sOptions->submenu == MENU_MAIN)
@@ -429,6 +436,8 @@ static int PokePhone_MainItem(int pos)
         if (pos == 0)
             return MENUITEM_MAIN_POKEPHONE_HUD;
         if (pos == 1)
+            return MENUITEM_MAIN_POKEPHONE_PILLS;
+        if (pos == 2)
             return MENUITEM_MAIN_POKEPHONE_CANCEL;
     }
     return pos;
@@ -478,6 +487,7 @@ static bool8 CheckConditions(int selection)
         case MENUITEM_MAIN_OVERWORLD_SPEED:   return TRUE;
         case MENUITEM_MAIN_BRIGHTER_NIGHTS:   return TRUE;
         case MENUITEM_MAIN_POKEPHONE_HUD:     return TRUE;
+        case MENUITEM_MAIN_POKEPHONE_PILLS:   return TRUE;
         case MENUITEM_MAIN_POKEPHONE_CANCEL:  return TRUE;
         }
     case MENU_CUSTOM:
@@ -577,6 +587,7 @@ static const u8 *const sOptionMenuItemDescriptionsMain[MENUITEM_MAIN_COUNT][3] =
     [MENUITEM_MAIN_BRIGHTER_NIGHTS]   = {sText_Desc_BrighterNightsOff,     sText_Desc_BrighterNightsOn},
     [MENUITEM_MAIN_OVERWORLD_SPEED]   = {sText_Desc_OWSpeed_x1,            sText_Desc_OWSpeed_x2},
     [MENUITEM_MAIN_POKEPHONE_HUD]     = {gText_PokePhoneHudDescriptionOn,  gText_PokePhoneHudDescriptionOff, sText_Empty},
+    [MENUITEM_MAIN_POKEPHONE_PILLS]   = {gText_PokePillsDescriptionOn,     gText_PokePillsDescriptionOff,    sText_Empty},
     [MENUITEM_MAIN_POKEPHONE_CANCEL]  = {sText_Empty,                      sText_Empty,                      sText_Empty},
 };
 
@@ -675,6 +686,7 @@ static const u8 *const sOptionMenuItemDescriptionsDisabledMain[MENUITEM_MAIN_COU
     [MENUITEM_MAIN_SURFOVERWORLD]     = sText_Empty,
     [MENUITEM_MAIN_BRIGHTER_NIGHTS]   = sText_Empty,
     [MENUITEM_MAIN_POKEPHONE_HUD]     = sText_Empty,
+    [MENUITEM_MAIN_POKEPHONE_PILLS]   = sText_Empty,
     [MENUITEM_MAIN_POKEPHONE_CANCEL]  = sText_Empty,
 };
 
@@ -741,11 +753,11 @@ static const u8 *const OptionTextDescription(void)
 static u8 MenuItemCount(void)
 {
     if (sPokePhoneOptionsMode && sOptions->submenu == MENU_MAIN)
-        return 2;
+        return 3;
 
     switch (sOptions->submenu)
     {
-    // The two PokePhone-only rows live at the end of the enum. Normal Option
+    // The PokePhone-only rows live at the end of the enum. Normal Option
     // Plus must keep its original 18 rows, so its count stops before them.
     case MENU_MAIN:     return MENUITEM_MAIN_POKEPHONE_HUD;
     case MENU_CUSTOM:   return MENUITEM_BATTLE_COUNT;
@@ -1009,6 +1021,7 @@ void CB2_InitOptionPlusMenu(void)
         if (sPokePhoneOptionsMode)
         {
             sOptions->sel[MENUITEM_MAIN_POKEPHONE_HUD] = PokePhoneHud_IsEnabled() ? 0 : 1;
+            sOptions->sel[MENUITEM_MAIN_POKEPHONE_PILLS] = PokePills_IsEnabled() ? 0 : 1;
             sOptions->sel[MENUITEM_MAIN_POKEPHONE_CANCEL] = 0;
         }
 
@@ -1081,6 +1094,16 @@ static void Task_OptionMenuProcessInput(u8 taskId)
         {
             sOptions->sel[MENUITEM_MAIN_POKEPHONE_HUD] ^= 1;
             PokePhone_ApplyHudSelection();
+            ReDrawAll();
+            DrawChoices(item, sOptions->visibleCursor[sOptions->submenu] * Y_DIFF);
+            DrawDescriptionText();
+        }
+        else if (item == MENUITEM_MAIN_POKEPHONE_PILLS)
+        {
+            // Pure ON/OFF toggle, like the HUD row. A never uses a pill here:
+            // the use flow lives in the Home app.
+            sOptions->sel[MENUITEM_MAIN_POKEPHONE_PILLS] ^= 1;
+            PokePills_SetEnabled(sOptions->sel[MENUITEM_MAIN_POKEPHONE_PILLS] == 0);
             ReDrawAll();
             DrawChoices(item, sOptions->visibleCursor[sOptions->submenu] * Y_DIFF);
             DrawDescriptionText();
@@ -2376,6 +2399,27 @@ static int ProcessInput_PokePhoneHud(int selection)
         selection ^= 1;
 
     PokePhoneHud_SetEnabled(selection == 0);
+    return selection;
+}
+
+static void DrawChoices_PokePills(int selection, int y)
+{
+    bool8 active = CheckConditions(MENUITEM_MAIN_POKEPHONE_PILLS);
+    u8 styles[2] = {0};
+
+    styles[selection] = 1;
+    DrawOptionMenuChoice(gText_PokePhoneOn, 104, y, styles[0], active);
+    DrawOptionMenuChoice(gText_PokePhoneOff, GetStringRightAlignXOffset(1, gText_PokePhoneOff, 198), y, styles[1], active);
+}
+
+static int ProcessInput_PokePills(int selection)
+{
+    if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
+        selection ^= 1;
+
+    // LEFT/RIGHT applies immediately, like the HUD row. A toggles ON/OFF in
+    // the main A block; there is no use or prompt in Options.
+    PokePills_SetEnabled(selection == 0);
     return selection;
 }
 

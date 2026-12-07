@@ -1,13 +1,18 @@
 #ifndef GUARD_POKEPHONE_HUD_H
 #define GUARD_POKEPHONE_HUD_H
 
-// PokePhone HUD: a 240x8 strip drawn with 10 OBJ sprites.
+// PokePhone HUD: a 240x8 strip drawn with 12 OBJ sprites.
 //
-// Sprite budget: 7 x 32x8 + 1 x 16x8 + 2 x 8x8 = 10 OAM entries.
-// Tile budget: 7*4 + 2 + 1 + 1 = 32 4bpp tiles (1024 bytes) allocated from
-// the engine sprite tile pool. The palette is a tagged sprite palette loaded
-// through the engine allocator (never a fixed OBJ bank).
+// Sprite budget: 7 x 32x8 + 1 x 16x8 + 4 x 8x8 = 12 OAM entries.
+// Tile budget: 7*4 + 2 + 1 + 1 = 32 tiles for the bar/phone/ball, plus the
+// PokePills sprites. Each new sprite allocates one tile and its animation
+// frames reuse that slot, so the effective allocation is 34 tiles; the design
+// budget is 38 (2 pill frames + 4 digits), well inside OBJ VRAM.
+// Palettes are tagged sprite palettes loaded through the engine allocator
+// (never a fixed OBJ bank): POKEPHONE_HUD_PALETTE_TAG for the bar and
+// PILL_PALETTE_TAG for the pill/digits.
 #define POKEPHONE_HUD_PALETTE_TAG 30008
+#define PILL_PALETTE_TAG          30009
 
 extern bool8 gPokePhoneHudEnabled;
 extern bool8 gPokePhoneOwned;
@@ -33,10 +38,18 @@ bool8 PokePhoneHud_IsEnabled(void);
 bool8 PokePhoneHud_IsOwned(void);
 bool8 PokePhoneHud_IsVisible(void);
 
+// Re-applies the PokePills pill/digit frame, count and visibility after a use,
+// a route reset or an ON/OFF change. Safe when the HUD is destroyed.
+void PokePhoneHud_RefreshPokePills(void);
+
 // Raw graphic blobs (src/graphics.c).
 extern const u32 gPokePhoneHudBarTiles[];
 extern const u32 gPokePhonePhoneTiles[];
 extern const u32 gPokePhoneBallTiles[];
 extern const u16 gPokePhoneHudPal[];
+extern const u32 gPokePillsPillTiles[];
+extern const u32 gPokePillsPillDimTiles[];
+extern const u32 gPokePillsDigitTiles[];
+extern const u16 gPokePillsPal[];
 
 #endif // GUARD_POKEPHONE_HUD_H

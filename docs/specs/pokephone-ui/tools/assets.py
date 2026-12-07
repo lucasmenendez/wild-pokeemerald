@@ -109,6 +109,17 @@ def pokephone_sprites():
 def hud_assets():
     ball_w, ball_h, ball = load(os.path.join(OUT, "assets/hud/ball-transparent.png"))
     phone_w, phone_h, phone = load(os.path.join(OUT, "assets/icons/phone@8.png"))
+    pill_w, pill_h, pill = load(os.path.join(OUT, "assets/hud/pill.png"))
+    dig_w, dig_h, digits = load(os.path.join(OUT, "assets/hud/digits.png"))
+
+    def digit_frame(count):
+        frame = bytearray(8 * 8 * 4)
+        for y in range(8):
+            for x in range(8):
+                si = (y * dig_w + count * 8 + x) * 4
+                di = (y * 8 + x) * 4
+                frame[di:di + 4] = digits[si:si + 4]
+        return frame
 
     # 4-tile sheet: bar, bar with bottom border, phone, ball.
     sheet = Canvas(32, 8, (0, 0, 0, 0))
@@ -129,6 +140,8 @@ def hud_assets():
         c.blit(phone, 8, 8, 2, 0)
         if pick:
             c.blit(ball, 8, 8, 14, 0)
+        c.blit(pill, pill_w, pill_h, 26, 0)
+        c.blit(digit_frame(3), 8, 8, 34, 0)
         c.save(os.path.join(OUT, "assets/hud", name))
 
     strip("preview-on-empty.png", False)

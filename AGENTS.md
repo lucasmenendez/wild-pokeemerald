@@ -146,6 +146,7 @@ bool8 WildOverride_Resolve(u16 originalSpecies, u8 originalLevel,
 - UI in English for now. **Centralize every new visible string** in one text table/header so a future Spanish translation can replace it without touching logic. Do not claim BPES (Spanish ROM) save compatibility.
 - Native 240×160. Reuse engine windows, frames, fonts, tasks, palettes, callbacks, scrolling lists and sprites. Do not build a custom renderer.
 - **Tile-aligned grid (mandatory).** Every BG band, window template, tilemap coordinate, row height and row origin must be a multiple of 8 px. Do not introduce half-tile or partial-tile layout (no 36 px rows, no 4 px offsets). Center OAM sprites and text inside an 8 px-aligned band when needed, but the band itself must be tile-aligned. If a design uses non-aligned values, revise the design instead of adding partial tiles.
+- **PokePhone Home order.** `Options` is always the last app in the PokePhone Home; insert new apps before it, no matter how many apps exist.
 - START menu: add `WILD PIN`. It is unavailable in battle, during scripts, or in incompatible areas. Closing it restores overworld control. If the menu is full, paginate or use a submenu.
 - Config screen fields: `Species` 001–386 (no unlock requirements), `Level` Natural or 1–100, `Mode` Once/Persistent, `Shiny` Natural/Forced, `Activate PIN`, `Clear PIN`.
 - Open with the active config, or defaults (natural level, Once, natural shiny). Show active state unambiguously.

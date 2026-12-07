@@ -16,16 +16,20 @@
 
 - [x] Vertical list with 32 × 32 app icons.
 - [x] Focus by fill + cursor.
-- [x] PokePicker and Options only; third row reserved for PokePills.
-- [x] Provided Options icon in place.
+- [x] PokePicker, PokePills and Options; second row PokePills, third (last) Options.
+- [x] Provided Options icon in place; PokePills icon 32 × 32 from the pill palette.
+- [x] A on PokePills opens a prompt in the Home message window; B closes the prompt, not the phone.
 
 ### Options
 
 - [x] Option Plus: `#11121F` background, blue topbar, white panel and description.
 - [x] `option_menu_text_custom.gbapal`, `FONT_NORMAL`/`FONT_SMALL`, orange labels, red/grey values.
-- [x] Main filtered to `HUD` + `CANCEL`; description follows the focus.
+- [x] Main filtered to `HUD` + `PokePills` + `CANCEL`; description follows the focus.
 - [x] No preview, no phone footer.
 - [x] `HUD` row with `ON`/`OFF`; active value red.
+- [x] `PokePills` row between `HUD` and `CANCEL`; ON/OFF toggle only, active value red.
+- [x] `PokePills` ON/OFF toggled by A/LEFT/RIGHT; no use and no confirmation in Options.
+- [x] `PokePills` use lives in the Home app: OFF/healthy/0 messages and the A/B confirm reuse the centralized strings.
 - [x] `CANCEL` row; B also returns to Home.
 - [x] Immediate apply; no confirmation.
 - [x] No `CHECK` tile; the native value is the indicator.
@@ -33,7 +37,10 @@
 
 ### HUD
 
-- [x] 240 × 8 bar; phone always; ball with pick.
+- [x] 240 × 8 bar; phone always; ball with pick; PokePills pill + number (3→0).
+- [x] Pill normal 1–3, dim at 0; digit frames 0–3 in the PokePills palette.
+- [x] 12 OAM, 38-tile budget (34 allocated), two tagged OBJ palettes.
+- [x] Counter visible only with the HUD and PokePills ON; updates on use/reset.
 - [x] Visible in field without menus and in battle.
 - [x] Hidden with START, PC, bag, party, summary, PokePhone and PokePicker.
 - [x] Default ON; EWRAM; no save change.
@@ -44,16 +51,19 @@
 - [x] Options icon provided by the project; not regenerated.
 - [x] Option Plus palette, player frame and fonts documented.
 - [x] PokePicker 32 × 32 icon and palette preserved.
-- [x] New pieces: phone glyph, HUD tiles and item/overworld sprites; documented.
+- [x] New pieces: phone glyph, HUD tiles, PokePills pill/digits/palette and item/overworld sprites; documented.
 - [x] Item/overworld sprites derived from `phone@8`, no external art.
+- [x] PokePills rebuilt from the owner's mockup pack as clean 8×8/32×8 indexed sprites and a 16-colour palette.
+- [x] PokePills Home icon (32 × 32) generated from the same palette by `tools/pills.py`.
 - [x] Reference captures credited.
 
 ### Previews and diagrams
 
-- [x] Home focus PokePicker / Options.
-- [x] Options ON / OFF.
+- [x] Home focus PokePicker / Options; third PokePills row and icon.
+- [x] Options ON / OFF with the PokePills toggle row.
+- [x] PokePills prompt in the Home message window.
 - [x] HUD in battle; START open with HUD hidden.
-- [x] HUD strip anatomy.
+- [x] HUD strip anatomy with pill + number.
 - [x] Layout, Options-native, journey, states and asset map diagrams.
 
 ### Pending
