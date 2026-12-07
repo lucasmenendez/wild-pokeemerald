@@ -1509,6 +1509,10 @@ static const struct SpriteFrameImage sPicTable_SwabluDoll[] = {
     obj_frame_tiles(gObjectEventPic_SwabluDoll),
 };
 
+static const struct SpriteFrameImage sPicTable_PokePhone[] = {
+    obj_frame_tiles(gObjectEventPic_PokePhone),
+};
+
 static const struct SpriteFrameImage sPicTable_GulpinDoll[] = {
     obj_frame_tiles(gObjectEventPic_GulpinDoll),
 };

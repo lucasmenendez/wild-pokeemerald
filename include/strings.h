@@ -3227,4 +3227,9 @@ extern const u8 gText_MoveItemWhere[];
 extern const u8 gText_XsYAnd[];
 extern const u8 gText_XsYWereSwapped[];
 
+// PokePhone item (ITEM_POKEPHONE). The name must stay a literal macro because
+// struct Item stores it in a fixed u8[] array, so it cannot point at strings.c.
+#define sPokePhoneItemName _("PokePhone")
+extern const u8 gText_PokePhoneItemDesc[];
+
 #endif // GUARD_STRINGS_H

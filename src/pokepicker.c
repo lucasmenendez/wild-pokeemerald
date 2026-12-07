@@ -22,6 +22,7 @@
 #include "wild_override.h"
 #include "pokepicker.h"
 #include "pokepicker_text.h"
+#include "pokephone.h"
 #include "constants/pokemon.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
@@ -216,6 +217,8 @@ struct PokePicker
     u8 messageReturn;
     const u8 *messageText;
     bool8 needsRedraw;
+    u8 returnTarget;
+    bool8 exitToPhone;
     struct WildOverrideConfig draft;
 
     // National 001-386 selector state (Task 5).
@@ -231,6 +234,10 @@ struct PokePicker
 };
 
 EWRAM_DATA static struct PokePicker *sPokePicker = NULL;
+
+// Root exit target requested by the caller before CB2_OpenPokePicker allocates
+// the picker. Consumed once on allocation; FIELD is the safe default.
+static EWRAM_DATA u8 sPokePickerRequestedReturnTarget = POKE_PICKER_RETURN_FIELD;
 
 // First-activation warning, session scope: set only after a successful
 // WildOverride_Activate and never reset on open/close (R1/R6).
@@ -273,6 +280,7 @@ static void PokePicker_DrawScreen(struct PokePicker *picker);
 static void PokePicker_PrintText(u8 windowId, const u8 *text, u8 x, u8 y, const u8 *color, u8 fontId);
 static void PokePicker_HandleInput(struct PokePicker *picker);
 static void PokePicker_HandleConfigInput(struct PokePicker *picker);
+static void PokePicker_ExitRoot(struct PokePicker *picker);
 static void PokePicker_HandleSpeciesInput(struct PokePicker *picker);
 static void PokePicker_HandleJumpInput(struct PokePicker *picker);
 static void PokePicker_HandleActiveInput(struct PokePicker *picker);
@@ -2082,8 +2090,21 @@ static void PokePicker_HandleConfigInput(struct PokePicker *picker)
     if (JOY_NEW(B_BUTTON | START_BUTTON))
     {
         PlaySE(SE_SELECT);
-        PokePickerExitToField();
+        // Root exit: honor the launch target (Home vs field). SUCCESS uses the
+        // field unconditionally (R5).
+        PokePicker_ExitRoot(picker);
     }
+}
+
+// B/START on a root screen (CONFIG, or ACTIVE when a pick is already running)
+// leaves through the target requested by the caller. Nested screens keep
+// returning to their parent instead.
+static void PokePicker_ExitRoot(struct PokePicker *picker)
+{
+    if (picker->returnTarget == POKE_PICKER_RETURN_PHONE)
+        PokePickerExitToPhone();
+    else
+        PokePickerExitToField();
 }
 
 static void PokePicker_HandleSpeciesInput(struct PokePicker *picker)
@@ -2271,7 +2292,8 @@ static void PokePicker_HandleActiveInput(struct PokePicker *picker)
     if (JOY_NEW(B_BUTTON | START_BUTTON))
     {
         PlaySE(SE_SELECT);
-        PokePickerExitToField();
+        // ACTIVE is a root screen when the picker opens with a running pick.
+        PokePicker_ExitRoot(picker);
     }
 }
 
@@ -2540,7 +2562,25 @@ void PokePickerExitToField(void)
         return;
 
     picker->exiting = TRUE;
+    picker->exitToPhone = FALSE;
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+}
+
+void PokePickerExitToPhone(void)
+{
+    struct PokePicker *picker = sPokePicker;
+
+    if (picker == NULL || picker->exiting)
+        return;
+
+    picker->exiting = TRUE;
+    picker->exitToPhone = TRUE;
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+}
+
+void PokePicker_SetReturnTarget(u8 target)
+{
+    sPokePickerRequestedReturnTarget = target;
 }
 
 void Task_PokePicker(u8 taskId)
@@ -2569,9 +2609,14 @@ void Task_PokePicker(u8 taskId)
         {
             if (!gPaletteFade.active)
             {
+                bool8 toPhone = picker->exitToPhone;
+
                 PokePicker_Cleanup();
                 DestroyTask(taskId);
-                SetMainCallback2(CB2_ReturnToField);
+                if (toPhone)
+                    SetMainCallback2(CB2_OpenPokePhone);
+                else
+                    SetMainCallback2(CB2_ReturnToField);
             }
             break;
         }
@@ -2607,6 +2652,8 @@ void CB2_OpenPokePicker(void)
 
         for (i = 0; i < POKE_PICKER_WINDOW_COUNT; i++)
             sPokePicker->windowIds[i] = WINDOW_NONE;
+        sPokePicker->returnTarget = sPokePickerRequestedReturnTarget;
+        sPokePickerRequestedReturnTarget = POKE_PICKER_RETURN_FIELD;
         sPokePicker->previewSpriteId = POKE_PICKER_SPRITE_NONE;
         sPokePicker->typeSpriteIds[0] = POKE_PICKER_SPRITE_NONE;
         sPokePicker->typeSpriteIds[1] = POKE_PICKER_SPRITE_NONE;

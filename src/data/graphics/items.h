@@ -757,3 +757,6 @@ const u32 gItemIconPalette_YellowMint[] = INCBIN_U32("graphics/items/icon_palett
 
 const u32 gItemIcon_HealingHeart[] = INCBIN_U32("graphics/items/icons/sweet_heart.4bpp.lz");
 const u32 gItemIconPalette_HealingHeart[] = INCBIN_U32("graphics/items/icon_palettes/sweet_heart.gbapal.lz");
+
+const u32 gItemIcon_PokePhone[] = INCBIN_U32("graphics/items/icons/pokephone.4bpp.lz");
+const u32 gItemIconPalette_PokePhone[] = INCBIN_U32("graphics/items/icon_palettes/pokephone.gbapal.lz");

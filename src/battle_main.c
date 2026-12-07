@@ -35,6 +35,7 @@
 #include "pokeball.h"
 #include "pokedex.h"
 #include "pokemon.h"
+#include "pokephone_hud.h"
 #include "random.h"
 #include "recorded_battle.h"
 #include "roamer.h"
@@ -2129,6 +2130,7 @@ static void CB2_HandleStartMultiBattle(void)
 
 void BattleMainCB2(void)
 {
+    PokePhoneHud_Tick();
     AnimateSprites();
     BuildOamBuffer();
     RunTextPrinters();
@@ -3658,6 +3660,16 @@ static bool8 IsPlayerStillChoosing(void)
         return TRUE;
     return FALSE;
     #undef STATE_CONFIRMED
+}
+
+// Public wrapper for the field HUD. Keep this the only place that knows which
+// static battle state function means "the player is choosing an action".
+bool8 Battle_IsWaitingForPlayerAction(void)
+{
+    if (gBattleMainFunc != HandleTurnActionSelectionState)
+        return FALSE;
+
+    return IsPlayerStillChoosing();
 }
 
 static void BattleMainCB1(void)

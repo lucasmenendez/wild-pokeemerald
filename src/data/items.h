@@ -4856,6 +4856,19 @@ const struct Item gItems[] =
         .fieldUseFunc = ItemUseOutOfBattle_Mints,
         .secondaryId = NATURE_TIMID,
     },
+    [ITEM_POKEPHONE] =
+    {
+        .name = sPokePhoneItemName,
+        .itemId = ITEM_POKEPHONE,
+        .price = 0,
+        .description = gText_PokePhoneItemDesc,
+        .importance = 1,
+        .registrability = TRUE,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .battleUsage = 0,
+    },
 };
 
 const struct Item gItems2[] =
@@ -9664,5 +9677,18 @@ const struct Item gItems2[] =
         .type = 1,
         .fieldUseFunc = ItemUseOutOfBattle_Mints,
         .secondaryId = NATURE_TIMID,
+    },
+    [ITEM_POKEPHONE] =
+    {
+        .name = sPokePhoneItemName,
+        .itemId = ITEM_POKEPHONE,
+        .price = 0,
+        .description = gText_PokePhoneItemDesc,
+        .importance = 1,
+        .registrability = TRUE,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .battleUsage = 0,
     },
 };

@@ -166,6 +166,7 @@ void CB2_InitOptionMenu(void)
 {
     if (useOptionPlusMenu)
     {
+        OptionPlusMenu_SetPokePhoneMode(FALSE);
         CB2_InitOptionPlusMenu();
         return;
     }

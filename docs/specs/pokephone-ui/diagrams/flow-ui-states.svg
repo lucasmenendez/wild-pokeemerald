@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700">
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#527165"/>
+  </marker>
+</defs>
+<rect width="1200" height="700" fill="#D9E8D9"/>
+<style>
+  text { font-family: Menlo, monospace; fill: #233B38; }
+  .t { font-size: 22px; font-weight: 700; }
+  .s { font-size: 15px; }
+  .m { font-size: 13px; fill: #527165; }
+  .box { fill: #F8F6DF; stroke: #41675A; stroke-width: 2; rx: 6; }
+  .line { stroke: #527165; stroke-width: 2; fill: none; marker-end: url(#a); }
+  .dash { stroke: #527165; stroke-width: 2; fill: none; stroke-dasharray: 6 5; marker-end: url(#a); }
+</style>
+<text class="t" x="40" y="52" font-size="28">PokePhone · estados de UI</text><text class="s" x="40" y="80">Máquina de estados de la pantalla y retorno al campo</text><rect class="box" x="40" y="300" width="210" height="100"/><text class="t" x="56" y="332">FIELD</text><text class="s" x="56" y="356">campo / combate</text><rect class="box" x="400" y="300" width="240" height="100"/><text class="t" x="416" y="332">PHONE_HOME</text><text class="s" x="416" y="356">lista · foco · scroll</text><rect class="box" x="760" y="100" width="260" height="100"/><text class="t" x="776" y="132">POKEPICKER</text><text class="s" x="776" y="156">app existente</text><rect class="box" x="760" y="480" width="260" height="100"/><text class="t" x="776" y="512">PHONE_OPTIONS</text><text class="s" x="776" y="536">HUD on/off</text><line class="line" x1="250" y1="340" x2="400" y2="340"/><text class="m" x="300" y="332">START</text><line class="dash" x1="400" y1="390" x2="250" y2="390"/><text class="m" x="270" y="382">B/START</text><line class="line" x1="520" y1="300" x2="760" y2="200"/><text class="m" x="700" y="235">A</text><line class="line" x1="780" y1="200" x2="640" y2="300"/><text class="m" x="700" y="270">B raíz</text><line class="line" x1="520" y1="400" x2="760" y2="500"/><text class="m" x="700" y="465">A</text><line class="line" x1="780" y1="500" x2="640" y2="400"/><text class="m" x="700" y="435">B</text><path class="dash" d="M 890 100 L 890 95 L 155 95 L 155 300"/><text class="m" x="500" y="88">SUCCESS</text><text class="m" x="50" y="640">PokePicker conserva su máquina de estados; el teléfono solo cambia la salida raíz.</text></svg>

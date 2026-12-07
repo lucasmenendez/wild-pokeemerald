@@ -22,6 +22,36 @@ POKEDEXGFXDIR := graphics/pokedex
 STARTERGFXDIR := graphics/starter_choose
 NAMINGGFXDIR := graphics/naming_screen
 SPINDAGFXDIR := graphics/pokemon/spinda/spots
+POKEPHONEGFXDIR := graphics/pokephone
+
+### PokePhone HUD ###
+
+$(POKEPHONEGFXDIR)/hud.4bpp: $(POKEPHONEGFXDIR)/hud.png
+	$(GFX) $< $@
+
+$(POKEPHONEGFXDIR)/phone.4bpp: $(POKEPHONEGFXDIR)/phone.png
+	$(GFX) $< $@
+
+$(POKEPHONEGFXDIR)/ball.4bpp: $(POKEPHONEGFXDIR)/ball.png
+	$(GFX) $< $@
+
+# The HUD palette is the PokePicker palette, not the PNG's embedded palette.
+$(POKEPHONEGFXDIR)/hud.gbapal: $(POKEPHONEGFXDIR)/hud.pal
+	$(GFX) $< $@
+
+### PokePhone Home app icons (32x32, 4bpp) ###
+
+$(POKEPHONEGFXDIR)/options.4bpp: $(POKEPHONEGFXDIR)/options.png
+	$(GFX) $< $@
+
+$(POKEPHONEGFXDIR)/options.gbapal: $(POKEPHONEGFXDIR)/options.pal
+	$(GFX) $< $@
+
+$(POKEPHONEGFXDIR)/pokepicker.4bpp: $(POKEPHONEGFXDIR)/pokepicker.png
+	$(GFX) $< $@
+
+$(POKEPHONEGFXDIR)/pokepicker.gbapal: $(POKEPHONEGFXDIR)/pokepicker.pal
+	$(GFX) $< $@
 
 types := normal fight flying poison ground rock bug ghost steel mystery fire water grass electric psychic ice dragon dark fairy
 contest_types := cool beauty cute smart tough
