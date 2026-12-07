@@ -2029,3 +2029,9 @@ const u8 gText_Var1DotVar2_Metric[]                 = _("{STR_VAR_1}.{STR_VAR_2}
 const u8 gText_StatEditor[] = _("Edit IVs/EVs");
 const u8 gText_Follow[] = _("Follow");
 const u8 gText_PkmnWillFollowYou[] = _("{STR_VAR_1} will now follow\nyou!{PAUSE_UNTIL_PRESS}");
+
+// PokePhone item description (name macro lives in include/strings.h).
+const u8 gText_PokePhoneItemDesc[] = _(
+    "A portable phone\n"
+    "that keeps your\n"
+    "apps close at hand.");

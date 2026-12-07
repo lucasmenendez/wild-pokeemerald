@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700">
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#527165"/>
+  </marker>
+</defs>
+<rect width="1200" height="700" fill="#D9E8D9"/>
+<style>
+  text { font-family: Menlo, monospace; fill: #233B38; }
+  .t { font-size: 22px; font-weight: 700; }
+  .s { font-size: 15px; }
+  .m { font-size: 13px; fill: #527165; }
+  .box { fill: #F8F6DF; stroke: #41675A; stroke-width: 2; rx: 6; }
+  .line { stroke: #527165; stroke-width: 2; fill: none; marker-end: url(#a); }
+  .dash { stroke: #527165; stroke-width: 2; fill: none; stroke-dasharray: 6 5; marker-end: url(#a); }
+</style>
+<text class="t" x="40" y="52" font-size="28">PokePhone · recorrido del jugador</text><text class="s" x="40" y="80">Abrir, elegir app, ajustar HUD y volver al campo · sin callejones sin salida</text><rect class="box" x="50" y="250" width="210" height="90"/><text class="t" x="66" y="282">Campo</text><text class="s" x="66" y="306">HUD visible</text><rect class="box" x="330" y="250" width="210" height="90"/><text class="t" x="346" y="282">Menú START</text><text class="s" x="346" y="306">PokePhone (sin sufijo)</text><rect class="box" x="610" y="250" width="210" height="90"/><text class="t" x="626" y="282">Home</text><text class="s" x="626" y="306">Lista de apps</text><rect class="box" x="900" y="100" width="240" height="100"/><text class="t" x="916" y="132">PokePicker</text><text class="s" x="916" y="156">App existente</text><text class="m" x="916" y="178">B raíz → Home</text><rect class="box" x="900" y="430" width="240" height="100"/><text class="t" x="916" y="462">Options</text><text class="s" x="916" y="486">Solo HUD</text><text class="m" x="916" y="508">aplica al instante</text><line class="line" x1="260" y1="295" x2="330" y2="295"/><text class="m" x="285" y="287">START</text><line class="line" x1="540" y1="295" x2="610" y2="295"/><text class="m" x="560" y="287">PokePhone</text><line class="line" x1="715" y1="250" x2="950" y2="200"/><text class="m" x="832" y="225">A</text><line class="line" x1="715" y1="340" x2="950" y2="430"/><text class="m" x="832" y="385">A</text><text class="m" x="50" y="560">Vuelta: B en PokePicker (raíz) → Home · SUCCESS en PokePicker → campo · B/CANCEL en Options → Home · B/START en Home → campo.</text><text class="m" x="50" y="610">El teléfono ocupa 240×160 y tapa el HUD; con START, PC o cualquier menú abierto el HUD se oculta.</text><text class="m" x="50" y="634">Options guarda en EWRAM al cambiar: sin confirmación y sin cambio de pantalla.</text><text class="m" x="50" y="658">PokePicker conserva su UI; solo cambia el destino de B en el panel raíz.</text></svg>

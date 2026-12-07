@@ -44,9 +44,9 @@
 #include "trainer_card.h"
 #include "window.h"
 #include "union_room.h"
-#include "wild_override.h"
-#include "pokepicker.h"
-#include "pokepicker_text.h"
+#include "pokephone.h"
+#include "pokephone_hud.h"
+#include "pokephone_text.h"
 #include "constants/battle_frontier.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
@@ -68,7 +68,7 @@ enum
     MENU_ACTION_RETIRE_FRONTIER,
     MENU_ACTION_PYRAMID_BAG,
     MENU_ACTION_DEBUG,
-    MENU_ACTION_POKE_PICKER,
+    MENU_ACTION_POKE_PHONE,
 };
 
 // Save status
@@ -110,7 +110,7 @@ static bool8 StartMenuLinkModePlayerNameCallback(void);
 static bool8 StartMenuBattlePyramidRetireCallback(void);
 static bool8 StartMenuBattlePyramidBagCallback(void);
 static bool8 StartMenuDebugCallback(void);
-static bool8 StartMenuPokePickerCallback(void);
+static bool8 StartMenuPokePhoneCallback(void);
 
 // Menu callbacks
 static bool8 SaveStartCallback(void);
@@ -206,7 +206,7 @@ static const struct MenuAction sStartMenuItems[] =
     [MENU_ACTION_RETIRE_FRONTIER] = {gText_MenuRetire,  {.u8_void = StartMenuBattlePyramidRetireCallback}},
     [MENU_ACTION_PYRAMID_BAG]     = {gText_MenuBag,     {.u8_void = StartMenuBattlePyramidBagCallback}},
     [MENU_ACTION_DEBUG]           = {gText_MenuDebug,   {.u8_void = StartMenuDebugCallback}},
-    [MENU_ACTION_POKE_PICKER]        = {gText_MenuPokePicker, {.u8_void = StartMenuPokePickerCallback}}
+    [MENU_ACTION_POKE_PHONE]      = {gText_MenuPokePhone, {.u8_void = StartMenuPokePhoneCallback}}
 };
 
 static const struct BgTemplate sBgTemplates_LinkBattleSave[] =
@@ -351,7 +351,8 @@ static void BuildNormalStartMenu(void)
     AddStartMenuAction(MENU_ACTION_PLAYER);
     AddStartMenuAction(MENU_ACTION_SAVE);
     AddStartMenuAction(MENU_ACTION_OPTION);
-    AddStartMenuAction(MENU_ACTION_POKE_PICKER);
+    if (FlagGet(FLAG_POKEPHONE_OWNED) == TRUE)
+        AddStartMenuAction(MENU_ACTION_POKE_PHONE);
     AddStartMenuAction(MENU_ACTION_EXIT);
 }
 
@@ -376,7 +377,8 @@ static void BuildDebugStartMenu(void)
     AddStartMenuAction(MENU_ACTION_PLAYER);
     AddStartMenuAction(MENU_ACTION_SAVE);
     AddStartMenuAction(MENU_ACTION_OPTION);
-    AddStartMenuAction(MENU_ACTION_POKE_PICKER);
+    if (FlagGet(FLAG_POKEPHONE_OWNED) == TRUE)
+        AddStartMenuAction(MENU_ACTION_POKE_PHONE);
     AddStartMenuAction(MENU_ACTION_DEBUG);
 }
 
@@ -499,9 +501,6 @@ static bool32 PrintStartMenuActions(s8 *pIndex, u32 count)
     do
     {
         const u8 *text = sStartMenuItems[sCurrentStartMenuActions[index]].text;
-
-        if (sCurrentStartMenuActions[index] == MENU_ACTION_POKE_PICKER && WildOverride_IsActive())
-            text = gText_MenuPokePickerActive;
 
         if (sStartMenuItems[sCurrentStartMenuActions[index]].func.u8_void == StartMenuPlayerNameCallback)
         {
@@ -631,6 +630,8 @@ void Task_ShowStartMenu(u8 taskId)
 
 void ShowStartMenu(void)
 {
+    PokePhoneHud_Hide();
+
     if (!IsOverworldLinkActive())
     {
         FreezeObjectEvents();
@@ -671,7 +672,7 @@ static bool8 HandleStartMenuInput(void)
             && gMenuCallback != StartMenuDebugCallback
             && gMenuCallback != StartMenuSafariZoneRetireCallback
             && gMenuCallback != StartMenuBattlePyramidRetireCallback
-            && gMenuCallback != StartMenuPokePickerCallback)
+            && gMenuCallback != StartMenuPokePhoneCallback)
         {
            FadeScreen(FADE_TO_BLACK, 0);
         }
@@ -818,14 +819,15 @@ static bool8 StartMenuDebugCallback(void)
     return TRUE;
 }
 
-static bool8 StartMenuPokePickerCallback(void)
+static bool8 StartMenuPokePhoneCallback(void)
 {
     if (!gPaletteFade.active)
     {
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
         CleanupOverworldWindowsAndTilemaps();
-        SetMainCallback2(CB2_OpenPokePicker);
+        PokePhoneHud_Hide();
+        SetMainCallback2(CB2_OpenPokePhone);
 
         return TRUE;
     }
@@ -1532,6 +1534,7 @@ void HideStartMenu(void)
 {
     PlaySE(SE_SELECT);
     HideStartMenuWindow();
+    PokePhoneHud_Hide();
 }
 
 void AppendToList(u8 *list, u8 *pos, u8 newEntry)

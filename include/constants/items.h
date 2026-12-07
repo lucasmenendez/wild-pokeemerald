@@ -439,8 +439,9 @@
 #define ITEM_SASSY_MINT          395
 #define ITEM_SERIOUS_MINT        396
 #define ITEM_TIMID_MINT          397
+#define ITEM_POKEPHONE           398
 
-#define ITEMS_COUNT              398
+#define ITEMS_COUNT              399
 
 // A special item id associated with "Cancel"/"Exit" etc. in a list of items or decorations
 // Its icon is defined at ITEMS_COUNT as the "return to field" arrow

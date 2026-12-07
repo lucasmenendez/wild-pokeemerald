@@ -53,6 +53,7 @@ struct TrainerBall
 
 void CB2_InitBattle(void);
 void BattleMainCB2(void);
+bool8 Battle_IsWaitingForPlayerAction(void);
 void CB2_QuitRecordedBattle(void);
 void VBlankCB_Battle(void);
 void SpriteCB_VsLetterDummy(struct Sprite *sprite);

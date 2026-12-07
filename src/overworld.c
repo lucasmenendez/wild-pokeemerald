@@ -41,6 +41,7 @@
 #include "new_game.h"
 #include "palette.h"
 #include "play_time.h"
+#include "pokephone_hud.h"
 #include "random.h"
 #include "roamer.h"
 #include "rotating_gate.h"
@@ -1747,6 +1748,7 @@ static void OverworldSpeedUp(void)
 void CB2_Overworld(void)
 {
     bool32 fading = (gPaletteFade.active != 0);
+    PokePhoneHud_Tick();
     if (fading)
         SetVBlankCallback(NULL);
     OverworldBasic();
@@ -1802,6 +1804,7 @@ void CB2_NewGame(void)
     StopMapMusic();
     ResetSafariZoneFlag_();
     NewGameInitData();
+    PokePhoneHud_Init();
     ResetInitialPlayerAvatarState();
     PlayTimeCounter_Start();
     ScriptContext_Init();
@@ -2000,6 +2003,7 @@ void CB2_ContinueSavedGame(void)
         ResetWinStreaks();
 
     LoadSaveblockMapHeader();
+    PokePhoneHud_InitFromSave();
     ClearDiveAndHoleWarps();
     trainerHillMapId = GetCurrentTrainerHillMapId();
     if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR)

@@ -3,6 +3,54 @@
 This is a decompilation of Pokémon Emerald, edited to be "Pokémon Modern Emerald".
 You can get more information about Modern Emerald at [Pokecommunity](https://www.pokecommunity.com/showthread.php?t=494005)
 
+# 📱 POKEPHONE (LOCAL FORK)
+
+This fork adds a small PokePhone device on top of Modern Emerald. It does not
+change the save format or the SaveBlock layout.
+
+**Acquisition.** Start a game and go upstairs in the player's room. A PokePhone
+is sitting in front of the GameCube (Brendan's and May's rooms). Interact with
+it: you get the key item, the object disappears and `PokePhone` is added to the
+START menu. The pickup happens once per save.
+
+**START.** After picking it up, START shows `PokePhone`. Opening it hides the
+START menu and shows the full-screen phone Home.
+
+**Home.** Two apps are installed: `PokePicker` and `Options`. The third row is
+reserved for a future app. The selected row uses a fill plus a cursor.
+
+**Options.** Opens the real Option Plus menu in PokePhone mode, filtered to
+`HUD` and `CANCEL`, with the player's window frame and the custom Option Plus
+palette. `HUD` turns the field/battle bar ON or OFF immediately. The setting
+lives in EWRAM: it survives maps, battles and loading a save during the
+session, and returns to ON after a console reset. It is never written to the
+save.
+
+**HUD.** A 240 × 8 bar at the top of the field and battle screens: phone icon
+always, Pokéball only while a PokePicker pick is active (`ONCE` or
+`PERSISTENT`). The bar is hidden in START, PC, bag, party, summary, battle bag,
+PokePhone, PokePicker, move animations, evolutions, item use and transitions.
+`ONCE` is consumed when an eligible wild battle starts; `PERSISTENT` stays.
+
+| Context | Controls |
+|---|---|
+| Field | START opens the menu; `PokePhone` opens the phone |
+| Home | D-pad moves the focus; A opens the app; B/START closes the phone |
+| PokePicker | B at the root panel returns to Home; SUCCESS returns to the field |
+| Options | Up/Down moves between `HUD` and `CANCEL`; A/Left/Right toggles HUD; B/`CANCEL` returns to Home |
+
+**Build.** The supported build is the Docker toolchain (devkitARM r62 / GCC
+13.2.0):
+
+```sh
+docker build --platform linux/arm64 -f Dockerfile.build -t wild-build:r62 .
+docker run --rm -v "$PWD:/workspace" wild-build:r62
+```
+
+The final ROM is written to `dist/modern-emerald-wild-<version>.gba` with a
+`.sha256`. See `UPSTREAM.md` for the base commit, toolchain, final SHA and the
+local change list.
+
 
 # 🦀 MODERN EMERALD EXPANDS!
 

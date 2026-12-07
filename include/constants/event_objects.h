@@ -240,6 +240,7 @@
 #define OBJ_EVENT_GFX_LINK_RS_MAY                236
 #define OBJ_EVENT_GFX_LUGIA                      237
 #define OBJ_EVENT_GFX_HOOH                       238
+#define OBJ_EVENT_GFX_POKEPHONE                  239 // PokePhone pickup object (Task 4)
 #define OBJ_EVENT_GFX_POKE_BALL                  OBJ_EVENT_GFX_ITEM_BALL // replaces ITEM_BALL
 #define OBJ_EVENT_GFX_OW_MON                     OBJ_EVENT_GFX_REGICE
 #define OBJ_EVENT_GFX_LIGHT_SPRITE               OBJ_EVENT_GFX_QUINTY_PLUMP
@@ -264,22 +265,23 @@
 #define OBJ_EVENT_GFX_MAY_WATERING_RS                 OBJ_EVENT_GFX_DUSCLOPS
 #define OBJ_EVENT_GFX_MAY_DECORATING_RS               OBJ_EVENT_GFX_AZURILL
 
-// NOTE: By default, the max value for NUM_OBJ_EVENT_GFX is 239.
+// NOTE: This fork uses the free graphics id 239 for the PokePhone overworld
+// object and raises NUM_OBJ_EVENT_GFX to 240. OBJ_EVENT_GFX_VARS is kept at 240
+// (instead of NUM + 1) so the dynamic VAR_0..VAR_F ids remain 240..255; changing
+// them would invalidate existing object event data that stores those ids.
 //
-// Object event graphics ids are 1 byte in size (max value of 255), and the dynamic
-// graphics ids that start after NUM_OBJ_EVENT_GFX reach this limit. No graphics id
-// uses the value 239 itself, so removing the "+ 1" in OBJ_EVENT_GFX_VARS would
-// allow increasing NUM_OBJ_EVENT_GFX to 240. There are also a handful of unused
-// object graphics that can be removed. If more graphics are needed, anything that
-// stores graphics ids will need to be increased in size. See wiki entry below:
+// Object event graphics ids are stored in a u16 in this fork (the map data uses
+// .2byte), so 240 and the 240..255 dynamic range are safe. If more graphics are
+// needed, anything that stores graphics ids will need to be increased in size.
+// See wiki entry below:
 // https://github.com/pret/pokeemerald/wiki/Feature-Branches#overworld-expansion
-#define NUM_OBJ_EVENT_GFX                        239
+#define NUM_OBJ_EVENT_GFX                        240
 
 
 // These are dynamic object gfx ids.
 // They correspond with the values of the VAR_OBJ_GFX_ID_X vars.
 // More info about them in include/constants/vars.h
-#define OBJ_EVENT_GFX_VARS   (NUM_OBJ_EVENT_GFX + 1)
+#define OBJ_EVENT_GFX_VARS   NUM_OBJ_EVENT_GFX
 #define OBJ_EVENT_GFX_VAR_0  (OBJ_EVENT_GFX_VARS + 0x0) // 240
 #define OBJ_EVENT_GFX_VAR_1  (OBJ_EVENT_GFX_VARS + 0x1)
 #define OBJ_EVENT_GFX_VAR_2  (OBJ_EVENT_GFX_VARS + 0x2)

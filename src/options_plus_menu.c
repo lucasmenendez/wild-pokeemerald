@@ -15,6 +15,8 @@
 #include "text_window.h"
 #include "international_string_util.h"
 #include "strings.h"
+#include "pokephone_hud.h"
+#include "pokephone_text.h"
 #include "gba/m4a_internal.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
@@ -50,6 +52,10 @@ enum
     MENUITEM_MAIN_BRIGHTER_NIGHTS,
     MENUITEM_MAIN_SKIP_INTRO,
     MENUITEM_MAIN_FRAMETYPE,
+    // PokePhone-only rows. They are appended so normal Option Plus indices and
+    // saves never shift; only the scoped mode ever exposes them.
+    MENUITEM_MAIN_POKEPHONE_HUD,
+    MENUITEM_MAIN_POKEPHONE_CANCEL,
     MENUITEM_MAIN_COUNT,
 };
 
@@ -236,10 +242,15 @@ static void DrawChoices_Font(int selection, int y);
 static void DrawChoices_CursorMemory(int selection, int y);
 static void DrawChoices_OverworldSpeed(int selection, int y);
 static void DrawChoices_DoubleBattles(int selection, int y);
+static void DrawChoices_PokePhoneHud(int selection, int y);
+static int ProcessInput_PokePhoneHud(int selection);
+static int PokePhone_MainItem(int pos);
+static void PokePhone_ApplyHudSelection(void);
 static void DrawBgWindowFrames(void);
 
 // EWRAM vars
 EWRAM_DATA static struct OptionMenu *sOptions = NULL;
+EWRAM_DATA static bool8 sPokePhoneOptionsMode = FALSE;
 
 // const data
 static const u8 sEqualSignGfx[] = INCBIN_U8("graphics/interface/option_menu_equals_sign.4bpp"); // note: this is only used in the Japanese release
@@ -286,6 +297,8 @@ struct // MENU_MAIN
     [MENUITEM_MAIN_BRIGHTER_NIGHTS]         = {DrawChoices_BrighterNights,   ProcessInput_Options_Two},
     [MENUITEM_MAIN_SURFOVERWORLD]           = {DrawChoices_SurfOverworld,    ProcessInput_Options_Two},
     [MENUITEM_MAIN_OVERWORLD_SPEED]         = {DrawChoices_OverworldSpeed,   ProcessInput_Options_Two},
+    [MENUITEM_MAIN_POKEPHONE_HUD]           = {DrawChoices_PokePhoneHud,     ProcessInput_PokePhoneHud},
+    [MENUITEM_MAIN_POKEPHONE_CANCEL]        = {NULL,                          NULL},
 };
 
 struct // MENU_CUSTOM
@@ -365,6 +378,8 @@ static const u8 *const sOptionMenuItemsNamesMain[MENUITEM_MAIN_COUNT] =
     [MENUITEM_MAIN_BRIGHTER_NIGHTS]     = sText_BrighterNights,
     [MENUITEM_MAIN_SURFOVERWORLD]       = sText_SurfSprites,
     [MENUITEM_MAIN_OVERWORLD_SPEED]     = sText_OverworldSpeed,
+    [MENUITEM_MAIN_POKEPHONE_HUD]       = gText_PokePhoneHud,
+    [MENUITEM_MAIN_POKEPHONE_CANCEL]    = gText_PokePhoneCancel,
 };
 
 static const u8 sText_CursorMemory[]              = _("CURSOR MEMORY");
@@ -405,11 +420,27 @@ static const u8 *const sOptionMenuItemsNamesSound[MENUITEM_SOUND_COUNT] =
     [MENUITEM_SOUND_EFFECTS]                         = sText_OptionSoundEffects,
 };
 
+// Maps a visible Main-list position to the real menu item. In normal mode the
+// two are identical; in PokePhone mode positions 0/1 are HUD and CANCEL.
+static int PokePhone_MainItem(int pos)
+{
+    if (sPokePhoneOptionsMode && sOptions->submenu == MENU_MAIN)
+    {
+        if (pos == 0)
+            return MENUITEM_MAIN_POKEPHONE_HUD;
+        if (pos == 1)
+            return MENUITEM_MAIN_POKEPHONE_CANCEL;
+    }
+    return pos;
+}
+
 static const u8 *const OptionTextRight(u8 menuItem)
 {
     switch (sOptions->submenu)
     {
-    case MENU_MAIN:     return sOptionMenuItemsNamesMain[menuItem];
+    case MENU_MAIN:
+        menuItem = PokePhone_MainItem(menuItem);
+        return sOptionMenuItemsNamesMain[menuItem];
     case MENU_CUSTOM:   return sOptionMenuItemsNamesCustom[menuItem];
     case MENU_SOUND:    return sOptionMenuItemsNamesSound[menuItem];
     }
@@ -418,6 +449,9 @@ static const u8 *const OptionTextRight(u8 menuItem)
 // Menu left side text conditions
 static bool8 CheckConditions(int selection)
 {
+    if (sOptions->submenu == MENU_MAIN)
+        selection = PokePhone_MainItem(selection);
+
     switch (sOptions->submenu)
     {
     case MENU_MAIN:
@@ -443,6 +477,8 @@ static bool8 CheckConditions(int selection)
         case MENUITEM_MAIN_SURFOVERWORLD:     return TRUE;
         case MENUITEM_MAIN_OVERWORLD_SPEED:   return TRUE;
         case MENUITEM_MAIN_BRIGHTER_NIGHTS:   return TRUE;
+        case MENUITEM_MAIN_POKEPHONE_HUD:     return TRUE;
+        case MENUITEM_MAIN_POKEPHONE_CANCEL:  return TRUE;
         }
     case MENU_CUSTOM:
         switch(selection)
@@ -540,6 +576,8 @@ static const u8 *const sOptionMenuItemDescriptionsMain[MENUITEM_MAIN_COUNT][3] =
     [MENUITEM_MAIN_SURFOVERWORLD]     = {sText_Desc_SurfOverworldDynamic, sText_Desc_SurfOverworldOriginal},
     [MENUITEM_MAIN_BRIGHTER_NIGHTS]   = {sText_Desc_BrighterNightsOff,     sText_Desc_BrighterNightsOn},
     [MENUITEM_MAIN_OVERWORLD_SPEED]   = {sText_Desc_OWSpeed_x1,            sText_Desc_OWSpeed_x2},
+    [MENUITEM_MAIN_POKEPHONE_HUD]     = {gText_PokePhoneHudDescriptionOn,  gText_PokePhoneHudDescriptionOff, sText_Empty},
+    [MENUITEM_MAIN_POKEPHONE_CANCEL]  = {sText_Empty,                      sText_Empty,                      sText_Empty},
 };
 
 // Custom {PKMN}
@@ -636,6 +674,8 @@ static const u8 *const sOptionMenuItemDescriptionsDisabledMain[MENUITEM_MAIN_COU
     [MENUITEM_MAIN_SKIP_INTRO]        = sText_Empty,
     [MENUITEM_MAIN_SURFOVERWORLD]     = sText_Empty,
     [MENUITEM_MAIN_BRIGHTER_NIGHTS]   = sText_Empty,
+    [MENUITEM_MAIN_POKEPHONE_HUD]     = sText_Empty,
+    [MENUITEM_MAIN_POKEPHONE_CANCEL]  = sText_Empty,
 };
 
 // Disabled Custom
@@ -673,6 +713,9 @@ static const u8 *const OptionTextDescription(void)
     u8 menuItem = sOptions->menuCursor[sOptions->submenu];
     u8 selection;
 
+    if (sOptions->submenu == MENU_MAIN)
+        menuItem = PokePhone_MainItem(menuItem);
+
     switch (sOptions->submenu)
     {
     case MENU_MAIN:
@@ -697,9 +740,14 @@ static const u8 *const OptionTextDescription(void)
 
 static u8 MenuItemCount(void)
 {
+    if (sPokePhoneOptionsMode && sOptions->submenu == MENU_MAIN)
+        return 2;
+
     switch (sOptions->submenu)
     {
-    case MENU_MAIN:     return MENUITEM_MAIN_COUNT;
+    // The two PokePhone-only rows live at the end of the enum. Normal Option
+    // Plus must keep its original 18 rows, so its count stops before them.
+    case MENU_MAIN:     return MENUITEM_MAIN_POKEPHONE_HUD;
     case MENU_CUSTOM:   return MENUITEM_BATTLE_COUNT;
     case MENU_SOUND:    return MENUITEM_SOUND_COUNT;
     }
@@ -734,8 +782,17 @@ static void DrawTopBarText(void)
     switch (sOptions->submenu)
     {
         case MENU_MAIN:
-            AddTextPrinterParameterized3(WIN_TOPBAR, FONT_SMALL, 94, 1, color, 0, sText_TopBar_Main);
-            AddTextPrinterParameterized3(WIN_TOPBAR, FONT_SMALL, 222, 1, color, 0, sText_TopBar_Main_Right);
+            if (sPokePhoneOptionsMode)
+            {
+                u8 x = (240 - GetStringWidth(FONT_SMALL, gText_PokePhoneOptionsTopbar, 0)) / 2;
+
+                AddTextPrinterParameterized3(WIN_TOPBAR, FONT_SMALL, x, 1, color, 0, gText_PokePhoneOptionsTopbar);
+            }
+            else
+            {
+                AddTextPrinterParameterized3(WIN_TOPBAR, FONT_SMALL, 94, 1, color, 0, sText_TopBar_Main);
+                AddTextPrinterParameterized3(WIN_TOPBAR, FONT_SMALL, 222, 1, color, 0, sText_TopBar_Main_Right);
+            }
             break;
         case MENU_CUSTOM:
             AddTextPrinterParameterized3(WIN_TOPBAR, FONT_SMALL, 94, 1, color, 0, sText_TopBar_Custom);
@@ -828,6 +885,7 @@ static void DrawChoices(u32 id, int y) //right side draw function
     switch (sOptions->submenu)
     {
         case MENU_MAIN:
+            id = PokePhone_MainItem(id);
             if (sItemFunctionsMain[id].drawChoices != NULL)
                 sItemFunctionsMain[id].drawChoices(sOptions->sel[id], y);
             break;
@@ -948,6 +1006,12 @@ void CB2_InitOptionPlusMenu(void)
 
         sOptions->submenu = MENU_MAIN;
 
+        if (sPokePhoneOptionsMode)
+        {
+            sOptions->sel[MENUITEM_MAIN_POKEPHONE_HUD] = PokePhoneHud_IsEnabled() ? 0 : 1;
+            sOptions->sel[MENUITEM_MAIN_POKEPHONE_CANCEL] = 0;
+        }
+
         gMain.state++;
         break;
     case 7:
@@ -968,7 +1032,10 @@ void CB2_InitOptionPlusMenu(void)
     case 10:
         taskId = CreateTask(Task_OptionMenuFadeIn, 0);
 
-        sOptions->arrowTaskId = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, 240 / 2, 20, 110, MENUITEM_MAIN_COUNT - 1, 110, 110, 0);
+        if (MenuItemCount() > OPTIONS_ON_SCREEN)
+            sOptions->arrowTaskId = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, 240 / 2, 20, 110, MenuItemCount() - 1, 110, 110, 0);
+        else
+            sOptions->arrowTaskId = TASK_NONE;
 
         for (i = 0; i < min(OPTIONS_ON_SCREEN, MenuItemCount()); i++)
             DrawChoices(i, i * Y_DIFF);
@@ -1000,6 +1067,27 @@ static void Task_OptionMenuProcessInput(u8 taskId)
 {
     int i = 0;
     u8 optionsToDraw = min(OPTIONS_ON_SCREEN , MenuItemCount());
+
+    if (sPokePhoneOptionsMode && JOY_NEW(A_BUTTON))
+    {
+        int item = PokePhone_MainItem(sOptions->menuCursor[sOptions->submenu]);
+
+        if (item == MENUITEM_MAIN_POKEPHONE_CANCEL)
+        {
+            gTasks[taskId].func = Task_OptionMenuSave;
+            return;
+        }
+        if (item == MENUITEM_MAIN_POKEPHONE_HUD)
+        {
+            sOptions->sel[MENUITEM_MAIN_POKEPHONE_HUD] ^= 1;
+            PokePhone_ApplyHudSelection();
+            ReDrawAll();
+            DrawChoices(item, sOptions->visibleCursor[sOptions->submenu] * Y_DIFF);
+            DrawDescriptionText();
+        }
+        return;
+    }
+
     if (JOY_NEW(B_BUTTON))
     {
         gTasks[taskId].func = Task_OptionMenuSave;
@@ -1060,13 +1148,15 @@ static void Task_OptionMenuProcessInput(u8 taskId)
     {
         if (sOptions->submenu == MENU_MAIN)
         {
-            int cursor = sOptions->menuCursor[sOptions->submenu];
+            int cursor = PokePhone_MainItem(sOptions->menuCursor[sOptions->submenu]);
             u8 previousOption = sOptions->sel[cursor];
             if (CheckConditions(cursor))
             {
                 if (sItemFunctionsMain[cursor].processInput != NULL)
                 {
                     sOptions->sel[cursor] = sItemFunctionsMain[cursor].processInput(previousOption);
+                    if (sPokePhoneOptionsMode && cursor == MENUITEM_MAIN_POKEPHONE_HUD)
+                        PokePhone_ApplyHudSelection();
                     ReDrawAll();
                     DrawDescriptionText();
                 }
@@ -1112,6 +1202,9 @@ static void Task_OptionMenuProcessInput(u8 taskId)
     }
     else if (JOY_NEW(R_BUTTON))
     {
+        if (sPokePhoneOptionsMode)
+            return;
+
         if (sOptions->submenu != MENU_SOUND)
             sOptions->submenu++;
 
@@ -1122,6 +1215,9 @@ static void Task_OptionMenuProcessInput(u8 taskId)
     }
     else if (JOY_NEW(L_BUTTON))
     {
+        if (sPokePhoneOptionsMode)
+            return;
+
         if (sOptions->submenu != 0)
             sOptions->submenu--;
 
@@ -1130,7 +1226,7 @@ static void Task_OptionMenuProcessInput(u8 taskId)
         HighlightOptionMenuItem();
         DrawDescriptionText();
     }
-    if (JOY_HELD(SELECT_BUTTON) && JOY_NEW(START_BUTTON))
+    if (!sPokePhoneOptionsMode && JOY_HELD(SELECT_BUTTON) && JOY_NEW(START_BUTTON))
     {
         if (VarGet(VAR_DEBUG_OPTIONS) == 1)
         {
@@ -1147,6 +1243,10 @@ static void Task_OptionMenuProcessInput(u8 taskId)
 
 static void Task_OptionMenuSave(u8 taskId)
 {
+    // PokePhone Options only toggles the EWRAM HUD setting; it must never write
+    // the save block. Normal Option Plus keeps writing exactly as before.
+    if (!sPokePhoneOptionsMode)
+    {
     gSaveBlock2Ptr->optionsTextSpeed             = sOptions->sel[MENUITEM_MAIN_TEXTSPEED];
     gSaveBlock2Ptr->optionsFontType              = sOptions->sel[MENUITEM_MAIN_FONT];
     gSaveBlock2Ptr->optionsDifficulty            = sOptions->sel[MENUITEM_MAIN_DIFFICULTY];
@@ -1188,6 +1288,7 @@ static void Task_OptionMenuSave(u8 taskId)
     gSaveBlock2Ptr->optionsTrainerBattleMusic  = sOptions->sel_sound[MENUITEM_SOUND_BATTLE_TRAINER_MUSIC];
     gSaveBlock2Ptr->optionsFrontierTrainerBattleMusic  = sOptions->sel_sound[MENUITEM_SOUND_BATTLE_FRONTIER_TRAINER_MUSIC];
     gSaveBlock2Ptr->optionsSoundEffects  = sOptions->sel_sound[MENUITEM_SOUND_EFFECTS];
+    }
 
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
     gTasks[taskId].func = Task_OptionMenuFadeOut;
@@ -1200,6 +1301,7 @@ static void Task_OptionMenuFadeOut(u8 taskId)
         DestroyTask(taskId);
         FreeAllWindowBuffers();
         FREE_AND_SET_NULL(sOptions);
+        sPokePhoneOptionsMode = FALSE;
         SetMainCallback2(gMain.savedCallback);
     }
 }
@@ -2258,6 +2360,30 @@ static void DrawChoices_OverworldSpeed(int selection, int y)
     DrawOptionMenuChoice(sText_BattleSpeed2x, GetStringRightAlignXOffset(1, sText_BattleSpeed2x, 198), y, styles[1], active);
 }
 
+static void DrawChoices_PokePhoneHud(int selection, int y)
+{
+    bool8 active = CheckConditions(MENUITEM_MAIN_POKEPHONE_HUD);
+    u8 styles[2] = {0};
+
+    styles[selection] = 1;
+    DrawOptionMenuChoice(gText_PokePhoneOn, 104, y, styles[0], active);
+    DrawOptionMenuChoice(gText_PokePhoneOff, GetStringRightAlignXOffset(1, gText_PokePhoneOff, 198), y, styles[1], active);
+}
+
+static int ProcessInput_PokePhoneHud(int selection)
+{
+    if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
+        selection ^= 1;
+
+    PokePhoneHud_SetEnabled(selection == 0);
+    return selection;
+}
+
+static void PokePhone_ApplyHudSelection(void)
+{
+    PokePhoneHud_SetEnabled(sOptions->sel[MENUITEM_MAIN_POKEPHONE_HUD] == 0);
+}
+
 // Background tilemap
 #define TILE_TOP_CORNER_L 0x1A2 // 418
 #define TILE_TOP_EDGE     0x1A3 // 419
@@ -2292,4 +2418,22 @@ static void DrawBgWindowFrames(void)
     FillBgTilemapBufferRect(1, TILE_BOT_CORNER_R, 28, 19,  1,  1,  7);
 
     CopyBgTilemapBufferToVram(1);
+}
+
+// ---------------------------------------------------------------------------
+// PokePhone scoped mode
+//
+// The menu keeps its normal layout and save path. The mode only filters the
+// Main list to HUD + CANCEL, hides Custom/Sound, and redirects the HUD value to
+// the EWRAM PokePhone setting. Exit always resets the flag.
+// ---------------------------------------------------------------------------
+
+void OptionPlusMenu_SetPokePhoneMode(bool8 enabled)
+{
+    sPokePhoneOptionsMode = enabled ? TRUE : FALSE;
+}
+
+bool8 OptionPlusMenu_IsPokePhoneMode(void)
+{
+    return sPokePhoneOptionsMode;
 }
