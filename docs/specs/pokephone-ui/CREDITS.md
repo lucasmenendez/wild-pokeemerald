@@ -23,6 +23,7 @@ art; no external pack or generated image was imported.
 | `assets/icons/pokepicker.png`, `pokepicker.pal` | PokePicker `sprite.zip`, PokePicker page | 32 × 32 app icon from the PokePicker stack |
 | `assets/icons/pokepicker-preview.png` | PokePicker `sprite.zip` | 320 × 320 preview; reference only |
 | `assets/hud/bar-*.png`, `ball-transparent.png`, `digits-transparent.png`, `numbers.png`, `README.md` | `PokePhone-HUD-left.zip`, HUD page | 240 × 8 HUD widgets; project art, used as reference and preview strips |
+| `pill-assets.zip` (mockups) | Owner attachment on the PokePills page | Reference for the green/white pill language; **not** shipped directly |
 | `assets/reference/start-menu.png`, `pick-evidence.png`, `pick-success.png` | PokePicker page captures | Emulator captures used as field/battle context |
 
 These files are project material. Do not redistribute them outside the project
@@ -45,6 +46,10 @@ without checking the repository's asset policy.
 | `assets/icons/pokephone-sprites.pal` | Copy of `graphics/pokepicker/tiles.pal` | 16-colour palette; same indices as the sprites |
 | `assets/hud/hud-tiles.png` | This design package | 4 × 8 × 8 tiles: light bar, bar with border, phone, ball |
 | `assets/hud/hud.pal` | Copy of `graphics/pokepicker/tiles.pal` | 16-colour UI palette |
+| `assets/hud/pill.png`, `pill-dim.png` | This design package | Clean 8 × 8 PokePills pill, normal and dim |
+| `assets/hud/digits.png` | This design package | 32 × 8 sheet with 0–3 glyphs (5 × 7 font) |
+| `assets/hud/pill.pal` | This design package | 16-colour OBJ palette for pill and digits |
+| `assets/icons/pokepills@32.png` + `pokepills.pal` | This design package | 32 × 32 PokePills Home icon (frame + capsule) on the PokePills palette |
 | `assets/hud/preview-*.png` | This design package | 240 × 8 preview strips |
 | `previews/*.png` | This design package | 240 × 160 previews, 4× copies and HUD strip |
 | `diagrams/*.svg` | This design package | Editable layout, Options, journey, state and asset maps |
@@ -63,9 +68,11 @@ binary is extracted or redistributed; the game keeps using `FONT_NORMAL` and
 
 ## Tooling
 
-`tools/assets.py`, `tools/compose.py` and `tools/diagrams.py` generate the
+`tools/assets.py`, `tools/pills.py`, `tools/compose.py` and `tools/diagrams.py` generate the
 package with Python 3 and ImageMagick only. They are reproducible design tools,
 not part of the game build. `assets.py` leaves the provided Options icon intact.
+`pills.py` rebuilds the PokePills sprites/palette and the Home icon, and copies
+them to `graphics/pokephone/`.
 
 ## Emulator test evidence (Task 8)
 

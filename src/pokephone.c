@@ -13,6 +13,7 @@
 #include "pokephone.h"
 #include "pokephone_hud.h"
 #include "pokephone_text.h"
+#include "pokepills.h"
 #include "scanline_effect.h"
 #include "sound.h"
 #include "sprite.h"
@@ -35,8 +36,9 @@
 // BG1      charblock 2, screenblock 27, 4bpp, priority 1. Three text windows:
 //          header, footer (message-box palette 15) and a transparent app-name
 //          window (PokePicker palette 1, dark text index 9).
-// OBJ      one 32x32 icon per visible app, palette banks 13 (PokePicker) and
-//          14 (Options); index 0 stays transparent over either row fill.
+// OBJ      one 32x32 icon per visible app, palette banks 13 (PokePicker),
+//          14 (Options) and 15 (PokePills); index 0 stays transparent over
+//          either row fill.
 //
 // The HUD is hidden before the phone opens; this scene never draws it.
 // ---------------------------------------------------------------------------
@@ -49,9 +51,10 @@
 
 #define PHONE_OBJ_PICKER_BANK   13
 #define PHONE_OBJ_OPTIONS_BANK  14
-#define PHONE_OBJ_BANK_COUNT    2
+#define PHONE_OBJ_PILLS_BANK    15
+#define PHONE_OBJ_BANK_COUNT    3
 
-#define PHONE_APP_COUNT         2
+#define PHONE_APP_COUNT         3
 #define PHONE_VISIBLE_ROWS      3
 #define PHONE_ROW_Y0            24
 #define PHONE_ROW_H             40
@@ -70,6 +73,9 @@ enum
 enum
 {
     PHONE_APP_PICKER,
+    PHONE_APP_PILLS,
+    // Options is always the last Home app, no matter how many apps exist.
+    // New apps go before it.
     PHONE_APP_OPTIONS,
 };
 
@@ -79,6 +85,16 @@ enum
     PHONE_LAUNCH_FIELD,
     PHONE_LAUNCH_PICKER,
     PHONE_LAUNCH_OPTIONS,
+};
+
+// Message shown in the phone footer while the PokePills app prompt is open.
+enum
+{
+    PHONE_PROMPT_NONE,
+    PHONE_PROMPT_CONFIRM,
+    PHONE_PROMPT_HEALTHY,
+    PHONE_PROMPT_EMPTY,
+    PHONE_PROMPT_OFF,
 };
 
 struct PokePhone
@@ -91,6 +107,7 @@ struct PokePhone
     u8 scroll;
     bool8 exiting;
     u8 launch;
+    u8 prompt;
     u16 savedObjPalette[PHONE_OBJ_BANK_COUNT][16];
 };
 
@@ -107,6 +124,7 @@ static const u8 sPhoneObjBankOffsets[PHONE_OBJ_BANK_COUNT] =
 {
     PHONE_OBJ_PICKER_BANK,
     PHONE_OBJ_OPTIONS_BANK,
+    PHONE_OBJ_PILLS_BANK,
 };
 
 static const struct BgTemplate sPhoneBgTemplates[] =
@@ -176,6 +194,7 @@ static const struct WindowTemplate sPhoneWindowTemplates[] =
 static const u8 *const sPhoneAppNames[PHONE_APP_COUNT] =
 {
     [PHONE_APP_PICKER]  = gText_PokePhoneAppPokePicker,
+    [PHONE_APP_PILLS]   = gText_PokePhoneAppPokePills,
     [PHONE_APP_OPTIONS] = gText_PokePhoneAppOptions,
 };
 
@@ -212,9 +231,11 @@ static const union AnimCmd *const sPhoneIconAnims[] =
 
 static const struct SpriteFrameImage sPickerIconFrame = { .data = gPokePhonePickerIconTiles, .size = PHONE_ICON_SIZE };
 static const struct SpriteFrameImage sOptionsIconFrame = { .data = gPokePhoneOptionsIconTiles, .size = PHONE_ICON_SIZE };
+static const struct SpriteFrameImage sPillsIconFrame = { .data = gPokePhonePillsIconTiles, .size = PHONE_ICON_SIZE };
 
 static const struct SpriteFrameImage sPickerIconImages[]  = { sPickerIconFrame };
 static const struct SpriteFrameImage sOptionsIconImages[] = { sOptionsIconFrame };
+static const struct SpriteFrameImage sPillsIconImages[]   = { sPillsIconFrame };
 
 static const struct SpriteTemplate sPickerIconTemplate =
 {
@@ -238,17 +259,30 @@ static const struct SpriteTemplate sOptionsIconTemplate =
     .callback = SpriteCallbackDummy,
 };
 
+static const struct SpriteTemplate sPillsIconTemplate =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_NONE,
+    .oam = &sPhoneIconOam,
+    .anims = sPhoneIconAnims,
+    .images = sPillsIconImages,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy,
+};
+
 static void CB2_PokePhone(void);
 static void VBlankCB_PokePhone(void);
 static void Phone_AddWindows(void);
 static void Phone_DrawLayout(void);
 static void Phone_DrawText(void);
+static void Phone_DrawFooter(void);
 static void Phone_RebuildIcons(void);
 static bool8 Phone_CreateIcon(u8 slot, u8 app);
 static void Phone_DestroyIcons(void);
 static void Phone_RestoreObjPalettes(struct PokePhone *phone);
 static void Phone_SnapshotObjPalettes(struct PokePhone *phone);
 static void Phone_HandleInput(void);
+static void Phone_OpenPillsPrompt(void);
 static void Phone_MoveCursor(s8 delta);
 static void Phone_BeginExit(u8 launch);
 static u16 Phone_FillTile(u8 fill);
@@ -357,6 +391,51 @@ static void Phone_Print(u8 windowId, const u8 *text, u8 x, u8 y, const u8 *color
     AddTextPrinterParameterized4(windowId, FONT_NORMAL, x, y, 0, 0, colors, TEXT_SKIP_DRAW, text);
 }
 
+static const u8 *Phone_PromptText(void)
+{
+    switch (sPhone->prompt)
+    {
+    case PHONE_PROMPT_CONFIRM: return gText_PokePillsHomeConfirm;
+    case PHONE_PROMPT_HEALTHY: return gText_PokePillsHomeHealthy;
+    case PHONE_PROMPT_EMPTY:   return gText_PokePillsHomeEmpty;
+    case PHONE_PROMPT_OFF:     return gText_PokePillsHomeOff;
+    default:                   return NULL;
+    }
+}
+
+// The footer window doubles as the phone's message window: navigation hints
+// normally, the PokePills prompt while it is open. It uses the message-box
+// palette (15) and stays inside the Home, so the phone never closes for it.
+static void Phone_DrawFooter(void)
+{
+    u8 windowId = sPhone->windowIds[PHONE_WINDOW_FOOTER];
+    const u8 *prompt = Phone_PromptText();
+    u8 x;
+
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+
+    if (prompt != NULL)
+    {
+        s16 width;
+
+        StringExpandPlaceholders(gStringVar4, prompt);
+        width = GetStringWidth(FONT_NORMAL, gStringVar4, 0);
+        x = (width < 240) ? (240 - width) / 2 : 0;
+        Phone_Print(windowId, gStringVar4, x, 0, sPhoneColorsLight);
+    }
+    else
+    {
+        StringExpandPlaceholders(gStringVar4, gText_PokePhoneFooterOpen);
+        Phone_Print(windowId, gStringVar4, 8, 0, sPhoneColorsLight);
+
+        StringExpandPlaceholders(gStringVar4, gText_PokePhoneFooterClose);
+        x = 232 - GetStringWidth(FONT_NORMAL, gStringVar4, 0);
+        Phone_Print(windowId, gStringVar4, x, 0, sPhoneColorsLight);
+    }
+
+    CopyWindowToVram(windowId, COPYWIN_FULL);
+}
+
 static void Phone_DrawText(void)
 {
     u8 i;
@@ -371,20 +450,7 @@ static void Phone_DrawText(void)
     }
 
     if (sPhone->windowIds[PHONE_WINDOW_FOOTER] != WINDOW_NONE)
-    {
-        u8 windowId = sPhone->windowIds[PHONE_WINDOW_FOOTER];
-        u8 x;
-
-        FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
-
-        StringExpandPlaceholders(gStringVar4, gText_PokePhoneFooterOpen);
-        Phone_Print(windowId, gStringVar4, 8, 0, sPhoneColorsLight);
-
-        StringExpandPlaceholders(gStringVar4, gText_PokePhoneFooterClose);
-        x = 232 - GetStringWidth(FONT_NORMAL, gStringVar4, 0);
-        Phone_Print(windowId, gStringVar4, x, 0, sPhoneColorsLight);
-        CopyWindowToVram(windowId, COPYWIN_FULL);
-    }
+        Phone_DrawFooter();
 
     if (sPhone->windowIds[PHONE_WINDOW_ROWS] != WINDOW_NONE)
     {
@@ -422,15 +488,21 @@ static bool8 Phone_CreateIcon(u8 slot, u8 app)
     u8 paletteNum;
     u8 spriteId;
 
-    if (app == PHONE_APP_PICKER)
+    switch (app)
     {
+    case PHONE_APP_PICKER:
+    default:
         template = &sPickerIconTemplate;
         paletteNum = PHONE_OBJ_PICKER_BANK;
-    }
-    else
-    {
+        break;
+    case PHONE_APP_OPTIONS:
         template = &sOptionsIconTemplate;
         paletteNum = PHONE_OBJ_OPTIONS_BANK;
+        break;
+    case PHONE_APP_PILLS:
+        template = &sPillsIconTemplate;
+        paletteNum = PHONE_OBJ_PILLS_BANK;
+        break;
     }
 
     // x/y are the sprite centre: icon left edge 24, top row + 4.
@@ -493,8 +565,40 @@ static void Phone_MoveCursor(s8 delta)
     Phone_DrawText();
 }
 
+// A on the PokePills app opens a prompt in the Home message window. The Home
+// stays open; the state gate here mirrors the defensive check in TryUse.
+static void Phone_OpenPillsPrompt(void)
+{
+    if (!PokePills_IsEnabled())
+        sPhone->prompt = PHONE_PROMPT_OFF;
+    else if (PokePills_GetRemaining() == 0)
+        sPhone->prompt = PHONE_PROMPT_EMPTY;
+    else if (PokePills_IsPartyHealthy())
+        sPhone->prompt = PHONE_PROMPT_HEALTHY;
+    else
+        sPhone->prompt = PHONE_PROMPT_CONFIRM;
+
+    Phone_DrawFooter();
+}
+
 static void Phone_HandleInput(void)
 {
+    if (sPhone->prompt != PHONE_PROMPT_NONE)
+    {
+        // While the PokePills prompt is open, A/B belong to the prompt. B closes
+        // it and keeps the Home open; it never falls through to the phone exit.
+        if (JOY_NEW(A_BUTTON | B_BUTTON))
+        {
+            if (sPhone->prompt == PHONE_PROMPT_CONFIRM && JOY_NEW(A_BUTTON))
+                PokePills_TryUse();
+
+            sPhone->prompt = PHONE_PROMPT_NONE;
+            PlaySE(SE_SELECT);
+            Phone_DrawFooter();
+        }
+        return;
+    }
+
     if (JOY_NEW(DPAD_UP))
     {
         Phone_MoveCursor(-1);
@@ -531,10 +635,19 @@ static void Phone_HandleInput(void)
     else if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
-        if (sPhone->cursor == PHONE_APP_PICKER)
+        switch (sPhone->cursor)
+        {
+        case PHONE_APP_PICKER:
             Phone_BeginExit(PHONE_LAUNCH_PICKER);
-        else
+            break;
+        case PHONE_APP_PILLS:
+            Phone_OpenPillsPrompt();
+            break;
+        case PHONE_APP_OPTIONS:
+        default:
             Phone_BeginExit(PHONE_LAUNCH_OPTIONS);
+            break;
+        }
     }
     else if (JOY_NEW(B_BUTTON | START_BUTTON))
     {
@@ -689,6 +802,7 @@ void CB2_OpenPokePhone(void)
         sPhone->scroll = 0;
         sPhone->cursor = 0;
         sPhone->launch = PHONE_LAUNCH_NONE;
+        sPhone->prompt = PHONE_PROMPT_NONE;
 
         SetVBlankCallback(NULL);
         DmaFillLarge16(3, 0, (u8 *)VRAM, VRAM_SIZE, 0x1000);
@@ -740,6 +854,7 @@ void CB2_OpenPokePhone(void)
 
         LoadPalette(gPokePhonePickerIconPal, OBJ_PLTT_ID(PHONE_OBJ_PICKER_BANK), PLTT_SIZE_4BPP);
         LoadPalette(gPokePhoneOptionsIconPal, OBJ_PLTT_ID(PHONE_OBJ_OPTIONS_BANK), PLTT_SIZE_4BPP);
+        LoadPalette(gPokePhonePillsIconPal, OBJ_PLTT_ID(PHONE_OBJ_PILLS_BANK), PLTT_SIZE_4BPP);
 
         if (!InitWindows(sPhoneWindowTemplates))
         {

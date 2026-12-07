@@ -39,6 +39,20 @@ $(POKEPHONEGFXDIR)/ball.4bpp: $(POKEPHONEGFXDIR)/ball.png
 $(POKEPHONEGFXDIR)/hud.gbapal: $(POKEPHONEGFXDIR)/hud.pal
 	$(GFX) $< $@
 
+### PokePills HUD (8x8 pill + 32x8 digits, own palette) ###
+
+$(POKEPHONEGFXDIR)/pill.4bpp: $(POKEPHONEGFXDIR)/pill.png
+	$(GFX) $< $@
+
+$(POKEPHONEGFXDIR)/pill-dim.4bpp: $(POKEPHONEGFXDIR)/pill-dim.png
+	$(GFX) $< $@
+
+$(POKEPHONEGFXDIR)/digits.4bpp: $(POKEPHONEGFXDIR)/digits.png
+	$(GFX) $< $@
+
+$(POKEPHONEGFXDIR)/pill.gbapal: $(POKEPHONEGFXDIR)/pill.pal
+	$(GFX) $< $@
+
 ### PokePhone Home app icons (32x32, 4bpp) ###
 
 $(POKEPHONEGFXDIR)/options.4bpp: $(POKEPHONEGFXDIR)/options.png
@@ -51,6 +65,12 @@ $(POKEPHONEGFXDIR)/pokepicker.4bpp: $(POKEPHONEGFXDIR)/pokepicker.png
 	$(GFX) $< $@
 
 $(POKEPHONEGFXDIR)/pokepicker.gbapal: $(POKEPHONEGFXDIR)/pokepicker.pal
+	$(GFX) $< $@
+
+$(POKEPHONEGFXDIR)/pokepills.4bpp: $(POKEPHONEGFXDIR)/pokepills.png
+	$(GFX) $< $@
+
+$(POKEPHONEGFXDIR)/pokepills.gbapal: $(POKEPHONEGFXDIR)/pokepills.pal
 	$(GFX) $< $@
 
 types := normal fight flying poison ground rock bug ghost steel mystery fire water grass electric psychic ice dragon dark fairy

@@ -123,9 +123,9 @@ the PokePicker feature above plus the upstream `main` history.
 | Build command | `docker run --rm -v "$PWD:/workspace" wild-build:r62` |
 
 The PokePhone adds a device acquired in the player's room, a START entry, a
-Home screen (`PokePicker` and `Options`), Option Plus in PokePhone mode and a
-240 × 8 HUD. The save format and the SaveBlock layout are unchanged; the HUD
-setting lives in EWRAM.
+Home screen (`PokePicker`, `PokePills` and `Options`; Options always last), Option Plus in PokePhone
+mode and a 240 × 8 HUD. The save format and the SaveBlock layout are unchanged;
+the HUD setting lives in EWRAM.
 
 ## Final build (Task 9)
 
@@ -153,7 +153,7 @@ IWRAM, -8 B ROM**. Two clean Docker builds produced the same SHA-256 and
 | Item | `include/constants/items.h`, `src/data/items.h`, `src/data/item_icon_table.h`, `src/data/graphics/items.h`, `include/graphics.h`, `src/strings.c`, `include/strings.h`, `graphics/items/icons/pokephone.png`, `graphics/items/icon_palettes/pokephone.pal` | `ITEM_POKEPHONE` 398, `ITEMS_COUNT` 399; key item, 24 × 24 icon, not tossable, no field use. `BAG_KEYITEMS_COUNT` unchanged. |
 | Object event | `include/constants/event_objects.h`, `src/data/object_events/*`, `src/event_object_movement.c`, `data/maps/LittlerootTown_BrendansHouse_2F/map.json`, `data/maps/LittlerootTown_MaysHouse_2F/map.json`, `data/scripts/pokephone_pickup.inc`, `data/event_scripts.s` | `OBJ_EVENT_GFX_POKEPHONE` 239, 16 × 16 overworld sprite, own palette tag; object in front of the GameCube in both rooms; shared give-item/set-flag/remove-object script with bag-full guard. |
 | Flag | `include/constants/flags.h` | `FLAG_POKEPHONE_OWNED` `0x28B`; gates START entry, HUD ownership and object hiding. No new flag bytes. |
-| Home / Options | `src/pokephone.c`, `include/pokephone.h`, `src/pokephone_options.c`, `src/pokephone_text.c`, `include/pokephone_text.h`, `src/start_menu.c`, `src/options_plus_menu.c`, `src/option_menu.c`, `src/pokepicker.c`, `include/pokepicker.h`, `graphics/pokephone/*` | `CB2_OpenPokePhone`, `Task_PokePhone`, Home with PokePicker/Options rows, Option Plus in PokePhone mode (`HUD` + `CANCEL`, `savedCallback = CB2_OpenPokePhone`), PokePicker return target (B root → Home, SUCCESS → field). Task 8 resets BG0/BG1 X/Y scroll when Home opens so the header and app labels are not offset by the START menu. Task 9 makes Home strictly tile-aligned: 40 px rows at y=24/64/104, 4 fill tiles + 1 border tile per row, selected-border tile composed from the tileset; no partial tiles. |
+| Home / Options | `src/pokephone.c`, `include/pokephone.h`, `src/pokephone_options.c`, `src/pokephone_text.c`, `include/pokephone_text.h`, `src/start_menu.c`, `src/options_plus_menu.c`, `src/option_menu.c`, `src/pokepicker.c`, `include/pokepicker.h`, `graphics/pokephone/*` | `CB2_OpenPokePhone`, `Task_PokePhone`, Home with PokePicker/PokePills/Options rows (Options always last), Option Plus in PokePhone mode (`HUD` + `PokePills` toggle + `CANCEL`, `savedCallback = CB2_OpenPokePhone`), PokePicker return target (B root → Home, SUCCESS → field). Task 8 resets BG0/BG1 X/Y scroll when Home opens. Task 9 makes Home strictly tile-aligned: 40 px rows at y=24/64/104. The PokePills task fills the third row and adds its Home prompt. |
 | Build / docs | `scripts/build.sh`, `scripts/validate-rom.py`, `Dockerfile.build`, `docs/specs/pokephone-ui/*`, `UPSTREAM.md`, `README.md` | Reproducible Docker build, ROM validation, design package and feature documentation. The ZIP is documentation and is not committed. |
 
 ## Upstream compatibility notes
@@ -164,3 +164,45 @@ IWRAM, -8 B ROM**. Two clean Docker builds produced the same SHA-256 and
 - Local changes are confined to the feature files, the two bedroom maps, the
   shared pickup script, the item tables, the START menu, PokePicker return
   handling and the HUD hooks in `overworld.c` / `battle_main.c`.
+
+---
+
+# PokePills (stacked on PokePhone)
+
+`feat/pokepills` is stacked on `feat/pokephone-ui` (PR #4). PokePills is both a
+Home app and an Options toggle. The Home app is the second row (`PokePills`, new
+32 × 32 icon); A opens a prompt in the phone's message window without closing
+the Home. OFF/healthy/0 show a message and do not consume; damaged + pills ask
+A/B, A heals the whole party's HP, PP and status with `HealPlayerParty()`,
+consumes one and plays `MUS_HEAL`; B cancels. The Options `PokePills` row is a
+pure ON/OFF toggle for the HUD counter and the use. There are 3 uses per route
+and the counter refills when `gMapHeader.regionMapSectionId` changes. The HUD
+shows a pill plus the remaining number (3→0) while the HUD is visible and
+PokePills is ON.
+
+## Final build (PokePills)
+
+| Metric | Value |
+|---|---|
+| SHA-256 | `2b673d7b785395fe0b221c138a03c57b5664b63212f2bd90a724abdac658e8b3` |
+| Size | 33,554,432 bytes |
+| Header | `BPEE`, fixed byte `0x96`, checksum `0x72` |
+| EWRAM | 261,216 B / 256 KiB (99.65 %) |
+| IWRAM | 26,320 B / 32 KiB (80.32 %) |
+| ROM usage | 23,224,872 B / 32 MiB (69.22 %) |
+
+Delta against Task 9 (`af46c6f2…`): **+12 B EWRAM, +0 B IWRAM, +2,908 B ROM**.
+Two clean Docker builds produced the same SHA-256 and `scripts/validate-rom.py`
+accepts the ROM. Artifact:
+`dist/modern-emerald-wild-v0.0.1-1-gbedd480cb-dirty.gba` + `.sha256`.
+
+## PokePills local deltas
+
+| Area | Files | Summary |
+|---|---|---|
+| State/logic | `include/pokepills.h`, `src/pokepills.c` | EWRAM `gPokePillsEnabled` (ON default), `gPokePillsRemaining` (3) and section key; init on new game/load; reset on `regionMapSectionId` change; `HealPlayerParty()` reuse; healthy/0 checks; `TryUse` refuses when OFF. No SaveBlock change. |
+| Home app | `src/pokephone.c`, `include/pokephone.h`, `src/pokephone_text.c`, `include/pokephone_text.h`, `graphics/pokephone/pokepills.png`/`.pal`, `graphics_file_rules.mk`, `src/graphics.c` | Second Home row `PokePills` with a 32 × 32 icon (palette bank 15, banks 13/14 kept); Options is always the last app; A opens the message-window prompt; A/B captured before navigation; B closes the prompt without closing the phone. |
+| Options | `src/options_plus_menu.c`, `src/pokephone_text.c`, `include/pokephone_text.h` | `PokePills` row between HUD and CANCEL is a pure ON/OFF toggle (A/LEFT/RIGHT); no use, no prompt, no description override; PokePhone 3 rows, normal Option Plus 18, `tx_rac_menu` untouched. |
+| HUD | `src/pokephone_hud.c`, `include/pokephone_hud.h`, `graphics/pokephone/pill*.png`, `digits.png`, `pill.pal`, `graphics_file_rules.mk`, `src/graphics.c`, `include/graphics.h` | 12 OAM, 34 tiles allocated (38 design budget), pill + digit at x=26/34, tagged palettes 30008/30009, count 3→0, dim pill at 0; pill/digit visible only with HUD AND PokePills ON. |
+| Route | `src/overworld.c` | `PokePills_Init()` on new game/load and `PokePills_OnMapSectionChanged()` in `LoadCurrentMapData`. |
+| Docs | `docs/specs/pokephone-ui/*`, `docs/specs/pokephone-ui.zip` | Spec/previews/Options/HUD/PokePills docs (Home 3 apps + icon + prompt preview; Options toggle-only), ZIP `abd916d5…` (366.6 KB, 66 files). The Docmost DESIGN attachment remains the old file and is replaced by the owner. |
