@@ -10,6 +10,7 @@ extern const u8 gText_PokePhoneTitle[];
 extern const u8 gText_PokePhoneAppPokePicker[];
 extern const u8 gText_PokePhoneAppOptions[];
 extern const u8 gText_PokePhoneAppPokePills[];
+extern const u8 gText_PokePhoneAppTutor[];
 
 extern const u8 gText_PokePhoneFooterOpen[];
 extern const u8 gText_PokePhoneFooterClose[];

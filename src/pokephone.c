@@ -14,6 +14,7 @@
 #include "pokephone_hud.h"
 #include "pokephone_text.h"
 #include "pokepills.h"
+#include "poketutor.h"
 #include "scanline_effect.h"
 #include "sound.h"
 #include "sprite.h"
@@ -36,9 +37,9 @@
 // BG1      charblock 2, screenblock 27, 4bpp, priority 1. Three text windows:
 //          header, footer (message-box palette 15) and a transparent app-name
 //          window (PokePicker palette 1, dark text index 9).
-// OBJ      one 32x32 icon per visible app, palette banks 13 (PokePicker),
-//          14 (Options) and 15 (PokePills); index 0 stays transparent over
-//          either row fill.
+// OBJ      one 32x32 icon per visible app, palette banks 12 (Tutor), 13
+//          (PokePicker), 14 (Options) and 15 (PokePills); index 0 stays
+//          transparent over either row fill.
 //
 // The HUD is hidden before the phone opens; this scene never draws it.
 // ---------------------------------------------------------------------------
@@ -49,12 +50,13 @@
 #define PHONE_ROW_PALETTE       1
 #define PHONE_TEXT_PALETTE      15
 
+#define PHONE_OBJ_TUTOR_BANK    12
 #define PHONE_OBJ_PICKER_BANK   13
 #define PHONE_OBJ_OPTIONS_BANK  14
 #define PHONE_OBJ_PILLS_BANK    15
-#define PHONE_OBJ_BANK_COUNT    3
+#define PHONE_OBJ_BANK_COUNT    4
 
-#define PHONE_APP_COUNT         3
+#define PHONE_APP_COUNT         4
 #define PHONE_VISIBLE_ROWS      3
 #define PHONE_ROW_Y0            24
 #define PHONE_ROW_H             40
@@ -74,6 +76,7 @@ enum
 {
     PHONE_APP_PICKER,
     PHONE_APP_PILLS,
+    PHONE_APP_TUTOR,
     // Options is always the last Home app, no matter how many apps exist.
     // New apps go before it.
     PHONE_APP_OPTIONS,
@@ -84,6 +87,7 @@ enum
     PHONE_LAUNCH_NONE,
     PHONE_LAUNCH_FIELD,
     PHONE_LAUNCH_PICKER,
+    PHONE_LAUNCH_TUTOR,
     PHONE_LAUNCH_OPTIONS,
 };
 
@@ -122,6 +126,7 @@ static u16 sPhoneSelectedBorderTile[16];
 
 static const u8 sPhoneObjBankOffsets[PHONE_OBJ_BANK_COUNT] =
 {
+    PHONE_OBJ_TUTOR_BANK,
     PHONE_OBJ_PICKER_BANK,
     PHONE_OBJ_OPTIONS_BANK,
     PHONE_OBJ_PILLS_BANK,
@@ -195,6 +200,7 @@ static const u8 *const sPhoneAppNames[PHONE_APP_COUNT] =
 {
     [PHONE_APP_PICKER]  = gText_PokePhoneAppPokePicker,
     [PHONE_APP_PILLS]   = gText_PokePhoneAppPokePills,
+    [PHONE_APP_TUTOR]   = gText_PokePhoneAppTutor,
     [PHONE_APP_OPTIONS] = gText_PokePhoneAppOptions,
 };
 
@@ -232,10 +238,12 @@ static const union AnimCmd *const sPhoneIconAnims[] =
 static const struct SpriteFrameImage sPickerIconFrame = { .data = gPokePhonePickerIconTiles, .size = PHONE_ICON_SIZE };
 static const struct SpriteFrameImage sOptionsIconFrame = { .data = gPokePhoneOptionsIconTiles, .size = PHONE_ICON_SIZE };
 static const struct SpriteFrameImage sPillsIconFrame = { .data = gPokePhonePillsIconTiles, .size = PHONE_ICON_SIZE };
+static const struct SpriteFrameImage sTutorIconFrame = { .data = gPokePhoneTutorIconTiles, .size = PHONE_ICON_SIZE };
 
 static const struct SpriteFrameImage sPickerIconImages[]  = { sPickerIconFrame };
 static const struct SpriteFrameImage sOptionsIconImages[] = { sOptionsIconFrame };
 static const struct SpriteFrameImage sPillsIconImages[]   = { sPillsIconFrame };
+static const struct SpriteFrameImage sTutorIconImages[]   = { sTutorIconFrame };
 
 static const struct SpriteTemplate sPickerIconTemplate =
 {
@@ -266,6 +274,17 @@ static const struct SpriteTemplate sPillsIconTemplate =
     .oam = &sPhoneIconOam,
     .anims = sPhoneIconAnims,
     .images = sPillsIconImages,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy,
+};
+
+static const struct SpriteTemplate sTutorIconTemplate =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_NONE,
+    .oam = &sPhoneIconOam,
+    .anims = sPhoneIconAnims,
+    .images = sTutorIconImages,
     .affineAnims = gDummySpriteAffineAnimTable,
     .callback = SpriteCallbackDummy,
 };
@@ -503,6 +522,10 @@ static bool8 Phone_CreateIcon(u8 slot, u8 app)
         template = &sPillsIconTemplate;
         paletteNum = PHONE_OBJ_PILLS_BANK;
         break;
+    case PHONE_APP_TUTOR:
+        template = &sTutorIconTemplate;
+        paletteNum = PHONE_OBJ_TUTOR_BANK;
+        break;
     }
 
     // x/y are the sprite centre: icon left edge 24, top row + 4.
@@ -643,6 +666,9 @@ static void Phone_HandleInput(void)
         case PHONE_APP_PILLS:
             Phone_OpenPillsPrompt();
             break;
+        case PHONE_APP_TUTOR:
+            Phone_BeginExit(PHONE_LAUNCH_TUTOR);
+            break;
         case PHONE_APP_OPTIONS:
         default:
             Phone_BeginExit(PHONE_LAUNCH_OPTIONS);
@@ -758,6 +784,10 @@ void Task_PokePhone(u8 taskId)
                     PokePicker_SetReturnTarget(POKE_PICKER_RETURN_PHONE);
                     SetMainCallback2(CB2_OpenPokePicker);
                     break;
+                case PHONE_LAUNCH_TUTOR:
+                    PokeTutor_SetReturnTarget(POKE_TUTOR_RETURN_PHONE);
+                    SetMainCallback2(CB2_OpenPokeTutor);
+                    break;
                 case PHONE_LAUNCH_OPTIONS:
                     gMain.savedCallback = CB2_OpenPokePhone;
                     SetMainCallback2(CB2_OpenPokePhoneOptions);
@@ -796,7 +826,7 @@ void CB2_OpenPokePhone(void)
         for (i = 0; i < PHONE_VISIBLE_ROWS; i++)
             sPhone->spriteIds[i] = SPRITE_NONE;
 
-        // Snapshot banks 13/14 before the PLTT clear so the field keeps them
+        // Snapshot banks 12-15 before the PLTT clear so the field keeps them
         // intact when the phone closes.
         Phone_SnapshotObjPalettes(sPhone);
         sPhone->scroll = 0;
@@ -855,6 +885,7 @@ void CB2_OpenPokePhone(void)
         LoadPalette(gPokePhonePickerIconPal, OBJ_PLTT_ID(PHONE_OBJ_PICKER_BANK), PLTT_SIZE_4BPP);
         LoadPalette(gPokePhoneOptionsIconPal, OBJ_PLTT_ID(PHONE_OBJ_OPTIONS_BANK), PLTT_SIZE_4BPP);
         LoadPalette(gPokePhonePillsIconPal, OBJ_PLTT_ID(PHONE_OBJ_PILLS_BANK), PLTT_SIZE_4BPP);
+        LoadPalette(gPokePhoneTutorIconPal, OBJ_PLTT_ID(PHONE_OBJ_TUTOR_BANK), PLTT_SIZE_4BPP);
 
         if (!InitWindows(sPhoneWindowTemplates))
         {

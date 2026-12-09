@@ -9,14 +9,14 @@
 
 ## 0. Resumen y decisiones
 
-El PokePhone es un dispositivo del juego que se abre desde el menú START y muestra una lista de apps. La v1 incluye **PokePicker**, **PokePills** y **Options** (tres filas; Options es siempre la última app). **PokePills** tiene su propia app/icono en el Home: A abre un prompt de confirmación **dentro del Home** (el teléfono no se cierra) y cura el equipo desde ahí. **Options** conserva el **Option Plus real** en modo PokePhone con la lista Main filtrada a `HUD` + `PokePills` + `CANCEL`, donde `PokePills` es un **toggle ON/OFF puro** del HUD y del uso; ya no usa píldoras.
+El PokePhone es un dispositivo del juego que se abre desde el menú START y muestra una lista de apps. La v1 incluye **PokePicker**, **PokePills**, **Tutor** y **Options** (cuatro apps; tres filas visibles y scroll para la cuarta; Options es siempre la última app). **PokePills** tiene su propia app/icono en el Home: A abre un prompt de confirmación **dentro del Home** (el teléfono no se cierra) y cura el equipo desde ahí. **Tutor** es la app de aprendizaje de movimientos: equipo 2 × 3 compacto, ficha con preview y lista alfabética del learnset completo; se detalla en `POKETUTOR_UI.md`. **Options** conserva el **Option Plus real** en modo PokePhone con la lista Main filtrada a `HUD` + `PokePills` + `CANCEL`, donde `PokePills` es un **toggle ON/OFF puro** del HUD y del uso; ya no usa píldoras.
 
 | Decisión | Resultado |
 |---|---|
 | Formato | Pantalla completa 240 × 160; tapa el HUD y lo restaura al cerrar |
 | Navegación | D-pad; A abre/confirma; B vuelve; START cierra; L/R pagina si hay más de 3 apps |
 | Lista de apps | Vertical, sprite 32 × 32, nombre y foco; no cuadrícula |
-| Apps v1 | `PokePicker`, `PokePills`, `Options`; **Options es siempre la última app**; tercera fila ocupada por Options |
+| Apps v1 | `PokePicker`, `PokePills`, `Tutor`, `Options`; **Options es siempre la última app**; 3 filas visibles y scroll para la cuarta |
 | Options | **Option Plus real** en modo PokePhone: fondo `#11121F`, topbar/panel/descripción, texto `option_menu_text_custom.gbapal`; Main filtrado a `HUD` + `PokePills` + `CANCEL`; sin preview; cambio inmediato |
 | PokePills (Options) | Fila toggle ON/OFF entre `HUD` y `CANCEL`; ON habilita HUD + uso; OFF oculta el HUD y deshabilita el uso; sin confirmación ni uso aquí |
 | PokePills (Home) | Segunda app con icono 32 × 32; A abre el prompt en el Home: OFF/sano/0 muestran mensaje sin consumir; dañado + píldoras pide A/B; A cura, consume 1 y `MUS_HEAL`; B cancela. 3 usos por ruta (`regionMapSectionId`); EWRAM |
@@ -152,9 +152,11 @@ Fila:
 - Icono de PokePicker: sprite 32 × 32 del stack de PokePicker.
 - Icono de Options: **asset provisto** (`assets/icons/options@32.png` + `options.pal`), sin regenerarlo.
 - Icono de PokePills: nuevo 32 × 32 (`assets/icons/pokepills@32.png` + `pokepills.pal`), banco OBJ 15, mismo lenguaje frame/fondo que Options con una cápsula.
-- 3 filas visibles; la segunda es `PokePills` y la tercera `Options` (siempre la última app); sin scroll mientras no haya una cuarta app.
+- Icono de Tutor: disco TM/MO + flecha verde, 32 × 32, banco OBJ 12; el resto de bancos 13/14/15 se mantienen. Snapshot/restore 12–15.
+- Orden: `PokePicker` → `PokePills` → `Tutor` → `Options`; **Options siempre la última**. 3 filas visibles; L/R o el scroll de D-pad alcanza la cuarta.
 - Sin badges, sin sufijo `+`.
 - Lista vacía: `No apps installed.` (solo defensivo).
+- Capturas runtime de la build final en `docs/screenshots/poketutor/`; el diseño detallado del Tutor está en `POKETUTOR_UI.md`.
 
 ### 3.2. Prompt de PokePills en el Home
 
