@@ -240,7 +240,7 @@ Delta against PokePills (`2b673d7b…`): **+8 B EWRAM, +32 B IWRAM, +11,116 B
 ROM**. Two clean Docker builds produced the same SHA-256 and
 `scripts/validate-rom.py` accepts the ROM. Runtime captures were taken with the
 same code under mGBA 0.10.5; see `docs/screenshots/poketutor/`. Artifact:
-`dist/modern-emerald-wild-v0.0.1-5-g742b14755-dirty.gba`.
+`dist/modern-emerald-wild-v0.0.1-7-g463751970.gba`.
 
 ## PokeTutor local deltas
 
