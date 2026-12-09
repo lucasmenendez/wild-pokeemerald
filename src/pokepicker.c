@@ -258,9 +258,6 @@ static void PokePicker_RestoreObjPalettes(struct PokePicker *picker);
 static void PokePicker_Cleanup(void);
 static bool8 PokePicker_ApplyScreenWindows(struct PokePicker *picker, u8 screen);
 static void PokePicker_RemoveWindows(struct PokePicker *picker);
-static void PokePicker_FillBgRect(u16 tile, u8 x, u8 y, u8 width, u8 height);
-static void PokePicker_DrawPanelFilled(u8 x, u8 y, u8 width, u8 height, u16 fill);
-static void PokePicker_DrawPanel(u8 x, u8 y, u8 width, u8 height);
 static void PokePicker_DrawLayoutConfig(void);
 static void PokePicker_DrawLayoutSpecies(struct PokePicker *picker);
 static void PokePicker_DrawLayoutJump(struct PokePicker *picker);
@@ -277,7 +274,6 @@ static void PokePicker_DrawActiveScreen(struct PokePicker *picker);
 static void PokePicker_DrawCenteredLines(u8 windowId, const u8 *text, u8 y, const u8 *color, u8 fontId);
 static void PokePicker_DrawDialog(struct PokePicker *picker);
 static void PokePicker_DrawScreen(struct PokePicker *picker);
-static void PokePicker_PrintText(u8 windowId, const u8 *text, u8 x, u8 y, const u8 *color, u8 fontId);
 static void PokePicker_HandleInput(struct PokePicker *picker);
 static void PokePicker_HandleConfigInput(struct PokePicker *picker);
 static void PokePicker_ExitRoot(struct PokePicker *picker);
@@ -901,47 +897,17 @@ static void PokePicker_RestoreObjPalettes(struct PokePicker *picker)
         LoadPalette(picker->savedObjPalette[i], OBJ_PLTT_ID(sPokePickerObjBankOffsets[i]), PLTT_SIZE_4BPP);
 }
 
-static void PokePicker_FillBgRect(u16 tile, u8 x, u8 y, u8 width, u8 height)
-{
-    FillBgTilemapBufferRect(POKE_PICKER_BG, tile, x, y, width, height, POKE_PICKER_BG_PALETTE);
-}
-
-// 1px border around a fill, using the corner tiles for a rounded look.
-static void PokePicker_DrawPanelFilled(u8 x, u8 y, u8 width, u8 height, u16 fill)
-{
-    PokePicker_FillBgRect(fill, x, y, width, height);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_TOP, x + 1, y, width - 2, 1);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_BOTTOM, x + 1, y + height - 1, width - 2, 1);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_LEFT, x, y + 1, 1, height - 2);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_RIGHT, x + width - 1, y + 1, 1, height - 2);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_TOP_LEFT, x, y, 1, 1);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_TOP_RIGHT, x + width - 1, y, 1, 1);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_BOTTOM_LEFT, x, y + height - 1, 1, 1);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_BOTTOM_RIGHT, x + width - 1, y + height - 1, 1, 1);
-}
-
-static void PokePicker_DrawPanel(u8 x, u8 y, u8 width, u8 height)
-{
-    PokePicker_DrawPanelFilled(x, y, width, height, POKE_PICKER_TILE_SURFACE);
-}
-
 // Accepted Task 3 CONFIG layout, unchanged.
 static void PokePicker_DrawLayoutConfig(void)
 {
-    PokePicker_FillBgRect(POKE_PICKER_TILE_GRID, 0, 0, 30, 20);
-
-    // Header: two solid rows plus a one-tile accent line.
-    PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 0, 30, 2);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER_ACCENT, 0, 2, 30, 1);
-
-    // Footer.
-    PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 18, 30, 2);
+    // Grid background, two-row header with a one-tile accent line, and footer.
+    PokePhoneUi_DrawChrome(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE);
 
     // Ficha (summary) panel and the right configuration panel. Row 3 is an
     // 8 px gap below the header; the panels end on row 16, leaving row 17 as
     // an 8 px gap above the footer.
-    PokePicker_DrawPanel(1, 4, 10, 13);
-    PokePicker_DrawPanel(12, 4, 17, 13);
+    PokePhoneUi_DrawPanel(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, 1, 4, 10, 13);
+    PokePhoneUi_DrawPanel(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, 12, 4, 17, 13);
 }
 
 // SPECIES layout: top border row 3 flush under the header, six list rows 4-15,
@@ -953,37 +919,34 @@ static void PokePicker_DrawLayoutSpecies(struct PokePicker *picker)
     u32 trackH = POKE_PICKER_SCROLL_TILE_H * 8;
     u16 maxScroll = (picker->speciesCount > POKE_PICKER_SPECIES_ROWS) ? picker->speciesCount - POKE_PICKER_SPECIES_ROWS : 0;
 
-    PokePicker_FillBgRect(POKE_PICKER_TILE_GRID, 0, 0, 30, 20);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 0, 30, 2);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER_ACCENT, 0, 2, 30, 1);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 18, 30, 2);
+    PokePhoneUi_DrawChrome(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE);
 
     // Top border strip (row 3) and list surface (rows 4-15).
-    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_TOP_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y - 1, 1, 1);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_TOP, POKE_PICKER_LIST_TILE_X + 1, POKE_PICKER_LIST_TILE_Y - 1, POKE_PICKER_LIST_TILE_W - 2, 1);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_TOP_RIGHT, POKE_PICKER_LIST_TILE_X + POKE_PICKER_LIST_TILE_W - 1, POKE_PICKER_LIST_TILE_Y - 1, 1, 1);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_SURFACE, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y, POKE_PICKER_LIST_TILE_W, POKE_PICKER_LIST_TILE_H);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_CORNER_TOP_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y - 1, 1, 1);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_BORDER_TOP, POKE_PICKER_LIST_TILE_X + 1, POKE_PICKER_LIST_TILE_Y - 1, POKE_PICKER_LIST_TILE_W - 2, 1);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_CORNER_TOP_RIGHT, POKE_PICKER_LIST_TILE_X + POKE_PICKER_LIST_TILE_W - 1, POKE_PICKER_LIST_TILE_Y - 1, 1, 1);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_SURFACE, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y, POKE_PICKER_LIST_TILE_W, POKE_PICKER_LIST_TILE_H);
 
     // Focused row fill (inset one tile so the borders stay visible) and cursor.
     if (picker->speciesCount > 0)
     {
         u8 row = POKE_PICKER_LIST_TILE_Y + picker->speciesRow * 2;
-        PokePicker_FillBgRect(POKE_PICKER_TILE_SELECTED, POKE_PICKER_LIST_TILE_X + 1, row, POKE_PICKER_LIST_TILE_W - 2, 2);
-        PokePicker_FillBgRect(POKE_PICKER_TILE_CURSOR_SELECTED, POKE_PICKER_LIST_TILE_X + 1, row, 1, 1);
+        PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_SELECTED, POKE_PICKER_LIST_TILE_X + 1, row, POKE_PICKER_LIST_TILE_W - 2, 2);
+        PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_CURSOR_SELECTED, POKE_PICKER_LIST_TILE_X + 1, row, 1, 1);
     }
 
-    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y, 1, POKE_PICKER_LIST_TILE_H);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_RIGHT, POKE_PICKER_LIST_TILE_X + POKE_PICKER_LIST_TILE_W - 1, POKE_PICKER_LIST_TILE_Y, 1, POKE_PICKER_LIST_TILE_H);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_BORDER_BOTTOM, POKE_PICKER_LIST_TILE_X + 1, POKE_PICKER_LIST_TILE_Y + POKE_PICKER_LIST_TILE_H, POKE_PICKER_LIST_TILE_W - 2, 1);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_CORNER_BOTTOM_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y + POKE_PICKER_LIST_TILE_H, 1, 1);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_BORDER_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y, 1, POKE_PICKER_LIST_TILE_H);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_BORDER_RIGHT, POKE_PICKER_LIST_TILE_X + POKE_PICKER_LIST_TILE_W - 1, POKE_PICKER_LIST_TILE_Y, 1, POKE_PICKER_LIST_TILE_H);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_BORDER_BOTTOM, POKE_PICKER_LIST_TILE_X + 1, POKE_PICKER_LIST_TILE_Y + POKE_PICKER_LIST_TILE_H, POKE_PICKER_LIST_TILE_W - 2, 1);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_CORNER_BOTTOM_LEFT, POKE_PICKER_LIST_TILE_X, POKE_PICKER_LIST_TILE_Y + POKE_PICKER_LIST_TILE_H, 1, 1);
 
     // Scrollbar integrated with the list's right edge: rounded top cap on row
     // 3, track rows 4-15 and bottom cap on row 16 flush with the list border.
     // The thumb uses the track height between caps and keeps the min-8 px/clamp
     // math. A list of six or fewer entries fills the track (no divide by zero).
-    PokePicker_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_TOP, POKE_PICKER_SCROLL_TILE_X, POKE_PICKER_SCROLL_TILE_Y - 1, 1, 1);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_TRACK, POKE_PICKER_SCROLL_TILE_X, POKE_PICKER_SCROLL_TILE_Y, 1, POKE_PICKER_SCROLL_TILE_H);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_CAP, POKE_PICKER_SCROLL_TILE_X, POKE_PICKER_SCROLL_TILE_Y + POKE_PICKER_SCROLL_TILE_H, 1, 1);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_SCROLLBAR_TOP, POKE_PICKER_SCROLL_TILE_X, POKE_PICKER_SCROLL_TILE_Y - 1, 1, 1);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_SCROLLBAR_TRACK, POKE_PICKER_SCROLL_TILE_X, POKE_PICKER_SCROLL_TILE_Y, 1, POKE_PICKER_SCROLL_TILE_H);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_SCROLLBAR_CAP, POKE_PICKER_SCROLL_TILE_X, POKE_PICKER_SCROLL_TILE_Y + POKE_PICKER_SCROLL_TILE_H, 1, 1);
     if (picker->speciesCount > 0)
     {
         u32 thumbH;
@@ -1010,12 +973,12 @@ static void PokePicker_DrawLayoutSpecies(struct PokePicker *picker)
         if (tileY + tiles > POKE_PICKER_SCROLL_TILE_Y + POKE_PICKER_SCROLL_TILE_H)
             tileY = POKE_PICKER_SCROLL_TILE_Y + POKE_PICKER_SCROLL_TILE_H - tiles;
         for (i = 0; i < tiles; i++)
-            PokePicker_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_THUMB, POKE_PICKER_SCROLL_TILE_X, tileY + i, 1, 1);
+            PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_SCROLLBAR_THUMB, POKE_PICKER_SCROLL_TILE_X, tileY + i, 1, 1);
     }
 
     // Ficha panel starts at row 3 too, so both top borders align; its text
     // window and content still start at row 4.
-    PokePicker_DrawPanel(POKE_PICKER_FICHA_TILE_X, 3, 10, 14);
+    PokePhoneUi_DrawPanel(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKE_PICKER_FICHA_TILE_X, 3, 10, 14);
     CopyBgTilemapBufferToVram(POKE_PICKER_BG);
 }
 
@@ -1024,18 +987,15 @@ static void PokePicker_DrawLayoutJump(struct PokePicker *picker)
 {
     u8 i;
 
-    PokePicker_FillBgRect(POKE_PICKER_TILE_GRID, 0, 0, 30, 20);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 0, 30, 2);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER_ACCENT, 0, 2, 30, 1);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 18, 30, 2);
+    PokePhoneUi_DrawChrome(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE);
 
-    PokePicker_DrawPanel(POKE_PICKER_JUMP_TILE_X, POKE_PICKER_JUMP_TILE_Y, POKE_PICKER_JUMP_TILE_W, POKE_PICKER_JUMP_TILE_H);
+    PokePhoneUi_DrawPanel(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKE_PICKER_JUMP_TILE_X, POKE_PICKER_JUMP_TILE_Y, POKE_PICKER_JUMP_TILE_W, POKE_PICKER_JUMP_TILE_H);
 
     for (i = 0; i < POKE_PICKER_JUMP_DIGIT_COUNT; i++)
     {
         u8 cellX = POKE_PICKER_JUMP_DIGIT_TILE_X + i * POKE_PICKER_JUMP_DIGIT_TILE_W;
-        u16 fill = (i == picker->jumpPos) ? POKE_PICKER_TILE_SELECTED : POKE_PICKER_TILE_SURFACE;
-        PokePicker_DrawPanelFilled(cellX, POKE_PICKER_JUMP_DIGIT_TILE_Y, POKE_PICKER_JUMP_DIGIT_TILE_W, POKE_PICKER_JUMP_DIGIT_TILE_H, fill);
+        u16 fill = (i == picker->jumpPos) ? POKEPHONE_UI_TILE_SELECTED : POKEPHONE_UI_TILE_SURFACE;
+        PokePhoneUi_DrawPanelFilled(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, cellX, POKE_PICKER_JUMP_DIGIT_TILE_Y, POKE_PICKER_JUMP_DIGIT_TILE_W, POKE_PICKER_JUMP_DIGIT_TILE_H, fill);
     }
 
     CopyBgTilemapBufferToVram(POKE_PICKER_BG);
@@ -1081,16 +1041,16 @@ static void PokePicker_DrawRows(struct PokePicker *picker)
         u16 tile;
 
         if (i == POKE_PICKER_ROW_ACTIVATE)
-            tile = POKE_PICKER_TILE_PRIMARY;
+            tile = POKEPHONE_UI_TILE_PRIMARY;
         else if (i == picker->cursor)
-            tile = POKE_PICKER_TILE_SELECTED;
+            tile = POKEPHONE_UI_TILE_SELECTED;
         else
-            tile = POKE_PICKER_TILE_SURFACE;
+            tile = POKEPHONE_UI_TILE_SURFACE;
 
-        PokePicker_FillBgRect(tile, POKE_PICKER_PANEL_X, sPokePickerRowY[i], POKE_PICKER_PANEL_W, sPokePickerRowHeight[i]);
+        PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, tile, POKE_PICKER_PANEL_X, sPokePickerRowY[i], POKE_PICKER_PANEL_W, sPokePickerRowHeight[i]);
 
         if (i == picker->cursor)
-            PokePicker_FillBgRect(POKE_PICKER_TILE_CURSOR_SELECTED, POKE_PICKER_PANEL_X, sPokePickerRowY[i], 1, 1);
+            PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_CURSOR_SELECTED, POKE_PICKER_PANEL_X, sPokePickerRowY[i], 1, 1);
     }
 
     CopyBgTilemapBufferToVram(POKE_PICKER_BG);
@@ -1104,19 +1064,14 @@ static void PokePicker_DrawActiveRows(struct PokePicker *picker)
 {
     (void)picker;
 
-    PokePicker_FillBgRect(POKE_PICKER_TILE_PRIMARY, POKE_PICKER_PANEL_X, 5, POKE_PICKER_PANEL_W, 2);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_SURFACE, POKE_PICKER_PANEL_X, 7, POKE_PICKER_PANEL_W, 2);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_SURFACE, POKE_PICKER_PANEL_X, 9, POKE_PICKER_PANEL_W, 2);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_SURFACE, POKE_PICKER_PANEL_X, 11, POKE_PICKER_PANEL_W, 2);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_DANGER, POKE_PICKER_PANEL_X, 13, POKE_PICKER_PANEL_W, 3);
-    PokePicker_FillBgRect(POKE_PICKER_TILE_CURSOR, POKE_PICKER_PANEL_X, 13, 1, 1);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_PRIMARY, POKE_PICKER_PANEL_X, 5, POKE_PICKER_PANEL_W, 2);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_SURFACE, POKE_PICKER_PANEL_X, 7, POKE_PICKER_PANEL_W, 2);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_SURFACE, POKE_PICKER_PANEL_X, 9, POKE_PICKER_PANEL_W, 2);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_SURFACE, POKE_PICKER_PANEL_X, 11, POKE_PICKER_PANEL_W, 2);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_DANGER, POKE_PICKER_PANEL_X, 13, POKE_PICKER_PANEL_W, 3);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_CURSOR, POKE_PICKER_PANEL_X, 13, 1, 1);
 
     CopyBgTilemapBufferToVram(POKE_PICKER_BG);
-}
-
-static void PokePicker_PrintText(u8 windowId, const u8 *text, u8 x, u8 y, const u8 *color, u8 fontId)
-{
-    AddTextPrinterParameterized4(windowId, fontId, x, y, 0, 0, color, TEXT_SKIP_DRAW, text);
 }
 
 static void PokePicker_DrawHeader(struct PokePicker *picker)
@@ -1146,7 +1101,7 @@ static void PokePicker_DrawHeader(struct PokePicker *picker)
         break;
     }
 
-    PokePicker_PrintText(windowId, title, 8, 4, sPokePickerColorsLight, FONT_NORMAL);
+    PokePhoneUi_Print(windowId, title, 8, 4, sPokePickerColorsLight, FONT_NORMAL);
 
     if (picker->screen == POKE_PICKER_SPECIES)
     {
@@ -1190,7 +1145,7 @@ static void PokePicker_DrawHeader(struct PokePicker *picker)
     if (right != NULL)
     {
         x = 232 - GetStringWidth(FONT_NORMAL, right, 0);
-        PokePicker_PrintText(windowId, right, x, 4, sPokePickerColorsLight, FONT_NORMAL);
+        PokePhoneUi_Print(windowId, right, x, 4, sPokePickerColorsLight, FONT_NORMAL);
     }
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
@@ -1213,32 +1168,32 @@ static void PokePicker_DrawFooter(struct PokePicker *picker)
     case POKE_PICKER_SPECIES:
         // A PICK ... SELECT JUMP ... B BACK
         BlitBitmapToWindow(windowId, sPokePickerAButtonGfx, 8, 4, 8, 8);
-        PokePicker_PrintText(windowId, gText_PokePickerActionPick, 20, 0, sPokePickerColorsLight, FONT_NARROW);
+        PokePhoneUi_Print(windowId, gText_PokePickerActionPick, 20, 0, sPokePickerColorsLight, FONT_NARROW);
 
         BlitBitmapToWindow(windowId, sPokePickerSelectButtonGfx, 96, 0, 24, 16);
-        PokePicker_PrintText(windowId, gText_PokePickerActionJump, 124, 0, sPokePickerColorsLight, FONT_NARROW);
+        PokePhoneUi_Print(windowId, gText_PokePickerActionJump, 124, 0, sPokePickerColorsLight, FONT_NARROW);
 
         x = 232 - GetStringWidth(FONT_NARROW, gText_PokePickerActionBack, 0);
         BlitBitmapToWindow(windowId, sPokePickerBButtonGfx, x - 12, 4, 8, 8);
-        PokePicker_PrintText(windowId, gText_PokePickerActionBack, x, 0, sPokePickerColorsLight, FONT_NARROW);
+        PokePhoneUi_Print(windowId, gText_PokePickerActionBack, x, 0, sPokePickerColorsLight, FONT_NARROW);
         break;
     case POKE_PICKER_JUMP:
         // A CONFIRM ... B CANCEL
         BlitBitmapToWindow(windowId, sPokePickerAButtonGfx, 8, 4, 8, 8);
-        PokePicker_PrintText(windowId, gText_PokePickerActionConfirm, 20, 0, sPokePickerColorsLight, FONT_NARROW);
+        PokePhoneUi_Print(windowId, gText_PokePickerActionConfirm, 20, 0, sPokePickerColorsLight, FONT_NARROW);
 
         x = 232 - GetStringWidth(FONT_NARROW, gText_PokePickerActionCancel, 0);
         BlitBitmapToWindow(windowId, sPokePickerBButtonGfx, x - 12, 4, 8, 8);
-        PokePicker_PrintText(windowId, gText_PokePickerActionCancel, x, 0, sPokePickerColorsLight, FONT_NARROW);
+        PokePhoneUi_Print(windowId, gText_PokePickerActionCancel, x, 0, sPokePickerColorsLight, FONT_NARROW);
         break;
     case POKE_PICKER_ACTIVE:
         // A DEACTIVATE ... B BACK
         BlitBitmapToWindow(windowId, sPokePickerAButtonGfx, 8, 4, 8, 8);
-        PokePicker_PrintText(windowId, gText_PokePickerActionDeactivate, 20, 0, sPokePickerColorsLight, FONT_NARROW);
+        PokePhoneUi_Print(windowId, gText_PokePickerActionDeactivate, 20, 0, sPokePickerColorsLight, FONT_NARROW);
 
         x = 232 - GetStringWidth(FONT_NARROW, gText_PokePickerActionBack, 0);
         BlitBitmapToWindow(windowId, sPokePickerBButtonGfx, x - 12, 4, 8, 8);
-        PokePicker_PrintText(windowId, gText_PokePickerActionBack, x, 0, sPokePickerColorsLight, FONT_NARROW);
+        PokePhoneUi_Print(windowId, gText_PokePickerActionBack, x, 0, sPokePickerColorsLight, FONT_NARROW);
         break;
     case POKE_PICKER_WARNING:
     case POKE_PICKER_CONFIRM_DEACTIVATE:
@@ -1246,11 +1201,11 @@ static void PokePicker_DrawFooter(struct PokePicker *picker)
         groupX = 24 + 4 + GetStringWidth(FONT_NARROW, gText_PokePickerActionConfirm, 0);
         groupX = 120 - groupX / 2;
         BlitBitmapToWindow(windowId, sPokePickerAButtonGfx, groupX, 4, 8, 8);
-        PokePicker_PrintText(windowId, gText_PokePickerActionConfirm, groupX + 12, 0, sPokePickerColorsLight, FONT_NARROW);
+        PokePhoneUi_Print(windowId, gText_PokePickerActionConfirm, groupX + 12, 0, sPokePickerColorsLight, FONT_NARROW);
 
         x = 232 - GetStringWidth(FONT_NARROW, gText_PokePickerActionCancel, 0);
         BlitBitmapToWindow(windowId, sPokePickerBButtonGfx, x - 12, 4, 8, 8);
-        PokePicker_PrintText(windowId, gText_PokePickerActionCancel, x, 0, sPokePickerColorsLight, FONT_NARROW);
+        PokePhoneUi_Print(windowId, gText_PokePickerActionCancel, x, 0, sPokePickerColorsLight, FONT_NARROW);
         break;
     case POKE_PICKER_MESSAGE:
         // A/B RETURN [TO FIELD]
@@ -1259,22 +1214,22 @@ static void PokePicker_DrawFooter(struct PokePicker *picker)
         else
             text = gText_PokePickerReturn;
         x = 120 - GetStringWidth(FONT_NARROW, text, 0) / 2;
-        PokePicker_PrintText(windowId, text, x, 0, sPokePickerColorsLight, FONT_NARROW);
+        PokePhoneUi_Print(windowId, text, x, 0, sPokePickerColorsLight, FONT_NARROW);
         break;
     case POKE_PICKER_CONFIG:
     default:
         // A SELECT ... D-PAD CHANGE ... B BACK
         BlitBitmapToWindow(windowId, sPokePickerAButtonGfx, 8, 4, 8, 8);
-        PokePicker_PrintText(windowId, gText_PokePickerActionSelect, 20, 0, sPokePickerColorsLight, FONT_NARROW);
+        PokePhoneUi_Print(windowId, gText_PokePickerActionSelect, 20, 0, sPokePickerColorsLight, FONT_NARROW);
 
         groupX = 24 + 4 + GetStringWidth(FONT_NARROW, gText_PokePickerChangeShort, 0);
         groupX = 120 - groupX / 2;
         BlitBitmapToWindow(windowId, sPokePickerDPadButtonGfx, groupX, 4, 24, 8);
-        PokePicker_PrintText(windowId, gText_PokePickerChangeShort, groupX + 28, 0, sPokePickerColorsLight, FONT_NARROW);
+        PokePhoneUi_Print(windowId, gText_PokePickerChangeShort, groupX + 28, 0, sPokePickerColorsLight, FONT_NARROW);
 
         x = 232 - GetStringWidth(FONT_NARROW, gText_PokePickerActionBack, 0);
         BlitBitmapToWindow(windowId, sPokePickerBButtonGfx, x - 12, 4, 8, 8);
-        PokePicker_PrintText(windowId, gText_PokePickerActionBack, x, 0, sPokePickerColorsLight, FONT_NARROW);
+        PokePhoneUi_Print(windowId, gText_PokePickerActionBack, x, 0, sPokePickerColorsLight, FONT_NARROW);
         break;
     }
 
@@ -1303,11 +1258,11 @@ static void PokePicker_DrawCardContent(struct PokePicker *picker, u8 windowId, u
     StringCopy(gStringVar1, gText_PokePickerNoPrefix);
     StringAppend(gStringVar1, gStringVar2);
     x = 40 - GetStringWidth(FONT_SMALL, gStringVar1, 0) / 2;
-    PokePicker_PrintText(windowId, gStringVar1, x, 0, sPokePickerColorsDark, FONT_SMALL);
+    PokePhoneUi_Print(windowId, gStringVar1, x, 0, sPokePickerColorsDark, FONT_SMALL);
 
     // Name centred in the card (window-local centre x=40) at screen y=104.
     x = 40 - GetStringWidth(FONT_SMALL, gSpeciesNames[species], 0) / 2;
-    PokePicker_PrintText(windowId, gSpeciesNames[species], x, 72, sPokePickerColorsDark, FONT_SMALL);
+    PokePhoneUi_Print(windowId, gSpeciesNames[species], x, 72, sPokePickerColorsDark, FONT_SMALL);
 }
 
 static void PokePicker_DrawConfigScreen(struct PokePicker *picker)
@@ -1341,7 +1296,7 @@ static void PokePicker_DrawConfigScreen(struct PokePicker *picker)
         {
             value = gText_PokePickerActivate;
             x = 68 - GetStringWidth(FONT_NORMAL, value, 0) / 2;
-            PokePicker_PrintText(panelWindow, value, x, y + 4, sPokePickerColorsLight, FONT_NORMAL);
+            PokePhoneUi_Print(panelWindow, value, x, y + 4, sPokePickerColorsLight, FONT_NORMAL);
             continue;
         }
 
@@ -1376,9 +1331,9 @@ static void PokePicker_DrawConfigScreen(struct PokePicker *picker)
         if (value == NULL)
             continue;
 
-        PokePicker_PrintText(panelWindow, sPokePickerRowLabels[i], 16, y, sPokePickerColorsDark, FONT_NORMAL);
+        PokePhoneUi_Print(panelWindow, sPokePickerRowLabels[i], 16, y, sPokePickerColorsDark, FONT_NORMAL);
         x = 128 - GetStringWidth(FONT_NORMAL, value, 0);
-        PokePicker_PrintText(panelWindow, value, x, y, sPokePickerColorsDark, FONT_NORMAL);
+        PokePhoneUi_Print(panelWindow, value, x, y, sPokePickerColorsDark, FONT_NORMAL);
     }
 
     CopyWindowToVram(cardWindow, COPYWIN_FULL);
@@ -1418,10 +1373,10 @@ static void PokePicker_DrawActiveScreen(struct PokePicker *picker)
     else
         header = gText_PokePickerNextEncounter;
     x = POKE_PICKER_ACTIVE_CENTRE_X - GetStringWidth(FONT_NARROW, header, 0) / 2;
-    PokePicker_PrintText(panelWindow, header, x, POKE_PICKER_ACTIVE_HEADER_Y, sPokePickerColorsLight, FONT_NARROW);
+    PokePhoneUi_Print(panelWindow, header, x, POKE_PICKER_ACTIVE_HEADER_Y, sPokePickerColorsLight, FONT_NARROW);
 
     // LEVEL (y7-8).
-    PokePicker_PrintText(panelWindow, gText_PokePickerLevel, 16, POKE_PICKER_ACTIVE_ROW_Y, sPokePickerColorsDark, FONT_NORMAL);
+    PokePhoneUi_Print(panelWindow, gText_PokePickerLevel, 16, POKE_PICKER_ACTIVE_ROW_Y, sPokePickerColorsDark, FONT_NORMAL);
     if (config.level == WILD_OVERRIDE_NATURAL_LEVEL)
         value = gText_PokePickerNatural;
     else
@@ -1430,24 +1385,24 @@ static void PokePicker_DrawActiveScreen(struct PokePicker *picker)
         value = gStringVar1;
     }
     x = 128 - GetStringWidth(FONT_NORMAL, value, 0);
-    PokePicker_PrintText(panelWindow, value, x, POKE_PICKER_ACTIVE_ROW_Y, sPokePickerColorsDark, FONT_NORMAL);
+    PokePhoneUi_Print(panelWindow, value, x, POKE_PICKER_ACTIVE_ROW_Y, sPokePickerColorsDark, FONT_NORMAL);
 
     // MODE (y9-10).
-    PokePicker_PrintText(panelWindow, gText_PokePickerMode, 16, POKE_PICKER_ACTIVE_ROW_Y + 16, sPokePickerColorsDark, FONT_NORMAL);
+    PokePhoneUi_Print(panelWindow, gText_PokePickerMode, 16, POKE_PICKER_ACTIVE_ROW_Y + 16, sPokePickerColorsDark, FONT_NORMAL);
     value = (config.mode == WILD_OVERRIDE_PERSISTENT) ? gText_PokePickerPersistent : gText_PokePickerOnce;
     x = 128 - GetStringWidth(FONT_NORMAL, value, 0);
-    PokePicker_PrintText(panelWindow, value, x, POKE_PICKER_ACTIVE_ROW_Y + 16, sPokePickerColorsDark, FONT_NORMAL);
+    PokePhoneUi_Print(panelWindow, value, x, POKE_PICKER_ACTIVE_ROW_Y + 16, sPokePickerColorsDark, FONT_NORMAL);
 
     // SHINY (y11-12).
-    PokePicker_PrintText(panelWindow, gText_PokePickerShiny, 16, POKE_PICKER_ACTIVE_ROW_Y + 32, sPokePickerColorsDark, FONT_NORMAL);
+    PokePhoneUi_Print(panelWindow, gText_PokePickerShiny, 16, POKE_PICKER_ACTIVE_ROW_Y + 32, sPokePickerColorsDark, FONT_NORMAL);
     value = (config.shiny == WILD_OVERRIDE_SHINY_FORCED) ? gText_PokePickerForced : gText_PokePickerNatural;
     x = 128 - GetStringWidth(FONT_NORMAL, value, 0);
-    PokePicker_PrintText(panelWindow, value, x, POKE_PICKER_ACTIVE_ROW_Y + 32, sPokePickerColorsDark, FONT_NORMAL);
+    PokePhoneUi_Print(panelWindow, value, x, POKE_PICKER_ACTIVE_ROW_Y + 32, sPokePickerColorsDark, FONT_NORMAL);
 
     // DEACTIVATE button (y13-15), light text.
     value = gText_PokePickerDeactivateButton;
     x = POKE_PICKER_ACTIVE_CENTRE_X - GetStringWidth(FONT_NORMAL, value, 0) / 2;
-    PokePicker_PrintText(panelWindow, value, x, POKE_PICKER_ACTIVE_BUTTON_Y, sPokePickerColorsLight, FONT_NORMAL);
+    PokePhoneUi_Print(panelWindow, value, x, POKE_PICKER_ACTIVE_BUTTON_Y, sPokePickerColorsLight, FONT_NORMAL);
 
     CopyWindowToVram(cardWindow, COPYWIN_FULL);
     CopyWindowToVram(panelWindow, COPYWIN_FULL);
@@ -1478,8 +1433,8 @@ static void PokePicker_DrawSpeciesScreen(struct PokePicker *picker)
 
         natNum = PokePicker_GetNatNumFromIndex(picker, index);
         ConvertIntToDecimalStringN(gStringVar1, natNum, STR_CONV_MODE_LEADING_ZEROS, 3);
-        PokePicker_PrintText(listWindow, gStringVar1, POKE_PICKER_LIST_NUMBER_X, POKE_PICKER_ROW_Y(i), sPokePickerColorsDark, FONT_NORMAL);
-        PokePicker_PrintText(listWindow, gSpeciesNames[NationalPokedexNumToSpecies(natNum)], POKE_PICKER_LIST_NAME_X, POKE_PICKER_ROW_Y(i), sPokePickerColorsDark, FONT_NORMAL);
+        PokePhoneUi_Print(listWindow, gStringVar1, POKE_PICKER_LIST_NUMBER_X, POKE_PICKER_ROW_Y(i), sPokePickerColorsDark, FONT_NORMAL);
+        PokePhoneUi_Print(listWindow, gSpeciesNames[NationalPokedexNumToSpecies(natNum)], POKE_PICKER_LIST_NAME_X, POKE_PICKER_ROW_Y(i), sPokePickerColorsDark, FONT_NORMAL);
     }
 
     // Ficha shows the focused species.
@@ -1506,17 +1461,17 @@ static void PokePicker_DrawJumpScreen(struct PokePicker *picker)
     for (i = 0; i < POKE_PICKER_JUMP_DIGIT_COUNT; i++)
     {
         ConvertIntToDecimalStringN(gStringVar1, picker->jumpDigits[i], STR_CONV_MODE_LEADING_ZEROS, 1);
-        PokePicker_PrintText(windowId, gStringVar1, 52 + i * POKE_PICKER_JUMP_DIGIT_SPACING, POKE_PICKER_JUMP_DIGIT_Y, sPokePickerColorsDark, FONT_NORMAL);
+        PokePhoneUi_Print(windowId, gStringVar1, 52 + i * POKE_PICKER_JUMP_DIGIT_SPACING, POKE_PICKER_JUMP_DIGIT_Y, sPokePickerColorsDark, FONT_NORMAL);
     }
 
     // Up/down arrows on the focused digit cell.
     x = 56 + picker->jumpPos * POKE_PICKER_JUMP_DIGIT_SPACING - 4;
-    PokePicker_PrintText(windowId, gText_PokePickerArrowUp, x, POKE_PICKER_JUMP_ARROW_UP_Y, sPokePickerColorsDark, FONT_SMALL);
-    PokePicker_PrintText(windowId, gText_PokePickerArrowDown, x, POKE_PICKER_JUMP_ARROW_DOWN_Y, sPokePickerColorsDark, FONT_SMALL);
+    PokePhoneUi_Print(windowId, gText_PokePickerArrowUp, x, POKE_PICKER_JUMP_ARROW_UP_Y, sPokePickerColorsDark, FONT_SMALL);
+    PokePhoneUi_Print(windowId, gText_PokePickerArrowDown, x, POKE_PICKER_JUMP_ARROW_DOWN_Y, sPokePickerColorsDark, FONT_SMALL);
 
     name = gSpeciesNames[NationalPokedexNumToSpecies(natNum)];
     x = 88 - GetStringWidth(FONT_NORMAL, name, 0) / 2;
-    PokePicker_PrintText(windowId, name, x, POKE_PICKER_JUMP_NAME_Y, sPokePickerColorsDark, FONT_NORMAL);
+    PokePhoneUi_Print(windowId, name, x, POKE_PICKER_JUMP_NAME_Y, sPokePickerColorsDark, FONT_NORMAL);
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
 }
@@ -1547,7 +1502,7 @@ static void PokePicker_DrawCenteredLines(u8 windowId, const u8 *text, u8 y, cons
         if (*p == CHAR_NEWLINE)
             p++;
 
-        PokePicker_PrintText(windowId, line, POKE_PICKER_DIALOG_CENTRE_X - GetStringWidth(fontId, line, 0) / 2, lineY, color, fontId);
+        PokePhoneUi_Print(windowId, line, POKE_PICKER_DIALOG_CENTRE_X - GetStringWidth(fontId, line, 0) / 2, lineY, color, fontId);
         lineY += 16;
     }
 }
@@ -1587,8 +1542,8 @@ static void PokePicker_DrawDialog(struct PokePicker *picker)
 
     // Replace the parent panels with the plain background so the compact modal
     // does not float over empty frames (R36).
-    PokePicker_FillBgRect(POKE_PICKER_TILE_GRID, 1, 4, 28, 13);
-    PokePicker_DrawPanel(POKE_PICKER_DIALOG_TILE_X, POKE_PICKER_DIALOG_TILE_Y, POKE_PICKER_DIALOG_TILE_W, POKE_PICKER_DIALOG_TILE_H);
+    PokePhoneUi_FillRect(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKEPHONE_UI_TILE_GRID, 1, 4, 28, 13);
+    PokePhoneUi_DrawPanel(POKE_PICKER_BG, POKE_PICKER_BG_PALETTE, POKE_PICKER_DIALOG_TILE_X, POKE_PICKER_DIALOG_TILE_Y, POKE_PICKER_DIALOG_TILE_W, POKE_PICKER_DIALOG_TILE_H);
     CopyBgTilemapBufferToVram(POKE_PICKER_BG);
 
     if (messageWindow == WINDOW_NONE)
@@ -1617,7 +1572,7 @@ static void PokePicker_DrawDialog(struct PokePicker *picker)
     if (title != NULL)
     {
         x = POKE_PICKER_DIALOG_CENTRE_X - GetStringWidth(FONT_NORMAL, title, 0) / 2;
-        PokePicker_PrintText(messageWindow, title, x, POKE_PICKER_DIALOG_TITLE_Y, color, FONT_NORMAL);
+        PokePhoneUi_Print(messageWindow, title, x, POKE_PICKER_DIALOG_TITLE_Y, color, FONT_NORMAL);
     }
 
     // Body.
@@ -1640,7 +1595,7 @@ static void PokePicker_DrawDialog(struct PokePicker *picker)
                 config.species = SPECIES_BULBASAUR;
             name = gSpeciesNames[config.species];
             x = POKE_PICKER_DIALOG_CENTRE_X - GetStringWidth(FONT_NORMAL, name, 0) / 2;
-            PokePicker_PrintText(messageWindow, name, x, POKE_PICKER_DIALOG_NAME_Y, sPokePickerColorsDark, FONT_NORMAL);
+            PokePhoneUi_Print(messageWindow, name, x, POKE_PICKER_DIALOG_NAME_Y, sPokePickerColorsDark, FONT_NORMAL);
         }
         break;
     }
@@ -2700,8 +2655,8 @@ void CB2_OpenPokePicker(void)
         SetBgTilemapBuffer(POKE_PICKER_BG, sPokePicker->bgTilemap);
 
         // Unified PokePhone UI tileset into BG charblock 0 and BG palette bank 0.
-        LZ77UnCompVram(gPokePhoneUiTiles, (void *)VRAM);
-        LoadPalette(gPokePhoneUiPal, BG_PLTT_ID(POKE_PICKER_BG_PALETTE), PLTT_SIZE_4BPP);
+        PokePhoneUi_LoadTiles();
+        PokePhoneUi_LoadBgPalette(POKE_PICKER_BG_PALETTE);
         // Text palette for the BG1 window.
         LoadPalette(GetOverworldTextboxPalettePtr(), BG_PLTT_ID(POKE_PICKER_TEXT_PALETTE), PLTT_SIZE_4BPP);
         PokePicker_DrawLayoutConfig();
