@@ -425,10 +425,12 @@ static void Phone_DrawFooter(void)
     else
     {
         StringExpandPlaceholders(gStringVar4, gText_PokePhoneFooterOpen);
-        PokePhoneUi_Print(windowId, gStringVar4, 8, 0, sPhoneColorsLight, FONT_NORMAL);
+        PokePhoneUi_BlitButton(windowId, POKEPHONE_UI_BUTTON_A, 8, 4);
+        PokePhoneUi_Print(windowId, gStringVar4, 20, 0, sPhoneColorsLight, FONT_NORMAL);
 
         StringExpandPlaceholders(gStringVar4, gText_PokePhoneFooterClose);
         x = 232 - GetStringWidth(FONT_NORMAL, gStringVar4, 0);
+        PokePhoneUi_BlitButton(windowId, POKEPHONE_UI_BUTTON_B, x - 12, 4);
         PokePhoneUi_Print(windowId, gStringVar4, x, 0, sPhoneColorsLight, FONT_NORMAL);
     }
 

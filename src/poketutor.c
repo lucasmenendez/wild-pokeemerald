@@ -1052,42 +1052,13 @@ static void Tutor_DrawTeam(struct PokeTutor *tutor)
 
 static void Tutor_DrawSheetScrollbar(struct PokeTutor *tutor)
 {
-    u16 maxScroll = (tutor->moveCount > TUTOR_LIST_ROWS) ? tutor->moveCount - TUTOR_LIST_ROWS : 0;
-    u32 trackTop = TUTOR_SCROLL_TILE_Y * 8;
-    u32 trackH = TUTOR_SCROLL_TILE_H * 8;
-    u32 thumbH;
-    u32 thumbY;
-    u8 thumbTileY;
-
-    PokePhoneUi_FillRect(TUTOR_BG, TUTOR_BG_PALETTE, POKEPHONE_UI_TILE_SCROLLBAR_TOP, TUTOR_SCROLL_TILE_X, TUTOR_SCROLL_TILE_Y - 1, 1, 1);
-    PokePhoneUi_FillRect(TUTOR_BG, TUTOR_BG_PALETTE, POKEPHONE_UI_TILE_SCROLLBAR_TRACK, TUTOR_SCROLL_TILE_X, TUTOR_SCROLL_TILE_Y, 1, TUTOR_SCROLL_TILE_H);
-    PokePhoneUi_FillRect(TUTOR_BG, TUTOR_BG_PALETTE, POKEPHONE_UI_TILE_SCROLLBAR_CAP, TUTOR_SCROLL_TILE_X, TUTOR_SCROLL_TILE_Y + TUTOR_SCROLL_TILE_H, 1, 1);
-
-    if (tutor->moveCount == 0)
-        return;
-
-    if (maxScroll == 0)
-    {
-        thumbH = trackH;
-        thumbY = trackTop;
-    }
-    else
-    {
-        thumbH = trackH * TUTOR_LIST_ROWS / tutor->moveCount;
-        if (thumbH < TUTOR_SCROLL_MIN_THUMB)
-            thumbH = TUTOR_SCROLL_MIN_THUMB;
-        thumbY = trackTop + (trackH - thumbH) * tutor->listScroll / maxScroll;
-    }
-
-    thumbTileY = thumbY / 8;
-    if (thumbTileY < TUTOR_SCROLL_TILE_Y)
-        thumbTileY = TUTOR_SCROLL_TILE_Y;
-    if (thumbTileY > TUTOR_SCROLL_TILE_Y + TUTOR_SCROLL_TILE_H - 1)
-        thumbTileY = TUTOR_SCROLL_TILE_Y + TUTOR_SCROLL_TILE_H - 1;
-
     // A single thumb tile: the track already shows the travel, and repeating
     // the pill tile looks like several indicators.
-    PokePhoneUi_FillRect(TUTOR_BG, TUTOR_BG_PALETTE, POKEPHONE_UI_TILE_SCROLLBAR_THUMB, TUTOR_SCROLL_TILE_X, thumbTileY, 1, 1);
+    PokePhoneUi_DrawScrollbar(TUTOR_BG, TUTOR_BG_PALETTE,
+                              TUTOR_SCROLL_TILE_X, TUTOR_SCROLL_TILE_Y,
+                              TUTOR_SCROLL_TILE_H, tutor->moveCount,
+                              tutor->listScroll, TUTOR_LIST_ROWS,
+                              TUTOR_SCROLL_MIN_THUMB, TRUE);
 }
 
 static void Tutor_DrawSheet(struct PokeTutor *tutor)

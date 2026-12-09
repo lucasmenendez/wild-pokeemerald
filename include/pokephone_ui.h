@@ -44,6 +44,16 @@ enum PokePhoneUiTile
     // uses BG0 tiles from 0x40 upward.
 };
 
+// Native controller button icons blitted into a window. Their art lives in the
+// engine's own UI assets; pixel index 0 is transparent (palette 15).
+enum PokePhoneUiButton
+{
+    POKEPHONE_UI_BUTTON_A,
+    POKEPHONE_UI_BUTTON_B,
+    POKEPHONE_UI_BUTTON_SELECT,
+    POKEPHONE_UI_BUTTON_DPAD,
+};
+
 void PokePhoneUi_LoadTiles(void);
 void PokePhoneUi_LoadBgPalette(u8 paletteSlot);
 void PokePhoneUi_FillRect(u8 bg, u8 palette, u16 tile, u8 x, u8 y, u8 w, u8 h);
@@ -52,5 +62,15 @@ void PokePhoneUi_DrawPanelFilled(u8 bg, u8 palette, u8 x, u8 y, u8 w, u8 h, u16 
 void PokePhoneUi_DrawPanel(u8 bg, u8 palette, u8 x, u8 y, u8 w, u8 h);
 void PokePhoneUi_Print(u8 windowId, const u8 *text, u8 x, u8 y, const u8 *colors, u8 fontId);
 void PokePhoneUi_PrintCentered(u8 windowId, const u8 *text, u8 y, const u8 *colors, u8 fontId);
+void PokePhoneUi_BlitButton(u8 windowId, u8 button, u8 x, u8 y);
+
+// Vertical scrollbar: top cap above the track, `trackTileH` track tiles and the
+// bottom cap below them. The thumb keeps the engine's min-height and clamp
+// math; `singleTileThumb` collapses it to one tile (Tutor) instead of as many
+// tiles as its height needs (Picker).
+void PokePhoneUi_DrawScrollbar(u8 bg, u8 palette, u8 x, u8 topTileY,
+                               u8 trackTileH, u16 itemCount, u16 scroll,
+                               u8 visibleRows, u8 minThumbPx,
+                               bool8 singleTileThumb);
 
 #endif // GUARD_POKEPHONE_UI_H

@@ -12,9 +12,10 @@ const u8 gText_PokePhoneAppOptions[] = _("Options");
 const u8 gText_PokePhoneAppPokePills[] = _("PokePills");
 const u8 gText_PokePhoneAppTutor[] = _("Tutor");
 
-// Home footer and defensive empty state.
-const u8 gText_PokePhoneFooterOpen[] = _("{A_BUTTON} OPEN");
-const u8 gText_PokePhoneFooterClose[] = _("{B_BUTTON} CLOSE");
+// Home footer and defensive empty state. The A/B glyphs are native button
+// icons blitted by Phone_DrawFooter, so the strings carry the labels only.
+const u8 gText_PokePhoneFooterOpen[] = _("OPEN");
+const u8 gText_PokePhoneFooterClose[] = _("CLOSE");
 const u8 gText_PokePhoneEmpty[] = _("No apps installed.");
 
 // Options (Option Plus in PokePhone mode).

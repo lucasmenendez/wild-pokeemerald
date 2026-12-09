@@ -7,6 +7,7 @@
 #include "pokephone.h"
 #include "pokephone_ui.h"
 #include "text.h"
+#include "window.h"
 
 void PokePhoneUi_LoadTiles(void)
 {
@@ -60,4 +61,73 @@ void PokePhoneUi_PrintCentered(u8 windowId, const u8 *text, u8 y, const u8 *colo
     s32 width = GetStringWidth(fontId, text, 0);
 
     PokePhoneUi_Print(windowId, text, (width < 240) ? (240 - width) / 2 : 0, y, colors, fontId);
+}
+
+// Native controller button icons, reused from the engine's own UI assets.
+// They are blitted into the text window and use palette 15; pixel index 0 is
+// transparent, exactly like their use in src/ui_stat_editor.c.
+static const u8 sPokePhoneUiAButtonGfx[] = INCBIN_U8("graphics/ui_menu/a_button.4bpp");
+static const u8 sPokePhoneUiBButtonGfx[] = INCBIN_U8("graphics/ui_menu/b_button.4bpp");
+static const u8 sPokePhoneUiSelectButtonGfx[] = INCBIN_U8("graphics/summary_screen/select_button.4bpp");
+static const u8 sPokePhoneUiDPadButtonGfx[] = INCBIN_U8("graphics/ui_menu/dpad_button.4bpp");
+
+void PokePhoneUi_BlitButton(u8 windowId, u8 button, u8 x, u8 y)
+{
+    switch (button)
+    {
+    case POKEPHONE_UI_BUTTON_A:
+        BlitBitmapToWindow(windowId, sPokePhoneUiAButtonGfx, x, y, 8, 8);
+        break;
+    case POKEPHONE_UI_BUTTON_B:
+        BlitBitmapToWindow(windowId, sPokePhoneUiBButtonGfx, x, y, 8, 8);
+        break;
+    case POKEPHONE_UI_BUTTON_SELECT:
+        BlitBitmapToWindow(windowId, sPokePhoneUiSelectButtonGfx, x, y, 24, 16);
+        break;
+    case POKEPHONE_UI_BUTTON_DPAD:
+        BlitBitmapToWindow(windowId, sPokePhoneUiDPadButtonGfx, x, y, 24, 8);
+        break;
+    }
+}
+
+void PokePhoneUi_DrawScrollbar(u8 bg, u8 palette, u8 x, u8 topTileY,
+                               u8 trackTileH, u16 itemCount, u16 scroll,
+                               u8 visibleRows, u8 minThumbPx,
+                               bool8 singleTileThumb)
+{
+    u32 trackTop = topTileY * 8;
+    u32 trackH = trackTileH * 8;
+    u16 maxScroll = (itemCount > visibleRows) ? itemCount - visibleRows : 0;
+    u32 thumbH;
+    u32 thumbY;
+    u8 thumbTileY;
+    u8 tiles;
+    u8 i;
+
+    PokePhoneUi_FillRect(bg, palette, POKEPHONE_UI_TILE_SCROLLBAR_TOP, x, topTileY - 1, 1, 1);
+    PokePhoneUi_FillRect(bg, palette, POKEPHONE_UI_TILE_SCROLLBAR_TRACK, x, topTileY, 1, trackTileH);
+    PokePhoneUi_FillRect(bg, palette, POKEPHONE_UI_TILE_SCROLLBAR_CAP, x, topTileY + trackTileH, 1, 1);
+
+    if (itemCount == 0)
+        return;
+
+    if (maxScroll == 0)
+    {
+        thumbH = trackH;
+        thumbY = trackTop;
+    }
+    else
+    {
+        thumbH = trackH * visibleRows / itemCount;
+        if (thumbH < minThumbPx)
+            thumbH = minThumbPx;
+        thumbY = trackTop + (trackH - thumbH) * scroll / maxScroll;
+    }
+
+    thumbTileY = thumbY / 8;
+    tiles = singleTileThumb ? 1 : (thumbH + 7) / 8;
+    if (thumbTileY + tiles > topTileY + trackTileH)
+        thumbTileY = topTileY + trackTileH - tiles;
+    for (i = 0; i < tiles; i++)
+        PokePhoneUi_FillRect(bg, palette, POKEPHONE_UI_TILE_SCROLLBAR_THUMB, x, thumbTileY + i, 1, 1);
 }
