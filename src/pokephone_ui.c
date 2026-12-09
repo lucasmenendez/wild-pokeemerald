@@ -95,7 +95,12 @@ void PokePhoneUi_DrawScrollbar(u8 bg, u8 palette, u8 x, u8 topTileY,
                                u8 visibleRows, u8 minThumbPx,
                                bool8 singleTileThumb)
 {
-    u32 trackTop = topTileY * 8;
+    u32 trackTop;
+
+    if (topTileY == 0)
+        return;
+
+    trackTop = topTileY * 8;
     u32 trackH = trackTileH * 8;
     u16 maxScroll = (itemCount > visibleRows) ? itemCount - visibleRows : 0;
     u32 thumbH;

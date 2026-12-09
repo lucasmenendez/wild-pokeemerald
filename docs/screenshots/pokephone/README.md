@@ -17,6 +17,7 @@ Captured from the unified-graphics build (`refactor/pokephone-graphics`).
 | `start-menu.png` | START menu with the `PokePhone` entry. |
 | `start-hud-hidden.png` | START open: the HUD is hidden. |
 | `field-hud.png` | Field with the 12 px HUD (B bar, phone, pill, counter 3). |
+| `item-icon.png` / `@4x` | Key Items pocket with the new 24 × 24 PokePhone bag icon (B palette). |
 | `preview-vs-ingame.png` | Historical v1 comparison (old icon art); kept as a dated reference. |
 
 The design previews live in `docs/specs/pokephone-ui/previews/`.

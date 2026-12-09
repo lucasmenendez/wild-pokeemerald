@@ -4,7 +4,7 @@
 // PokePhone HUD: a 240x12 strip drawn with 12 OBJ sprites.
 //
 // Sprite budget: 7 x 32x16 + 1 x 16x16 + 4 x 8x8 = 12 OAM entries.
-// Tile budget: 7*16 + 8 + 4 = 124 tiles (3968 B) for the bar/end, phone, ball,
+// Tile budget: 7*8 + 4 + 4 = 64 tiles (2048 B) for the bar/end, phone, ball,
 // pill and digit; animation frames reuse the allocated tile. Well inside OBJ
 // VRAM.
 // The whole HUD shares one tagged sprite palette (POKEPHONE_HUD_PALETTE_TAG)

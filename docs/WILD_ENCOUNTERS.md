@@ -182,7 +182,7 @@ preserve RAM; that is expected and not a save-format change.
 
 ## Assets
 
-Original UI art lives under `graphics/pokepicker/`:
+Original UI art lives under `graphics/pokephone/`:
 
 | File | Purpose |
 |---|---|
@@ -199,7 +199,7 @@ Shared resources are reused, not duplicated: Pokémon front sprites through the
 engine (`graphics/pokemon/`), type labels from `graphics/types/` through
 `gMoveTypes_Gfx`/`gMoveTypes_Pal`, and the A/B/SELECT/D-pad icons from
 `graphics/ui_menu/` and `graphics/summary_screen/` as documented in
-`graphics/pokepicker/CREDITS.md`. PokePicker uses its own BG palette bank and
+`graphics/pokephone/CREDITS.md`. PokePicker uses its own BG palette bank and
 reserves OBJ banks 0 (Pokémon) and 10/11/12 (types), saving and restoring them
 on entry and exit.
 

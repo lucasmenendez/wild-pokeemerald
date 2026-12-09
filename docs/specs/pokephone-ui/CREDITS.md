@@ -1,3 +1,7 @@
+> **Historical design package (v1).** The runtime assets moved to
+> `graphics/pokephone/` in revision 5; see `graphics/pokephone/README.md` and
+> `CREDITS.md`. References below describe the original design package.
+
 # PokePhone design package — credits and asset reuse
 
 This package is **design documentation**. It does not ship compiled assets and

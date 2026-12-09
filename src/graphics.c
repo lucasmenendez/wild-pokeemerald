@@ -1128,7 +1128,7 @@ const u16 gPokePhoneUiPal[]   = INCBIN_U16("graphics/pokephone/interface.gbapal"
 const u16 gPokePhoneIconPal[] = INCBIN_U16("graphics/pokephone/icons.gbapal");
 
 // PokePhone HUD: 32x16 bar strip, 16x16 end cap and the 8x8 icons. Runtime
-// allocation is 124 sprite tiles (7*16 + 8 + 4 = 3968 B) in OBJ VRAM.
+// allocation is 64 sprite tiles (7*8 + 4 + 4 = 2048 B) in OBJ VRAM.
 const u32 gPokePhoneHudBarTiles[] = INCBIN_U32("graphics/pokephone/hud.4bpp");
 const u32 gPokePhoneHudEndTiles[] = INCBIN_U32("graphics/pokephone/hud-end.4bpp");
 const u32 gPokePhonePhoneTiles[] = INCBIN_U32("graphics/pokephone/phone.4bpp");
