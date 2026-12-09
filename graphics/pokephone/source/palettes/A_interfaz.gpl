@@ -1,0 +1,20 @@
+GIMP Palette
+Name: A_interfaz
+Columns: 8
+#
+222 239 222	Fondo verde
+255 247 222	Crema
+ 24  57  57	Teal normal
+ 49 115  90	Verde medio
+173 214 173	Verde claro
+181  74  82	Rojo normal
+115 181 156	Verde suave
+189 206 181	Verde grisaceo
+ 66  99  90	Teal claro
+ 24  57  57	Reservado 9
+222 239 222	Reservado 10
+222 239 222	Reservado 11
+132  49  57	Rojo oscuro
+255 255 255	Blanco
+ 16  41  41	Teal oscuro
+222 239 222	Reservado 15

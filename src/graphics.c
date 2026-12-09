@@ -1123,8 +1123,9 @@ const u32 gStatusPal_Icons[] = INCBIN_U32("graphics/interface/status_icons.gbapa
 const u32 gMoveTypes_Gfx[] = INCBIN_U32("graphics/types/move_types.4bpp.lz");
 const u32 gMoveTypes_Pal[] = INCBIN_U32("graphics/types/move_types.gbapal.lz");
 
-const u32 gPokePickerTiles[] = INCBIN_U32("graphics/pokepicker/tiles.4bpp.lz");
-const u16 gPokePickerPal[] = INCBIN_U16("graphics/pokepicker/tiles.gbapal");
+const u32 gPokePhoneUiTiles[] = INCBIN_U32("graphics/pokephone/tiles.4bpp.lz");
+const u16 gPokePhoneUiPal[]   = INCBIN_U16("graphics/pokephone/interface.gbapal");
+const u16 gPokePhoneIconPal[] = INCBIN_U16("graphics/pokephone/icons.gbapal");
 
 // PokePhone HUD: 4-tile bar strip + 8x8 phone + 8x8 ball. Runtime allocation is
 // 32 sprite tiles (7 * 4 + 2 + 1 + 1) in OBJ VRAM.
@@ -1141,16 +1142,12 @@ const u32 gPokePillsDigitTiles[] = INCBIN_U32("graphics/pokephone/digits.4bpp");
 const u16 gPokePillsPal[] = INCBIN_U16("graphics/pokephone/pill.gbapal");
 
 // PokePhone Home app icons: four 32x32 4bpp images (16 tiles each). They are
-// drawn as OBJ sprites in banks 12-15 so index 0 stays transparent over the
-// alternating focused/unfocused row fills.
+// drawn as OBJ sprites in the shared icon bank so index 0 stays transparent
+// over the alternating focused/unfocused row fills.
 const u32 gPokePhoneOptionsIconTiles[] = INCBIN_U32("graphics/pokephone/options.4bpp");
-const u16 gPokePhoneOptionsIconPal[] = INCBIN_U16("graphics/pokephone/options.gbapal");
 const u32 gPokePhonePickerIconTiles[] = INCBIN_U32("graphics/pokephone/pokepicker.4bpp");
-const u16 gPokePhonePickerIconPal[] = INCBIN_U16("graphics/pokephone/pokepicker.gbapal");
 const u32 gPokePhonePillsIconTiles[] = INCBIN_U32("graphics/pokephone/pokepills.4bpp");
-const u16 gPokePhonePillsIconPal[] = INCBIN_U16("graphics/pokephone/pokepills.gbapal");
 const u32 gPokePhoneTutorIconTiles[] = INCBIN_U32("graphics/pokephone/tutor.4bpp");
-const u16 gPokePhoneTutorIconPal[] = INCBIN_U16("graphics/pokephone/tutor.gbapal");
 
 const u32 gSummaryMoveSelect_Gfx[] = INCBIN_U32("graphics/summary_screen/move_select.4bpp.lz");
 const u32 gSummaryMoveSelect_Pal[] = INCBIN_U32("graphics/summary_screen/move_select.gbapal.lz");

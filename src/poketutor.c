@@ -1995,8 +1995,8 @@ void CB2_OpenPokeTutor(void)
         }
         SetBgTilemapBuffer(TUTOR_TEXT_BG, tutor->textTilemap);
 
-        LZ77UnCompVram(gPokePickerTiles, (void *)VRAM);
-        LoadPalette(gPokePickerPal, BG_PLTT_ID(TUTOR_BG_PALETTE), PLTT_SIZE_4BPP);
+        LZ77UnCompVram(gPokePhoneUiTiles, (void *)VRAM);
+        LoadPalette(gPokePhoneUiPal, BG_PLTT_ID(TUTOR_BG_PALETTE), PLTT_SIZE_4BPP);
         LoadPalette(GetOverworldTextboxPalettePtr(), BG_PLTT_ID(TUTOR_TEXT_PALETTE), PLTT_SIZE_4BPP);
         LoadUserWindowBorderGfxOnBg(TUTOR_BG, TUTOR_YESNO_BORDER_TILE, BG_PLTT_ID(TUTOR_YESNO_BORDER_PAL));
 

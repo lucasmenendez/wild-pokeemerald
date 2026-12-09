@@ -10,14 +10,15 @@ void Task_PokePhone(u8 taskId);
 void PokePhone_ExitToField(void);
 void PokePhone_Cleanup(void);
 
-// Home app icon blobs (src/graphics.c).
+// Unified PokePhone UI blobs (src/graphics.c).
+extern const u32 gPokePhoneUiTiles[];
+extern const u16 gPokePhoneUiPal[];
+extern const u16 gPokePhoneIconPal[];
+
+// Home app icon image blobs, all indexed against gPokePhoneIconPal.
 extern const u32 gPokePhoneOptionsIconTiles[];
-extern const u16 gPokePhoneOptionsIconPal[];
 extern const u32 gPokePhonePickerIconTiles[];
-extern const u16 gPokePhonePickerIconPal[];
 extern const u32 gPokePhonePillsIconTiles[];
-extern const u16 gPokePhonePillsIconPal[];
 extern const u32 gPokePhoneTutorIconTiles[];
-extern const u16 gPokePhoneTutorIconPal[];
 
 #endif // GUARD_POKEPHONE_H

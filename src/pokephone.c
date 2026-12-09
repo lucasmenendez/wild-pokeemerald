@@ -37,9 +37,8 @@
 // BG1      charblock 2, screenblock 27, 4bpp, priority 1. Three text windows:
 //          header, footer (message-box palette 15) and a transparent app-name
 //          window (PokePicker palette 1, dark text index 9).
-// OBJ      one 32x32 icon per visible app, palette banks 12 (Tutor), 13
-//          (PokePicker), 14 (Options) and 15 (PokePills); index 0 stays
-//          transparent over either row fill.
+// OBJ      one 32x32 icon per visible app, all in OBJ palette bank 13; index 0
+//          stays transparent over either row fill.
 //
 // The HUD is hidden before the phone opens; this scene never draws it.
 // ---------------------------------------------------------------------------
@@ -50,11 +49,8 @@
 #define PHONE_ROW_PALETTE       1
 #define PHONE_TEXT_PALETTE      15
 
-#define PHONE_OBJ_TUTOR_BANK    12
-#define PHONE_OBJ_PICKER_BANK   13
-#define PHONE_OBJ_OPTIONS_BANK  14
-#define PHONE_OBJ_PILLS_BANK    15
-#define PHONE_OBJ_BANK_COUNT    4
+#define PHONE_OBJ_ICON_BANK     13
+#define PHONE_OBJ_BANK_COUNT    1
 
 #define PHONE_APP_COUNT         4
 #define PHONE_VISIBLE_ROWS      3
@@ -126,10 +122,7 @@ static u16 sPhoneSelectedBorderTile[16];
 
 static const u8 sPhoneObjBankOffsets[PHONE_OBJ_BANK_COUNT] =
 {
-    PHONE_OBJ_TUTOR_BANK,
-    PHONE_OBJ_PICKER_BANK,
-    PHONE_OBJ_OPTIONS_BANK,
-    PHONE_OBJ_PILLS_BANK,
+    PHONE_OBJ_ICON_BANK,
 };
 
 static const struct BgTemplate sPhoneBgTemplates[] =
@@ -504,27 +497,22 @@ static void Phone_DestroyIcons(void)
 static bool8 Phone_CreateIcon(u8 slot, u8 app)
 {
     const struct SpriteTemplate *template;
-    u8 paletteNum;
     u8 spriteId;
 
     switch (app)
     {
-    case PHONE_APP_PICKER:
-    default:
-        template = &sPickerIconTemplate;
-        paletteNum = PHONE_OBJ_PICKER_BANK;
-        break;
     case PHONE_APP_OPTIONS:
         template = &sOptionsIconTemplate;
-        paletteNum = PHONE_OBJ_OPTIONS_BANK;
         break;
     case PHONE_APP_PILLS:
         template = &sPillsIconTemplate;
-        paletteNum = PHONE_OBJ_PILLS_BANK;
         break;
     case PHONE_APP_TUTOR:
         template = &sTutorIconTemplate;
-        paletteNum = PHONE_OBJ_TUTOR_BANK;
+        break;
+    case PHONE_APP_PICKER:
+    default:
+        template = &sPickerIconTemplate;
         break;
     }
 
@@ -533,7 +521,7 @@ static bool8 Phone_CreateIcon(u8 slot, u8 app)
     if (spriteId == MAX_SPRITES)
         return FALSE;
 
-    gSprites[spriteId].oam.paletteNum = paletteNum;
+    gSprites[spriteId].oam.paletteNum = PHONE_OBJ_ICON_BANK;
     sPhone->spriteIds[slot] = spriteId;
     return TRUE;
 }
@@ -826,7 +814,7 @@ void CB2_OpenPokePhone(void)
         for (i = 0; i < PHONE_VISIBLE_ROWS; i++)
             sPhone->spriteIds[i] = SPRITE_NONE;
 
-        // Snapshot banks 12-15 before the PLTT clear so the field keeps them
+        // Snapshot the icon bank before the PLTT clear so the field keeps it
         // intact when the phone closes.
         Phone_SnapshotObjPalettes(sPhone);
         sPhone->scroll = 0;
@@ -877,15 +865,12 @@ void CB2_OpenPokePhone(void)
         ChangeBgY(PHONE_TEXT_BG, 0, BG_COORD_SET);
         SetBgTilemapBuffer(PHONE_BG, sPhone->bgTilemap);
 
-        LZ77UnCompVram(gPokePickerTiles, (void *)VRAM);
-        LoadPalette(gPokePickerPal, BG_PLTT_ID(PHONE_BG_PALETTE), PLTT_SIZE_4BPP);
-        LoadPalette(gPokePickerPal, BG_PLTT_ID(PHONE_ROW_PALETTE), PLTT_SIZE_4BPP);
+        LZ77UnCompVram(gPokePhoneUiTiles, (void *)VRAM);
+        LoadPalette(gPokePhoneUiPal, BG_PLTT_ID(PHONE_BG_PALETTE), PLTT_SIZE_4BPP);
+        LoadPalette(gPokePhoneUiPal, BG_PLTT_ID(PHONE_ROW_PALETTE), PLTT_SIZE_4BPP);
         LoadPalette(GetOverworldTextboxPalettePtr(), BG_PLTT_ID(PHONE_TEXT_PALETTE), PLTT_SIZE_4BPP);
 
-        LoadPalette(gPokePhonePickerIconPal, OBJ_PLTT_ID(PHONE_OBJ_PICKER_BANK), PLTT_SIZE_4BPP);
-        LoadPalette(gPokePhoneOptionsIconPal, OBJ_PLTT_ID(PHONE_OBJ_OPTIONS_BANK), PLTT_SIZE_4BPP);
-        LoadPalette(gPokePhonePillsIconPal, OBJ_PLTT_ID(PHONE_OBJ_PILLS_BANK), PLTT_SIZE_4BPP);
-        LoadPalette(gPokePhoneTutorIconPal, OBJ_PLTT_ID(PHONE_OBJ_TUTOR_BANK), PLTT_SIZE_4BPP);
+        LoadPalette(gPokePhoneIconPal, OBJ_PLTT_ID(PHONE_OBJ_ICON_BANK), PLTT_SIZE_4BPP);
 
         if (!InitWindows(sPhoneWindowTemplates))
         {

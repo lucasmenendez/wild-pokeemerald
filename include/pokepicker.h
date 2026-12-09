@@ -18,7 +18,7 @@ enum
 
 void PokePicker_SetReturnTarget(u8 target);
 
-// Original PokePicker UI tileset (graphics/pokepicker/tiles.png + tiles.pal).
+// Unified PokePhone UI tileset (graphics/pokephone/tiles.png + interface.pal).
 // The sheet is a 16x16 grid of 8x8 tiles; tile number = row * 16 + column.
 // Tiles 0-31 carry art; tiles 32-255 are blank.
 // The mapping below is the contract Task 4+ builds text and controls on.
@@ -59,8 +59,5 @@ enum PokePickerTile
     // Keep the PokePicker tileset art below tile 0x40; the Tutor Yes/No menu
     // uses BG0 tiles from 0x40 upward.
 };
-
-extern const u32 gPokePickerTiles[];
-extern const u16 gPokePickerPal[];
 
 #endif // GUARD_POKEPICKER_H

@@ -1,0 +1,20 @@
+GIMP Palette
+Name: B_iconos
+Columns: 8
+#
+255   0 255	Transparencia
+  0   0   0	Negro contorno
+ 57  57  66	Gris oscuro
+132 132 140	Gris medio
+198 198 214	Gris claro
+255 255 255	Blanco
+ 90 107 231	Azul oscuro
+ 99 156 255	Azul medio
+ 99 214 255	Azul claro
+ 66 140  74	Verde oscuro
+107 189  49	Verde medio
+156 231  82	Verde claro
+173  49  49	Rojo oscuro
+222  82  82	Rojo claro
+255 148  57	Naranja
+255 214  57	Amarillo

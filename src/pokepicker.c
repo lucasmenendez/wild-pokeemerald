@@ -38,7 +38,7 @@
 //          card and right panel; SPECIES draws the range bar, list panel,
 //          scroll track and ficha; JUMP draws its opaque modal panel and digit
 //          cells; WARNING/SUCCESS/CONFIRM_DEACTIVATE draw the shared opaque
-//          dialog panel (2,4,26,13). BG palette bank 0 receives gPokePickerPal.
+//          dialog panel (2,4,26,13). BG palette bank 0 receives gPokePhoneUiPal.
 // BG1      charblock 2 (0x06008000), screenblock 27 (0x0600D800), 4bpp,
 //          priority 1 (above BG0 at 3, below BG2 at 0 so the opaque modal
 //          text layer composites over the CONFIG windows). Transparent text
@@ -2699,9 +2699,9 @@ void CB2_OpenPokePicker(void)
         InitBgsFromTemplates(0, sPokePickerBgTemplate, ARRAY_COUNT(sPokePickerBgTemplate));
         SetBgTilemapBuffer(POKE_PICKER_BG, sPokePicker->bgTilemap);
 
-        // Original tileset into BG charblock 0 and BG palette bank 0.
-        LZ77UnCompVram(gPokePickerTiles, (void *)VRAM);
-        LoadPalette(gPokePickerPal, BG_PLTT_ID(POKE_PICKER_BG_PALETTE), PLTT_SIZE_4BPP);
+        // Unified PokePhone UI tileset into BG charblock 0 and BG palette bank 0.
+        LZ77UnCompVram(gPokePhoneUiTiles, (void *)VRAM);
+        LoadPalette(gPokePhoneUiPal, BG_PLTT_ID(POKE_PICKER_BG_PALETTE), PLTT_SIZE_4BPP);
         // Text palette for the BG1 window.
         LoadPalette(GetOverworldTextboxPalettePtr(), BG_PLTT_ID(POKE_PICKER_TEXT_PALETTE), PLTT_SIZE_4BPP);
         PokePicker_DrawLayoutConfig();
