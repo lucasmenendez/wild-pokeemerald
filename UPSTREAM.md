@@ -275,3 +275,65 @@ mGBA 0.10.5 standalone with a disposable copy of the root save (`a1fbd4ad…`):
   save/load persistence, PP-Up byte checks and Steam Deck. 0/1/2/6 party, the
   empty state, one fainted hidden/compacted, replacement and transitions are
   covered.
+
+---
+
+# PokePhone graphics unification (stacked on PokeTutor)
+
+`refactor/pokephone-graphics` is stacked on `feat/poketutor` @ `dd2f3847a`.
+It replaces the v1 PokePhone art with the owner's unified kit
+(`pokephone_assets.zip`, SHA-256 `f0659ef0…`) and centralizes the UI drawing.
+
+| Item | Value |
+|---|---|
+| Branch | `refactor/pokephone-graphics` |
+| Base | `feat/poketutor` @ `dd2f3847a` |
+| Toolchain | `devkitpro/devkitarm:20230928` (r62 / GCC 13.2.0) |
+| Build command | `docker run --rm -v "$PWD:/workspace" wild-build:repro` |
+
+## Canonical assets
+
+All PokePhone-exclusive runtime art now lives under `graphics/pokephone/`:
+
+- `tiles.png` 128 × 128 (palette **A** `interface.pal`), one tileset for Home,
+  PokePicker and Tutor; the 32-tile enum moved to `PokePhoneUiTile`
+  (`include/pokephone_ui.h`) with identical values.
+- `options.png`, `pokepicker.png`, `pokepills.png`, `tutor.png` 32 × 32
+  (24 × 24 art centred, palette **B** `icons.pal`). Home loads B once in OBJ
+  bank 13 instead of four per-icon palettes.
+- `hud.png` 32 × 16 and `hud-end.png` 16 × 16: 240 × 12 HUD, bar top at 0,
+  8 × 8 icons centred with 2 px padding; one B tag for bar, minis, pill and
+  digits; `digits.png` re-indexed to B.
+- `item.png` 24 × 24 (bag) and `overworld.png` 16 × 16 (pickup), palette B.
+- `source/` keeps the Aseprite masters, A/B palette masters and exported PNGs;
+  `README.md`/`CREDITS.md` document the contract and provenance.
+- Removed: `graphics/pokepicker/tiles.png|pal`, the per-icon `.pal` files, and
+  the old item/pickup PNG/palette paths.
+
+## Shared UI code
+
+`include/pokephone_ui.h` + `src/pokephone_ui.c` hold the small primitives used
+by Home, PokePicker and Tutor: tile load, BG palette load, fill, chrome,
+framed panel, text print, scrollbar (with a single-tile thumb option for Tutor)
+and native A/B/SELECT/DPAD button blits. Screen state, windows, sprites,
+transitions and the Tutor ellipsis/foreground-hiding behaviour stay in their
+own modules. `src/pokephone_options.c` and `src/options_plus_menu.c` are
+untouched; only the Options Home icon uses the new kit.
+
+## Final build (PokePhone graphics)
+
+| Metric | Value |
+|---|---|
+| SHA-256 | `ca775d938e85a7cd49423134959aec4d00938639b4d6b55662e109b2ab982ca9` |
+| Size | 33,554,432 bytes |
+| Header | `BPEE`, fixed byte `0x96`, checksum `0x72` |
+| EWRAM | 261,224 B / 256 KiB (99.65 %) |
+| IWRAM | 26,352 B / 32 KiB (80.42 %) |
+| ROM usage | 23,234,580 B / 32 MiB (69.24 %) |
+
+Delta against PokeTutor (`0ab22f36…`): **+0 B EWRAM, +0 B IWRAM, −1,420 B
+ROM**. Delta against PokePills (`2b673d7b…`): **+8 B EWRAM, +32 B IWRAM,
++9,708 B ROM**. Two clean Docker builds produce the same SHA-256;
+`scripts/validate-rom.py` accepts the ROM and
+`scripts/validate-pokephone-assets.py` validates the 14 runtime graphics and
+the source masters.
