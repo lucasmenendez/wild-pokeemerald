@@ -40,7 +40,8 @@ and the four current moves on the left, and the full learnset alphabetically
 (level-up at every level plus pre-evolutions, TM/HM, move tutor and egg moves)
 on the right, with native 32 × 16 type tags, a ✓ for known moves and a × for HM
 moves without the HM item. There is no numeric counter, no `MOVES`/`CURRENT`
-label and no bottom status bar; long move names wrap to two lines. A on an
+label and no bottom status bar; long move names are ellipsized with the native `…`
+glyph on a single row. A on an
 available move teaches it: an empty slot learns immediately; a full moveset
 opens the native Yes/No and replacement summary screen. The Tutor never consumes
 TMs or HMs, HMs require the item to teach, and forgetting an HM is allowed. The

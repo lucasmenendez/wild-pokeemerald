@@ -110,6 +110,8 @@
 #define TUTOR_SCROLL_MIN_THUMB    8
 #define TUTOR_MARKER_TILE_X       27
 
+#define TUTOR_HEADER_NAME_X       48
+#define TUTOR_HEADER_NAME_MAX_W  184
 #define TUTOR_SHEET_CURRENT_TEXT_X 8
 #define TUTOR_SHEET_CURRENT_NAME_W 56
 #define TUTOR_SHEET_LIST_TEXT_X   16
@@ -582,78 +584,6 @@ static void Tutor_PrintEllipsized(u8 windowId, const u8 *text, u8 x, u8 y, const
     Tutor_Print(windowId, buffer, x, y, colors, fontId);
 }
 
-// Move names are wider than one 16 px row after removing the bottom status
-// bar. Print one line when it fits, otherwise split at the last usable space
-// (or hard-split a hyphen-free long name) into two 8 px lines.
-static void Tutor_PrintMoveName(u8 windowId, const u8 *name, u8 x, u8 y, const u8 *colors,
-                                u8 fontId, u8 maxWidth)
-{
-    static u8 line1[32];
-    static u8 line2[32];
-    u16 length;
-    u16 i;
-    u16 split = 0;
-    u8 skip = 0;
-
-    if (GetStringWidth(fontId, name, 0) <= maxWidth)
-    {
-        Tutor_Print(windowId, name, x, y, colors, fontId);
-        return;
-    }
-
-    length = StringLength(name);
-    if (length > ARRAY_COUNT(line1) - 2)
-        length = ARRAY_COUNT(line1) - 2;
-
-    for (i = 1; i < length; i++)
-    {
-        if (name[i] == CHAR_SPACE)
-        {
-            StringCopyN(line1, name, i);
-            line1[i] = EOS;
-            if (GetStringWidth(fontId, line1, 0) <= maxWidth)
-            {
-                split = i;
-                skip = 1;
-            }
-        }
-        else if (name[i] == CHAR_HYPHEN)
-        {
-            StringCopyN(line1, name, i + 1);
-            line1[i + 1] = EOS;
-            if (GetStringWidth(fontId, line1, 0) <= maxWidth)
-            {
-                split = i + 1;
-                skip = 0;
-            }
-        }
-    }
-
-    if (split == 0)
-    {
-        for (i = 1; i < length; i++)
-        {
-            StringCopyN(line1, name, i);
-            line1[i] = EOS;
-            if (GetStringWidth(fontId, line1, 0) > maxWidth)
-                break;
-            split = i;
-        }
-        if (split == 0)
-        {
-            Tutor_PrintEllipsized(windowId, name, x, y, colors, fontId, maxWidth);
-            return;
-        }
-        skip = 0;
-    }
-
-    StringCopyN(line1, name, split);
-    line1[split] = EOS;
-    StringCopy(line2, name + split + skip);
-    Tutor_Print(windowId, line1, x, y, colors, fontId);
-    Tutor_PrintEllipsized(windowId, line2, x, y + 8, colors, fontId, maxWidth);
-}
-
 static void Tutor_FillBgRect(u16 tile, u8 x, u8 y, u8 width, u8 height)
 {
     FillBgTilemapBufferRect(TUTOR_BG, tile, x, y, width, height, TUTOR_BG_PALETTE);
@@ -885,6 +815,24 @@ static void Tutor_ClampList(struct PokeTutor *tutor)
         tutor->listRow = tutor->moveCount - 1 - tutor->listScroll;
 }
 
+// Hide the text and sprite layers while a screen swap is being prepared. The
+// window and BG buffers are rewritten in several steps; without this, VBlanks
+// can display a half-built layout or leftover glyphs/tags for a few frames.
+static void Tutor_HideForeground(void)
+{
+    HideBg(TUTOR_TEXT_BG);
+    SetGpuReg(REG_OFFSET_DISPCNT, GetGpuReg(REG_OFFSET_DISPCNT) & ~DISPCNT_OBJ_ON);
+}
+
+static void Tutor_ShowForeground(void)
+{
+    // The swap can span several frames, so rebuild OAM before enabling OBJ:
+    // destroyed tags/preview must not be displayed again from the last buffer.
+    BuildOamBuffer();
+    SetGpuReg(REG_OFFSET_DISPCNT, GetGpuReg(REG_OFFSET_DISPCNT) | DISPCNT_OBJ_ON);
+    ShowBg(TUTOR_TEXT_BG);
+}
+
 static void Tutor_ApplyScreenWindows(struct PokeTutor *tutor, u8 screen)
 {
     const u8 *desired;
@@ -939,7 +887,24 @@ static void Tutor_ApplyScreenWindows(struct PokeTutor *tutor, u8 screen)
 
         if (tutor->windowIds[i] == WINDOW_NONE)
             tutor->windowIds[i] = AddWindow(sTutorWindowTemplateTable[i]);
-        if (tutor->windowIds[i] == WINDOW_NONE)
+    }
+
+    // Window base blocks are reused between screens and tile data survives
+    // RemoveWindow. Blank every destination window in VRAM before its tilemap
+    // entries are visible: otherwise the new layout can show glyphs left over
+    // from the previous screen until the draw function rewrites them.
+    for (i = 0; i < TUTOR_WINDOW_COUNT; i++)
+    {
+        if (!needed[i] || tutor->windowIds[i] == WINDOW_NONE)
+            continue;
+
+        FillWindowPixelBuffer(tutor->windowIds[i], PIXEL_FILL(0));
+        CopyWindowToVram(tutor->windowIds[i], COPYWIN_GFX);
+    }
+
+    for (i = 0; i < TUTOR_WINDOW_COUNT; i++)
+    {
+        if (!needed[i] || tutor->windowIds[i] == WINDOW_NONE)
             continue;
 
         PutWindowTilemap(tutor->windowIds[i]);
@@ -983,7 +948,7 @@ static void Tutor_DrawHeader(struct PokeTutor *tutor)
     else if (tutor->screen == TUTOR_SCREEN_SHEET)
     {
         struct Pokemon *mon = Tutor_GetPartyMon(tutor);
-        s32 x;
+        s32 width;
 
         GetMonNickname(mon, gStringVar1);
         StringAppend(gStringVar1, gText_PokeTutorSpace);
@@ -993,10 +958,12 @@ static void Tutor_DrawHeader(struct PokeTutor *tutor)
         StringAppend(gStringVar2, gStringVar3);
         StringAppend(gStringVar1, gStringVar2);
 
-        x = 232 - GetStringWidth(FONT_NORMAL, gStringVar1, 0);
-        if (x < 48)
-            x = 48;
-        Tutor_Print(windowId, gStringVar1, x, 4, sTutorColorsLight, FONT_NORMAL);
+        width = GetStringWidth(FONT_NORMAL, gStringVar1, 0);
+        if (width > TUTOR_HEADER_NAME_MAX_W)
+            Tutor_PrintEllipsized(windowId, gStringVar1, TUTOR_HEADER_NAME_X, 4,
+                                  sTutorColorsLight, FONT_NORMAL, TUTOR_HEADER_NAME_MAX_W);
+        else
+            Tutor_Print(windowId, gStringVar1, 232 - width, 4, sTutorColorsLight, FONT_NORMAL);
     }
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
@@ -1212,8 +1179,8 @@ static void Tutor_DrawSheet(struct PokeTutor *tutor)
             if (move == MOVE_NONE)
                 continue;
 
-            Tutor_PrintMoveName(movesWindow, gMoveNames[move], TUTOR_SHEET_CURRENT_TEXT_X, i * 16,
-                                sTutorColorsDark, FONT_SMALL_NARROW, TUTOR_SHEET_CURRENT_NAME_W);
+            Tutor_PrintEllipsized(movesWindow, gMoveNames[move], TUTOR_SHEET_CURRENT_TEXT_X, i * 16,
+                                  sTutorColorsDark, FONT_SMALL_NARROW, TUTOR_SHEET_CURRENT_NAME_W);
         }
 
         CopyWindowToVram(movesWindow, COPYWIN_FULL);
@@ -1239,8 +1206,8 @@ static void Tutor_DrawSheet(struct PokeTutor *tutor)
                 if (index >= tutor->moveCount)
                     break;
 
-                Tutor_PrintMoveName(listWindow, gMoveNames[tutor->moves[index].move], TUTOR_SHEET_LIST_TEXT_X, i * 16,
-                                    sTutorColorsDark, FONT_SMALL_NARROW, TUTOR_SHEET_LIST_NAME_W);
+                Tutor_PrintEllipsized(listWindow, gMoveNames[tutor->moves[index].move], TUTOR_SHEET_LIST_TEXT_X, i * 16,
+                                      sTutorColorsDark, FONT_SMALL_NARROW, TUTOR_SHEET_LIST_NAME_W);
 
                 if (tutor->moves[index].state == TUTOR_MOVE_HM_LOCKED)
                     Tutor_Print(listWindow, gText_PokeTutorCross, TUTOR_SHEET_MARKER_TEXT_X, i * 16 + 2,
@@ -1423,11 +1390,13 @@ static void Tutor_DestroyListTags(struct PokeTutor *tutor)
 static void Tutor_EnterTeam(struct PokeTutor *tutor)
 {
     Tutor_DestroySheetSprites(tutor);
+    Tutor_HideForeground();
     Tutor_ApplyScreenWindows(tutor, TUTOR_SCREEN_TEAM);
     tutor->teamCursor = Tutor_FindTeamIndex(tutor, tutor->sheetPartyIndex);
     tutor->screen = TUTOR_SCREEN_TEAM;
     Tutor_DrawTeam(tutor);
     Tutor_CreateTeamIcons(tutor);
+    Tutor_ShowForeground();
 }
 
 static void Tutor_EnterSheetForParty(struct PokeTutor *tutor, u8 partyIndex, bool8 preserve)
@@ -1445,12 +1414,17 @@ static void Tutor_EnterSheetForParty(struct PokeTutor *tutor, u8 partyIndex, boo
 
     Tutor_DestroyTeamIcons(tutor);
     Tutor_LoadTypePalettes(tutor);
-    Tutor_ApplyScreenWindows(tutor, TUTOR_SCREEN_SHEET);
 
+    // Build the list before publishing the sheet windows: the sort can span
+    // several frames and must not run while the old tile data is still visible
+    // through the new window tilemap.
     Tutor_BuildMoveList(tutor, mon);
+    Tutor_HideForeground();
+    Tutor_ApplyScreenWindows(tutor, TUTOR_SCREEN_SHEET);
     tutor->screen = TUTOR_SCREEN_SHEET;
     Tutor_CreateSheetSprites(tutor);
     Tutor_DrawSheet(tutor);
+    Tutor_ShowForeground();
 }
 
 static void Tutor_ShowReplacePrompt(struct PokeTutor *tutor, u16 move)
@@ -1459,6 +1433,7 @@ static void Tutor_ShowReplacePrompt(struct PokeTutor *tutor, u16 move)
     u8 windowId;
 
     tutor->pendingMove = move;
+    Tutor_HideForeground();
     Tutor_DestroySheetSprites(tutor);
     Tutor_ApplyScreenWindows(tutor, TUTOR_SCREEN_REPLACE);
     Tutor_DrawModalLayout();
@@ -1478,6 +1453,7 @@ static void Tutor_ShowReplacePrompt(struct PokeTutor *tutor, u16 move)
 
     tutor->screen = TUTOR_SCREEN_REPLACE;
     Tutor_DrawFooter(tutor);
+    Tutor_ShowForeground();
 
     LoadUserWindowBorderGfxOnBg(TUTOR_BG, TUTOR_YESNO_BORDER_TILE, BG_PLTT_ID(TUTOR_YESNO_BORDER_PAL));
     CreateYesNoMenu(&sTutorYesNoWindow, TUTOR_YESNO_BORDER_TILE, TUTOR_YESNO_BORDER_PAL, 0);
@@ -1490,6 +1466,7 @@ static void Tutor_ShowLearned(struct PokeTutor *tutor, u16 move)
     u8 windowId;
 
     tutor->pendingMove = move;
+    Tutor_HideForeground();
     Tutor_DestroySheetSprites(tutor);
     Tutor_ApplyScreenWindows(tutor, TUTOR_SCREEN_LEARNED);
     Tutor_DrawModalLayout();
@@ -1509,6 +1486,7 @@ static void Tutor_ShowLearned(struct PokeTutor *tutor, u16 move)
 
     tutor->screen = TUTOR_SCREEN_LEARNED;
     Tutor_DrawFooter(tutor);
+    Tutor_ShowForeground();
     PlayFanfare(MUS_LEVEL_UP);
 }
 

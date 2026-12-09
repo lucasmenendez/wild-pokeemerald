@@ -22,7 +22,7 @@
 | Learnset | Completo: todos los niveles de la especie actual y sus pre-evoluciones + MT/MO + tutor + huevo; formas incluidas; sin movimientos de evento (no hay tabla en el fork) |
 | Orden | **Alfabético** por nombre, tras deduplicar |
 | MO | **Cualquier** movimiento de MO sin la MO en la bolsa queda bloqueado, venga de level-up, MT/MO, tutor o huevo |
-| Nombres largos | Una línea si caben; si no, dos líneas de 8 px partiendo por espacio o guion; así el nombre completo sigue visible sin la barra de estado |
+| Nombres largos | Una sola línea; si no caben en 48/56 px se recortan con el glifo nativo `…` (`Tutor_PrintEllipsized`), igual que los apodos del equipo |
 | Flujo | Primitivas nativas + pantalla nativa de sustitución; MT/MO no se consumen; MO exige posesión; olvidar MO permitido; refresco con cursor/scroll |
 
 ---
@@ -40,14 +40,14 @@
 - **Ficha izquierda:** panel `(1,3,13,14)` con borde y esquinas; preview 32 × 32 centrado en (40, 48); dos etiquetas de tipo 32 × 16 apiladas a x = 72 (y = 40/56; una sola centrada a y = 48); cuatro filas de 16 px de movimientos actuales con etiqueta a x = 88. El nombre/nivel vive en la cabecera.
 - **Ficha derecha:** panel `(15,3,14,14)` con borde; borde superior fila 3, seis filas de 16 px (4–15), borde inferior fila 16, separación fila 17. La scrollbar ocupa x = 28 (la columna del borde derecho), con top/track/cap de altura completa.
 - **Fila de la lista:** flecha x = 16, nombre x = 17..22 (48 px), etiqueta de tipo centrada en x = 200 (184..216), marca en x = 27, scrollbar x = 28. Fill seleccionado x = 16..27, 2 tiles.
-- **Nombres:** el nombre de la fila usa `FONT_SMALL_NARROW`; si no cabe en 48 px se parte en dos líneas de 8 px (por espacio o guion). Los movimientos actuales usan 56 px y el mismo criterio.
+- **Nombres:** el nombre de la fila usa `FONT_SMALL_NARROW`; si no cabe en 48 px se recorta con `…`. Los movimientos actuales usan 56 px y el mismo criterio. La cabecera recorta nombre+nivel a 184 px.
 
 ## 2. Paletas y recursos
 
 - **Home:** bancos OBJ 12 (Tutor), 13 (PokePicker), 14 (Options), 15 (PokePills); snapshot/restore 12–15.
 - **Ficha:** preview en el slot OBJ 0/1; tipos en bancos 10–12 con `gMoveTypes_Gfx`/`gMoveTypes_Pal`; texto en la paleta BG 15.
 - **Equipo:** iconos de mon cargados con `LoadMonIconPalette` desde el slot 8; al entrar en la ficha se destruyen y se **recargan las paletas de tipo 10–12**.
-- **BG1:** la escena asigna un **tilemap buffer propio** (`BG_SCREEN_SIZE`) y lo limpia en cada transición equipo ↔ ficha ↔ modal; `RemoveWindow` deja las entradas del tilemap anteriores y por eso no basta con quitar ventanas. Además se cancela la copia pendiente antes de limpiar.
+- **BG1:** la escena asigna un **tilemap buffer propio** (`BG_SCREEN_SIZE`) y lo limpia en cada transición equipo ↔ ficha ↔ modal; `RemoveWindow` deja las entradas del tilemap anteriores y por eso no basta con quitar ventanas. Antes de publicar las ventanas nuevas se **blanquean sus tiles en VRAM**, y durante el intercambio se ocultan BG1 y los OBJ (`Tutor_HideForeground` / `Tutor_ShowForeground` + `BuildOamBuffer`): así ningún frame intermedio muestra glifos ni etiquetas de la pantalla anterior.
 - Reutiliza `graphics/pokepicker/tiles.png`, fuentes, tiles de borde/esquina/scrollbar/cursor/check y botones A/B.
 
 ## 3. Datos
@@ -94,7 +94,7 @@ Para el mon seleccionado:
 - El icono del Home es el `tutor-32x32.png` exacto del pack transparente subido; sus 4bpp/gbapal coinciden byte a byte con los archivos provistos.
 - No hay tabla de movimientos de evento: solo se cubren los de huevo.
 - El preview de formas usa la especie/OT/personalidad reales; las formas sin entrada de learnset muestran lo que tengan sus tablas.
-- Pruebas de emulador realizadas: Home 4 apps/scroll, equipo 0/1/2/6 (vacío, uno, seis con un debilitado oculto y compactado), navegación, ficha, cursor, scrollbar, HM ×, nombres largos en dos líneas, prompt/cancelar sin texto residual, sustitución completa + summary + modal + refresco, vuelta al campo. Quedan huevos, MODERN/randomizer, formas, save/load y Steam Deck.
+- Pruebas de emulador realizadas: Home 4 apps/scroll, equipo 0/1/2/6 (vacío, uno, seis con un debilitado oculto y compactado), navegación, ficha, cursor, scrollbar, HM ×, nombres largos recortados con `…`, prompt/cancelar y todos los cambios de pantalla sin texto ni sprites residuales (captura frame a frame), sustitución completa + summary + modal + refresco, vuelta al campo. Quedan huevos, MODERN/randomizer, formas, save/load y Steam Deck.
 
 ## 8. Capturas
 

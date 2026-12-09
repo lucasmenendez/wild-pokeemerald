@@ -1,7 +1,7 @@
 # PokeTutor implementation captures
 
-- ROM: `dist/modern-emerald-wild-v0.0.1-9-ge06c66e01.gba`
-- SHA-256: `f8b027c1470eebcf3711a8c1a024ffbb145e2573f5494dcf4bdebe594c0baa1c`
+- ROM: `dist/modern-emerald-wild-v0.0.1-10-g3c1cefd54-dirty.gba`
+- SHA-256: `0ab22f36d4442a6d4ec0ae331e85a4ad2c7d334e292b9a4b01c1407a2b680ae6`
 - Emulator: mGBA 0.10.5 standalone (macOS)
 - Scale: 1x native 240x160, 4x nearest 960x640
 - Save: disposable copy of the existing root test save (`a1fbd4ad…`); no `.sav` is committed. The replacement, party-count and empty-state captures used disposable copies, so the root save was never modified.
@@ -13,8 +13,9 @@ uses native 32×32 icons; the sheet has PokePicker-style framed panels, the
 Pokémon name/level in the header, a 32×32 preview (50% affine), six 16 px rows,
 native 32×16 type tags, an alphabetical full learnset, `×` for HM moves without
 possession and a green check for known moves. There is no `MOVES`/`CURRENT`
-label and no bottom status bar; long move names wrap to two 8 px lines. The
-scrollbar sits on the right panel border with a single thumb.
+label and no bottom status bar; long move names are ellipsized with the native
+`…` glyph on one row. The scrollbar sits on the right panel border with a single
+thumb.
 
 | File | Content |
 |---|---|
@@ -31,7 +32,7 @@ scrollbar sits on the right panel border with a single thumb.
 | `sheet.png` / `@4x` | Sheet: framed columns, header name/level, preview/types, current moves and the alphabetical list with type tags and HM ×. |
 | `sheet-second-mon.png` / `@4x` | Sheet for the second Pokémon. |
 | `sheet-cursor.png` / `@4x` | List cursor moved; the full-row green fill includes the arrow column. |
-| `sheet-scrolled.png` / `@4x` | `R` page and known-move check (Ember). |
+| `sheet-scrolled.png` / `@4x` | `R` page, long names ellipsized (`Double Te…`, `Double-E…`) and known-move check (Ember). |
 | `hm-locked.png` / `@4x` | Cut (HM) without the HM item; A does nothing. |
 | `replace-prompt.png` / `@4x` | Native replacement Yes/No after a full moveset. |
 | `learned.png` / `@4x` | Learned modal after the native summary screen. |
