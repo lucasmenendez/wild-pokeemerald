@@ -29,17 +29,16 @@ POKEPHONEGFXDIR := graphics/pokephone
 $(POKEPHONEGFXDIR)/hud.4bpp: $(POKEPHONEGFXDIR)/hud.png
 	$(GFX) $< $@
 
+$(POKEPHONEGFXDIR)/hud-end.4bpp: $(POKEPHONEGFXDIR)/hud-end.png
+	$(GFX) $< $@
+
 $(POKEPHONEGFXDIR)/phone.4bpp: $(POKEPHONEGFXDIR)/phone.png
 	$(GFX) $< $@
 
 $(POKEPHONEGFXDIR)/ball.4bpp: $(POKEPHONEGFXDIR)/ball.png
 	$(GFX) $< $@
 
-# The HUD palette is the PokePicker palette, not the PNG's embedded palette.
-$(POKEPHONEGFXDIR)/hud.gbapal: $(POKEPHONEGFXDIR)/hud.pal
-	$(GFX) $< $@
-
-### PokePills HUD (8x8 pill + 32x8 digits, own palette) ###
+### PokePills HUD (8x8 pill + 32x8 digits, shared B palette) ###
 
 $(POKEPHONEGFXDIR)/pill.4bpp: $(POKEPHONEGFXDIR)/pill.png
 	$(GFX) $< $@
@@ -48,9 +47,6 @@ $(POKEPHONEGFXDIR)/pill-dim.4bpp: $(POKEPHONEGFXDIR)/pill-dim.png
 	$(GFX) $< $@
 
 $(POKEPHONEGFXDIR)/digits.4bpp: $(POKEPHONEGFXDIR)/digits.png
-	$(GFX) $< $@
-
-$(POKEPHONEGFXDIR)/pill.gbapal: $(POKEPHONEGFXDIR)/pill.pal
 	$(GFX) $< $@
 
 ### PokePhone Home app icons (32x32, 4bpp, shared icons.pal palette) ###

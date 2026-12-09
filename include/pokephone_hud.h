@@ -1,18 +1,15 @@
 #ifndef GUARD_POKEPHONE_HUD_H
 #define GUARD_POKEPHONE_HUD_H
 
-// PokePhone HUD: a 240x8 strip drawn with 12 OBJ sprites.
+// PokePhone HUD: a 240x12 strip drawn with 12 OBJ sprites.
 //
-// Sprite budget: 7 x 32x8 + 1 x 16x8 + 4 x 8x8 = 12 OAM entries.
-// Tile budget: 7*4 + 2 + 1 + 1 = 32 tiles for the bar/phone/ball, plus the
-// PokePills sprites. Each new sprite allocates one tile and its animation
-// frames reuse that slot, so the effective allocation is 34 tiles; the design
-// budget is 38 (2 pill frames + 4 digits), well inside OBJ VRAM.
-// Palettes are tagged sprite palettes loaded through the engine allocator
-// (never a fixed OBJ bank): POKEPHONE_HUD_PALETTE_TAG for the bar and
-// PILL_PALETTE_TAG for the pill/digits.
+// Sprite budget: 7 x 32x16 + 1 x 16x16 + 4 x 8x8 = 12 OAM entries.
+// Tile budget: 7*16 + 8 + 4 = 124 tiles (3968 B) for the bar/end, phone, ball,
+// pill and digit; animation frames reuse the allocated tile. Well inside OBJ
+// VRAM.
+// The whole HUD shares one tagged sprite palette (POKEPHONE_HUD_PALETTE_TAG)
+// loaded through the engine allocator, never a fixed OBJ bank.
 #define POKEPHONE_HUD_PALETTE_TAG 30008
-#define PILL_PALETTE_TAG          30009
 
 extern bool8 gPokePhoneHudEnabled;
 extern bool8 gPokePhoneOwned;
@@ -44,12 +41,11 @@ void PokePhoneHud_RefreshPokePills(void);
 
 // Raw graphic blobs (src/graphics.c).
 extern const u32 gPokePhoneHudBarTiles[];
+extern const u32 gPokePhoneHudEndTiles[];
 extern const u32 gPokePhonePhoneTiles[];
 extern const u32 gPokePhoneBallTiles[];
-extern const u16 gPokePhoneHudPal[];
 extern const u32 gPokePillsPillTiles[];
 extern const u32 gPokePillsPillDimTiles[];
 extern const u32 gPokePillsDigitTiles[];
-extern const u16 gPokePillsPal[];
 
 #endif // GUARD_POKEPHONE_HUD_H

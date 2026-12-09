@@ -23,11 +23,12 @@ colours, index 0 transparent, and matches one of two palettes:
 The four Home icons share the single OBJ palette bank loaded from
 `icons.gbapal`; no per-icon palette is loaded.
 
-## HUD runtime (unchanged by the unified kit)
+## HUD runtime
 
-`hud.png`, `phone.png`, `ball.png`, `pill.png`, `pill-dim.png`, `digits.png`,
-`hud.pal` and `pill.pal` are the current HUD art and are intentionally left
-untouched. The HUD rewrite owns their replacement.
+`hud.png` (32×16) and `hud-end.png` (16×16) draw the 12 px bar; `phone.png`,
+`ball.png`, `pill.png` and `pill-dim.png` are the 8×8 minis. All of them use
+palette B and the single `POKEPHONE_HUD_PALETTE_TAG`. `digits.png` keeps its
+32×8 layout re-indexed to B.
 
 ## `source/` (not compiled)
 
@@ -35,11 +36,11 @@ untouched. The HUD rewrite owns their replacement.
   HUD bar/end and HUD minis.
 - `source/palettes/` — palette A/B masters (`.gpl` and `.pal`).
 - `source/png/` — exported masters: the 24×24 icon masters, `pokephone.png`
-  (item), `pokephone_16.png` (pickup) and the staged HUD set.
+  (item), `pokephone_16.png` (pickup) and the HUD bar/end/mini masters.
 
 `source/png/hud.png`, `hud-end.png`, `pokephone_8.png`, `pokepicker_8.png`,
-`pokepills_8.png` and `pokepills_disabled_8.png` are **staged** for the HUD
-task. Do not install them as runtime graphics yet.
+`pokepills_8.png` and `pokepills_disabled_8.png` are the HUD masters; the
+runtime copies live next to this file.
 
 `scripts/validate-pokephone-assets.py` checks the sizes, palettes, centring and
-the HUD staging contract. See `CREDITS.md` for provenance and the tile map.
+the HUD contract. See `CREDITS.md` for provenance and the tile map.

@@ -1127,19 +1127,18 @@ const u32 gPokePhoneUiTiles[] = INCBIN_U32("graphics/pokephone/tiles.4bpp.lz");
 const u16 gPokePhoneUiPal[]   = INCBIN_U16("graphics/pokephone/interface.gbapal");
 const u16 gPokePhoneIconPal[] = INCBIN_U16("graphics/pokephone/icons.gbapal");
 
-// PokePhone HUD: 4-tile bar strip + 8x8 phone + 8x8 ball. Runtime allocation is
-// 32 sprite tiles (7 * 4 + 2 + 1 + 1) in OBJ VRAM.
+// PokePhone HUD: 32x16 bar strip, 16x16 end cap and the 8x8 icons. Runtime
+// allocation is 124 sprite tiles (7*16 + 8 + 4 = 3968 B) in OBJ VRAM.
 const u32 gPokePhoneHudBarTiles[] = INCBIN_U32("graphics/pokephone/hud.4bpp");
+const u32 gPokePhoneHudEndTiles[] = INCBIN_U32("graphics/pokephone/hud-end.4bpp");
 const u32 gPokePhonePhoneTiles[] = INCBIN_U32("graphics/pokephone/phone.4bpp");
 const u32 gPokePhoneBallTiles[] = INCBIN_U32("graphics/pokephone/ball.4bpp");
-const u16 gPokePhoneHudPal[] = INCBIN_U16("graphics/pokephone/hud.gbapal");
 
 // PokePills HUD: two 8x8 pill frames (normal/dim) and a 32x8 sheet with four
-// 8x8 digit frames (0-3) on their own tagged OBJ palette.
+// 8x8 digit frames (0-3), all on the shared HUD B palette.
 const u32 gPokePillsPillTiles[] = INCBIN_U32("graphics/pokephone/pill.4bpp");
 const u32 gPokePillsPillDimTiles[] = INCBIN_U32("graphics/pokephone/pill-dim.4bpp");
 const u32 gPokePillsDigitTiles[] = INCBIN_U32("graphics/pokephone/digits.4bpp");
-const u16 gPokePillsPal[] = INCBIN_U16("graphics/pokephone/pill.gbapal");
 
 // PokePhone Home app icons: four 32x32 4bpp images (16 tiles each). They are
 // drawn as OBJ sprites in the shared icon bank so index 0 stays transparent

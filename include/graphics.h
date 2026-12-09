@@ -5684,6 +5684,5 @@ extern const u32 gItemIconPalette_HealingHeart[];
 extern const u32 gPokePillsPillTiles[];
 extern const u32 gPokePillsPillDimTiles[];
 extern const u32 gPokePillsDigitTiles[];
-extern const u16 gPokePillsPal[];
 
 #endif //GUARD_GRAPHICS_H

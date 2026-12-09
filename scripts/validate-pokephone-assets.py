@@ -31,20 +31,13 @@ RUNTIME = {
     "tutor.png": (32, 32, "B", True),
     "item.png": (24, 24, "B", True),
     "overworld.png": (16, 16, "B", True),
-    "digits.png": (32, 8, None, False),
-}
-# HUD bar/end are staged here until the HUD rewrite installs them as runtime
-# graphics; their 32x16/16x16 canvases and 12 px content are validated too.
-STAGED_HUD = {
-    "hud.png": (32, 16),
-    "hud-end.png": (16, 16),
-}
-# HUD minis are staged until the HUD rewrite installs them.
-STAGED_MINIS = {
-    "pokephone_8.png": (8, 8),
-    "pokepicker_8.png": (8, 8),
-    "pokepills_8.png": (8, 8),
-    "pokepills_disabled_8.png": (8, 8),
+    "hud.png": (32, 16, "B", True),
+    "hud-end.png": (16, 16, "B", True),
+    "phone.png": (8, 8, "B", True),
+    "ball.png": (8, 8, "B", True),
+    "pill.png": (8, 8, "B", True),
+    "pill-dim.png": (8, 8, "B", True),
+    "digits.png": (32, 8, "B", False),
 }
 ICON_32 = ("options.png", "pokepicker.png", "pokepills.png", "tutor.png")
 MASTER_24 = {
@@ -172,6 +165,8 @@ def main() -> int:
             errors.append(f"{name}: index 0 must be transparent")
         if name == "tiles.png":
             check_tiles(image, errors)
+        elif name in ("hud.png", "hud-end.png"):
+            check_hud(image, name, errors)
         elif name == "digits.png":
             check_digits(image, errors)
 
@@ -189,25 +184,15 @@ def main() -> int:
         if list(centred.getdata()) != list(master.convert("P").getdata()):
             errors.append(f"{name}: 24x24 centre differs from {master_path.name}")
 
-    for name, (width, height) in {**STAGED_HUD, **STAGED_MINIS}.items():
-        path = source / name
-        if not path.is_file():
-            errors.append(f"missing staged graphic {path.relative_to(root)}")
-            continue
-        image = Image.open(path)
-        if image.size != (width, height):
-            errors.append(f"{name}: expected {width}x{height}, got {image.size}")
-        if image.mode != "P" or palette_of(image) != palette_b:
-            errors.append(f"{name}: staged graphic must be an indexed B PNG")
-            continue
-        if image.info.get("transparency") != 0 and name.startswith("hud"):
-            errors.append(f"{name}: staged HUD index 0 must be transparent")
-        if name in STAGED_HUD:
-            check_hud(image, name, errors)
-
     for runtime, master in (
         ("item.png", "pokephone.png"),
         ("overworld.png", "pokephone_16.png"),
+        ("hud.png", "hud.png"),
+        ("hud-end.png", "hud-end.png"),
+        ("phone.png", "pokephone_8.png"),
+        ("ball.png", "pokepicker_8.png"),
+        ("pill.png", "pokepills_8.png"),
+        ("pill-dim.png", "pokepills_disabled_8.png"),
     ):
         master_path = source / master
         if not master_path.is_file():
