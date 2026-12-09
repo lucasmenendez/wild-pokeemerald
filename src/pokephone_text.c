@@ -10,6 +10,7 @@ const u8 gText_PokePhoneTitle[] = _("PokePhone");
 const u8 gText_PokePhoneAppPokePicker[] = _("PokePicker");
 const u8 gText_PokePhoneAppOptions[] = _("Options");
 const u8 gText_PokePhoneAppPokePills[] = _("PokePills");
+const u8 gText_PokePhoneAppTutor[] = _("Tutor");
 
 // Home footer and defensive empty state.
 const u8 gText_PokePhoneFooterOpen[] = _("{A_BUTTON} OPEN");

@@ -56,6 +56,8 @@ enum PokePickerTile
     POKE_PICKER_TILE_CURSOR_SELECTED,   // triangle on selected fill
     POKE_PICKER_TILE_SCROLLBAR_CAP,     // scrollbar track bottom cap (tile 30)
     POKE_PICKER_TILE_SCROLLBAR_TOP,     // scrollbar track top cap (tile 31)
+    // Keep the PokePicker tileset art below tile 0x40; the Tutor Yes/No menu
+    // uses BG0 tiles from 0x40 upward.
 };
 
 extern const u32 gPokePickerTiles[];

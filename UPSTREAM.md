@@ -206,3 +206,72 @@ accepts the ROM. Artifact:
 | HUD | `src/pokephone_hud.c`, `include/pokephone_hud.h`, `graphics/pokephone/pill*.png`, `digits.png`, `pill.pal`, `graphics_file_rules.mk`, `src/graphics.c`, `include/graphics.h` | 12 OAM, 34 tiles allocated (38 design budget), pill + digit at x=26/34, tagged palettes 30008/30009, count 3→0, dim pill at 0; pill/digit visible only with HUD AND PokePills ON. |
 | Route | `src/overworld.c` | `PokePills_Init()` on new game/load and `PokePills_OnMapSectionChanged()` in `LoadCurrentMapData`. |
 | Docs | `docs/specs/pokephone-ui/*`, `docs/specs/pokephone-ui.zip` | Spec/previews/Options/HUD/PokePills docs (Home 3 apps + icon + prompt preview; Options toggle-only), ZIP `abd916d5…` (366.6 KB, 66 files). The Docmost DESIGN attachment remains the old file and is replaced by the owner. |
+
+---
+
+# PokeTutor (stacked on PokePills)
+
+`feat/poketutor` is stacked on `feat/pokepills` @ `742b14755` (PR #5). Tutor is
+the fourth Home app, before `Options` (Options remains last). Three rows are
+visible and the fourth is reached by scrolling. The team is a compact 2 × 3 grid
+of native 32 × 32 icons; empty slots, eggs and fainted Pokémon are hidden. The
+sheet uses PokePicker-style framed panels: the Pokémon name/level sits in the
+header, the left panel holds a 32 × 32 preview (species/OT/personality), the
+types and the four current moves, and the right panel holds the full learnset in
+alphabetical order: level-up at every level plus pre-evolutions, TM/HM, move
+tutor and egg moves. There is no `MOVES`/`CURRENT` label and no bottom status
+bar; known moves are disabled with a ✓, any HM move without the HM item with a
+×, and long move names are ellipsized with the native `…` glyph on one row. The
+scrollbar sits on the right
+border with a single thumb. A teaches through the native primitives: an empty
+slot learns immediately, a full moveset opens the native Yes/No and the native
+replacement summary screen. The Tutor never consumes TMs or HMs, and forgetting
+an HM is allowed. The sheet refreshes without losing the cursor or scroll. No
+SaveBlock layout or save format change.
+
+## Final build (PokeTutor)
+
+| Metric | Value |
+|---|---|
+| SHA-256 | `0ab22f36d4442a6d4ec0ae331e85a4ad2c7d334e292b9a4b01c1407a2b680ae6` |
+| Size | 33,554,432 bytes |
+| Header | `BPEE`, fixed byte `0x96`, checksum `0x72` |
+| EWRAM | 261,224 B / 256 KiB (99.65 %) |
+| IWRAM | 26,352 B / 32 KiB (80.42 %) |
+| ROM usage | 23,236,000 B / 32 MiB (69.25 %) |
+
+Delta against PokePills (`2b673d7b…`): **+8 B EWRAM, +32 B IWRAM, +11,128 B
+ROM**. Two clean Docker builds produced the same SHA-256 and
+`scripts/validate-rom.py` accepts the ROM. Runtime captures were taken with the
+same code under mGBA 0.10.5; see `docs/screenshots/poketutor/`. Artifact:
+`dist/modern-emerald-wild-v0.0.1-10-g3c1cefd54-dirty.gba`.
+
+## PokeTutor local deltas
+
+| Area | Files | Summary |
+|---|---|---|
+| Engine export | `src/pokemon.c`, `include/pokemon.h` | `GetPreEvolution` is no longer static and is declared in `pokemon.h`; `GetLevelUpMovesBySpecies` already provides the full modern/randomizer-aware level-up table. |
+| Home app | `src/pokephone.c`, `include/pokephone.h`, `src/pokephone_text.c`, `include/pokephone_text.h`, `graphics/pokephone/tutor.png`/`.pal`, `graphics_file_rules.mk`, `src/graphics.c`, `include/graphics.h` | Fourth app `Tutor` before Options; 4 apps, 3 visible rows, scroll; 32 × 32 icon in OBJ bank 12; snapshot/restore banks 12–15; launch/return through `CB2_OpenPokeTutor`. |
+| Tutor scene | `src/poketutor.c`, `include/poketutor.h`, `src/poketutor_text.c`, `include/poketutor_text.h` | Team 2 × 3 compact cards (104 × 40) with hidden empty/egg/fainted, grid-aware navigation and unused card windows cleared; sheet with PokePicker-style framed panels, header name/level, 32 × 32 preview at 50 % affine, four current moves, six 16 px rows, native 32 × 16 type tags, ✓/×, full-row cursor fill, single-thumb full-height scrollbar, ellipsized long names, modal prompts; dedicated BG1 tilemap buffer, foreground hiding during screen swaps and scene palette snapshot/restore. |
+| Data | `src/poketutor.c` | Full learnset union, dedup, alphabetical sort, 200-entry EWRAM buffer; `KNOWN`/`HM_LOCKED` states; HM gating for every source; `tx_Mode_Modern_Moves`/`tx_Random_Moves` respected through the engine helpers; egg moves through `GetEggMovesSpecies`; no event-move table. |
+| Teach | `src/poketutor.c` | `GiveMoveToMon`, `RemoveMonPPBonus`/`SetMonMoveSlot`, `ShowSelectMovePokemonSummaryScreen`/`GetMoveSlotToReplace`; native Yes/No; no `RemoveBagItem`; friendship for TM/HM; refresh with preserved cursor/scroll. |
+| Docs | `docs/specs/pokephone-ui/POKETUTOR_UI.md`, `docs/screenshots/poketutor/*`, `README.md`, `UPSTREAM.md` | Design/implementation spec, 1×/4× runtime captures with provenance, feature/controls docs and this build record. The Docmost `Tutor` page is the external design reference; the exact uploaded icon can replace the committed recreation without code changes. |
+
+## Runtime verification
+
+mGBA 0.10.5 standalone with a disposable copy of the root save (`a1fbd4ad…`):
+
+- Home 4 apps, Tutor focus, scroll to Options (last), Options screen.
+- Team 2 × 3 compact cards, 32 × 32 icons, second-mon selection.
+- Sheet: framed panels, header name/level, 32 × 32 preview, types, four current
+  moves, alphabetical list, 32 × 16 type tags, ✓/×, full-row cursor fill,
+  full-height single-thumb scrollbar; list cursor and R page; long names
+  ellipsized with `…` on one row.
+- HM move without the item: A does not teach or open a prompt.
+- Full moveset: native replacement prompt, cancel, native summary, replace,
+  learned modal, refreshed sheet with the learned move marked known and the
+  cursor/scroll preserved; return to Home and field.
+- Not yet exercised: eggs, modern/original and randomizer modes, forms,
+  save/load persistence, PP-Up byte checks and Steam Deck. 0/1/2/6 party, the
+  empty state, one fainted hidden/compacted, replacement and transitions are
+  covered.

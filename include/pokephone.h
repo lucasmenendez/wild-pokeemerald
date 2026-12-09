@@ -17,5 +17,7 @@ extern const u32 gPokePhonePickerIconTiles[];
 extern const u16 gPokePhonePickerIconPal[];
 extern const u32 gPokePhonePillsIconTiles[];
 extern const u16 gPokePhonePillsIconPal[];
+extern const u32 gPokePhoneTutorIconTiles[];
+extern const u16 gPokePhoneTutorIconPal[];
 
 #endif // GUARD_POKEPHONE_H

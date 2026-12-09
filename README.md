@@ -16,9 +16,7 @@ START menu. The pickup happens once per save.
 **START.** After picking it up, START shows `PokePhone`. Opening it hides the
 START menu and shows the full-screen phone Home.
 
-**Home.** Three apps are installed: `PokePicker`, `PokePills` and `Options`; Options is always the last app.
-The selected row uses a fill plus a cursor. A on `PokePills` opens a prompt in
-the phone's message window without closing the Home.
+**Home.** Four apps are installed: `PokePicker`, `PokePills`, `Tutor` and `Options`; Options is always the last app. Three rows are visible and the fourth is reached by scrolling. The selected row uses a fill plus a cursor. A on `PokePills` opens a prompt in the phone's message window without closing the Home.
 
 **Options.** Opens the real Option Plus menu in PokePhone mode, filtered to
 `HUD`, `PokePills` and `CANCEL`, with the player's window frame and the custom
@@ -35,18 +33,35 @@ HP, PP and status with `HealPlayerParty()`, consumes one pill and plays
 maps, battles and loading a save during the session; they return to ON and 3
 after a console reset. Nothing is written to the save.
 
+**Tutor.** Opens the party as a compact 2 × 3 grid of 32 × 32 icons; empty
+slots, eggs and fainted Pokémon are hidden. A opens the sheet: PokePicker-style
+framed panels, the Pokémon name/level in the header, a 32 × 32 preview, types
+and the four current moves on the left, and the full learnset alphabetically
+(level-up at every level plus pre-evolutions, TM/HM, move tutor and egg moves)
+on the right, with native 32 × 16 type tags, a ✓ for known moves and a × for HM
+moves without the HM item. There is no numeric counter, no `MOVES`/`CURRENT`
+label and no bottom status bar; long move names are ellipsized with the native `…`
+glyph on a single row. A on an
+available move teaches it: an empty slot learns immediately; a full moveset
+opens the native Yes/No and replacement summary screen. The Tutor never consumes
+TMs or HMs, HMs require the item to teach, and forgetting an HM is allowed. The
+sheet refreshes after learning without losing the cursor or scroll. Nothing is
+written to the SaveBlock.
+
 **HUD.** A 240 × 8 bar at the top of the field and battle screens: phone icon
 always, Pokéball only while a PokePicker pick is active (`ONCE` or
 `PERSISTENT`), and a pill + remaining number while PokePills is ON. The bar is
 hidden in START, PC, bag, party, summary, battle bag, PokePhone, PokePicker,
-move animations, evolutions, item use and transitions. `ONCE` is consumed when
-an eligible wild battle starts; `PERSISTENT` stays.
+Tutor, move animations, evolutions, item use and transitions. `ONCE` is consumed
+when an eligible wild battle starts; `PERSISTENT` stays.
 
 | Context | Controls |
 |---|---|
 | Field | START opens the menu; `PokePhone` opens the phone |
 | Home | D-pad moves the focus; A opens the app (`PokePills` opens its prompt); B/START closes the phone; B closes an open prompt without closing the phone |
 | PokePicker | B at the root panel returns to Home; SUCCESS returns to the field |
+| Tutor team | D-pad moves through the compact grid; A opens the sheet; B/START returns to Home |
+| Tutor sheet | Up/Down moves the list; L/R pages; A learns (empty slot or native replacement); B returns to the team; START exits |
 | Options | Up/Down moves between `HUD`, `PokePills` and `CANCEL`; A/Left/Right toggles the value; B/`CANCEL` returns to Home |
 | PokePills prompt | A confirms and heals on the damaged-party case; A/B close the OFF/healthy/0 messages; B cancels the confirmation |
 

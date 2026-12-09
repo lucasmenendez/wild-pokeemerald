@@ -1140,8 +1140,8 @@ const u32 gPokePillsPillDimTiles[] = INCBIN_U32("graphics/pokephone/pill-dim.4bp
 const u32 gPokePillsDigitTiles[] = INCBIN_U32("graphics/pokephone/digits.4bpp");
 const u16 gPokePillsPal[] = INCBIN_U16("graphics/pokephone/pill.gbapal");
 
-// PokePhone Home app icons: two 32x32 4bpp images (16 tiles each). They are
-// drawn as OBJ sprites in banks 13/14 so index 0 stays transparent over the
+// PokePhone Home app icons: four 32x32 4bpp images (16 tiles each). They are
+// drawn as OBJ sprites in banks 12-15 so index 0 stays transparent over the
 // alternating focused/unfocused row fills.
 const u32 gPokePhoneOptionsIconTiles[] = INCBIN_U32("graphics/pokephone/options.4bpp");
 const u16 gPokePhoneOptionsIconPal[] = INCBIN_U16("graphics/pokephone/options.gbapal");
@@ -1149,6 +1149,8 @@ const u32 gPokePhonePickerIconTiles[] = INCBIN_U32("graphics/pokephone/pokepicke
 const u16 gPokePhonePickerIconPal[] = INCBIN_U16("graphics/pokephone/pokepicker.gbapal");
 const u32 gPokePhonePillsIconTiles[] = INCBIN_U32("graphics/pokephone/pokepills.4bpp");
 const u16 gPokePhonePillsIconPal[] = INCBIN_U16("graphics/pokephone/pokepills.gbapal");
+const u32 gPokePhoneTutorIconTiles[] = INCBIN_U32("graphics/pokephone/tutor.4bpp");
+const u16 gPokePhoneTutorIconPal[] = INCBIN_U16("graphics/pokephone/tutor.gbapal");
 
 const u32 gSummaryMoveSelect_Gfx[] = INCBIN_U32("graphics/summary_screen/move_select.4bpp.lz");
 const u32 gSummaryMoveSelect_Pal[] = INCBIN_U32("graphics/summary_screen/move_select.gbapal.lz");

@@ -73,6 +73,12 @@ $(POKEPHONEGFXDIR)/pokepills.4bpp: $(POKEPHONEGFXDIR)/pokepills.png
 $(POKEPHONEGFXDIR)/pokepills.gbapal: $(POKEPHONEGFXDIR)/pokepills.pal
 	$(GFX) $< $@
 
+$(POKEPHONEGFXDIR)/tutor.4bpp: $(POKEPHONEGFXDIR)/tutor.png
+	$(GFX) $< $@
+
+$(POKEPHONEGFXDIR)/tutor.gbapal: $(POKEPHONEGFXDIR)/tutor.pal
+	$(GFX) $< $@
+
 types := normal fight flying poison ground rock bug ghost steel mystery fire water grass electric psychic ice dragon dark fairy
 contest_types := cool beauty cute smart tough
 
