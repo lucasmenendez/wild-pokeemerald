@@ -1,7 +1,7 @@
 # PokeTutor implementation captures
 
-- ROM: `dist/modern-emerald-wild-v0.0.1-7-g463751970.gba`
-- SHA-256: `92482bd0ba238606170445f644b0dcef40921c0f635fe8fe4ceb28bf8f95e6f3`
+- ROM: `dist/modern-emerald-wild-v0.0.1-9-ge06c66e01.gba`
+- SHA-256: `f8b027c1470eebcf3711a8c1a024ffbb145e2573f5494dcf4bdebe594c0baa1c`
 - Emulator: mGBA 0.10.5 standalone (macOS)
 - Scale: 1x native 240x160, 4x nearest 960x640
 - Save: disposable copy of the existing root test save (`a1fbd4ad…`); no `.sav` is committed. The replacement, party-count and empty-state captures used disposable copies, so the root save was never modified.
