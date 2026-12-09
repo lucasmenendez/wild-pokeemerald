@@ -5,14 +5,9 @@
 // Header and section labels.
 const u8 gText_PokeTutorTitle[] = _("Tutor");
 const u8 gText_PokeTutorTeam[] = _("TEAM");
-const u8 gText_PokeTutorMoves[] = _("MOVES");
-const u8 gText_PokeTutorCurrent[] = _("CURRENT");
 const u8 gText_PokeTutorLevelPrefix[] = _("Lv.");
 
-// Move row states and empty states.
-const u8 gText_PokeTutorCanLearn[] = _("Can learn");
-const u8 gText_PokeTutorAlreadyKnown[] = _("Already known");
-const u8 gText_PokeTutorHmRequired[] = _("HM required");
+// Empty states. Move availability is shown by the ✓/× markers only.
 const u8 gText_PokeTutorNoPokemon[] = _("No Pokémon available");
 const u8 gText_PokeTutorNoMoves[] = _("No moves");
 

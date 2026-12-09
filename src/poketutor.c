@@ -87,32 +87,34 @@
 #define TUTOR_SHEET_RIGHT_TILE_X  15
 #define TUTOR_SHEET_RIGHT_TILE_W  14
 #define TUTOR_SHEET_TILE_Y        3
-#define TUTOR_SHEET_TILE_H        15
+#define TUTOR_SHEET_TILE_H        14
 
-#define TUTOR_PREVIEW_X           32
-#define TUTOR_PREVIEW_Y           54
-#define TUTOR_TYPE_TAG_X          68
-#define TUTOR_TYPE_TAG_Y1         48
-#define TUTOR_TYPE_TAG_Y2         64
-#define TUTOR_CURRENT_TAG_X       96
-#define TUTOR_CURRENT_TAG_Y(i)    (88 + (i) * 16)
-#define TUTOR_LIST_TAG_X          192
+// The left panel has a one-tile border. The preview and the two stacked type
+// tags share the first four rows; the four current moves use the remaining
+// eight rows. The Pokémon name/level lives in the sheet header.
+#define TUTOR_PREVIEW_X           40
+#define TUTOR_PREVIEW_Y           48
+#define TUTOR_TYPE_TAG_X          72
+#define TUTOR_TYPE_TAG_Y1         40
+#define TUTOR_TYPE_TAG_Y2         56
+#define TUTOR_CURRENT_TAG_X       88
+#define TUTOR_CURRENT_TAG_Y(i)    (72 + (i) * 16)
+#define TUTOR_LIST_TAG_X          200
 #define TUTOR_LIST_TAG_Y(i)       (40 + (i) * 16)
 
 #define TUTOR_LIST_ROWS           6
 #define TUTOR_LIST_ROW_TILE_Y     4
-#define TUTOR_LIST_SCROLL_TILE_X  27
-#define TUTOR_MARKER_TILE_X       26
-#define TUTOR_STATUS_TILE_Y       16
+#define TUTOR_SCROLL_TILE_X       28
+#define TUTOR_SCROLL_TILE_Y       4
+#define TUTOR_SCROLL_TILE_H       12
+#define TUTOR_SCROLL_MIN_THUMB    8
+#define TUTOR_MARKER_TILE_X       27
 
-#define TUTOR_SHEET_NAME_W        104
-#define TUTOR_SHEET_NAME_TEXT_X   4
-#define TUTOR_SHEET_CURRENT_TEXT_X 4
-#define TUTOR_SHEET_CURRENT_NAME_W 68
-#define TUTOR_SHEET_LIST_TEXT_X   8
-#define TUTOR_SHEET_LIST_NAME_W   46
-#define TUTOR_SHEET_STATUS_TEXT_X 4
-#define TUTOR_SHEET_STATUS_W      104
+#define TUTOR_SHEET_CURRENT_TEXT_X 8
+#define TUTOR_SHEET_CURRENT_NAME_W 56
+#define TUTOR_SHEET_LIST_TEXT_X   16
+#define TUTOR_SHEET_LIST_NAME_W   48
+#define TUTOR_SHEET_MARKER_TEXT_X 96
 
 #define TUTOR_DIALOG_TILE_X       3
 #define TUTOR_DIALOG_TILE_Y       4
@@ -165,12 +167,8 @@ enum
     TUTOR_WINDOW_TEAM_CARD3,
     TUTOR_WINDOW_TEAM_CARD4,
     TUTOR_WINDOW_TEAM_CARD5,
-    TUTOR_WINDOW_SHEET_NAME,
-    TUTOR_WINDOW_SHEET_CURRENT,
     TUTOR_WINDOW_SHEET_MOVES,
-    TUTOR_WINDOW_SHEET_RIGHT_HEADER,
     TUTOR_WINDOW_SHEET_LIST,
-    TUTOR_WINDOW_SHEET_STATUS,
     TUTOR_WINDOW_DIALOG,
     TUTOR_WINDOW_COUNT,
 };
@@ -187,6 +185,7 @@ struct PokeTutor
 {
     u8 taskId;
     u16 *bgTilemap;
+    u16 *textTilemap;
     u8 windowIds[TUTOR_WINDOW_COUNT];
     u8 screen;
     u8 returnTarget;
@@ -278,48 +277,15 @@ static const struct WindowTemplate sTutorTeamCardWindows[TUTOR_TEAM_MAX] =
     { .bg = TUTOR_TEXT_BG, .tilemapLeft = 21, .tilemapTop = 13, .width = 8, .height = 5, .paletteNum = TUTOR_TEXT_PALETTE, .baseBlock = 350 },
 };
 
-static const struct WindowTemplate sTutorSheetNameWindow =
-{
-    .bg = TUTOR_TEXT_BG,
-    .tilemapLeft = TUTOR_SHEET_LEFT_TILE_X,
-    .tilemapTop = TUTOR_SHEET_TILE_Y,
-    .width = TUTOR_SHEET_LEFT_TILE_W,
-    .height = 2,
-    .paletteNum = TUTOR_TEXT_PALETTE,
-    .baseBlock = 150,
-};
-
-static const struct WindowTemplate sTutorSheetCurrentWindow =
-{
-    .bg = TUTOR_TEXT_BG,
-    .tilemapLeft = TUTOR_SHEET_LEFT_TILE_X,
-    .tilemapTop = 9,
-    .width = TUTOR_SHEET_LEFT_TILE_W,
-    .height = 1,
-    .paletteNum = TUTOR_TEXT_PALETTE,
-    .baseBlock = 176,
-};
-
 static const struct WindowTemplate sTutorSheetMovesWindow =
 {
     .bg = TUTOR_TEXT_BG,
     .tilemapLeft = TUTOR_SHEET_LEFT_TILE_X,
-    .tilemapTop = 10,
+    .tilemapTop = 8,
     .width = TUTOR_SHEET_LEFT_TILE_W,
     .height = 8,
     .paletteNum = TUTOR_TEXT_PALETTE,
-    .baseBlock = 189,
-};
-
-static const struct WindowTemplate sTutorSheetRightHeaderWindow =
-{
-    .bg = TUTOR_TEXT_BG,
-    .tilemapLeft = TUTOR_SHEET_RIGHT_TILE_X,
-    .tilemapTop = TUTOR_SHEET_TILE_Y,
-    .width = TUTOR_SHEET_RIGHT_TILE_W,
-    .height = 1,
-    .paletteNum = TUTOR_TEXT_PALETTE,
-    .baseBlock = 293,
+    .baseBlock = 150,
 };
 
 static const struct WindowTemplate sTutorSheetListWindow =
@@ -330,18 +296,7 @@ static const struct WindowTemplate sTutorSheetListWindow =
     .width = TUTOR_SHEET_RIGHT_TILE_W,
     .height = 12,
     .paletteNum = TUTOR_TEXT_PALETTE,
-    .baseBlock = 307,
-};
-
-static const struct WindowTemplate sTutorSheetStatusWindow =
-{
-    .bg = TUTOR_TEXT_BG,
-    .tilemapLeft = TUTOR_SHEET_RIGHT_TILE_X,
-    .tilemapTop = TUTOR_STATUS_TILE_Y,
-    .width = TUTOR_SHEET_RIGHT_TILE_W,
-    .height = 2,
-    .paletteNum = TUTOR_TEXT_PALETTE,
-    .baseBlock = 475,
+    .baseBlock = 254,
 };
 
 static const struct WindowTemplate sTutorDialogWindow =
@@ -385,12 +340,8 @@ static const struct WindowTemplate *const sTutorWindowTemplateTable[TUTOR_WINDOW
     [TUTOR_WINDOW_TEAM_CARD3]          = &sTutorTeamCardWindows[3],
     [TUTOR_WINDOW_TEAM_CARD4]          = &sTutorTeamCardWindows[4],
     [TUTOR_WINDOW_TEAM_CARD5]          = &sTutorTeamCardWindows[5],
-    [TUTOR_WINDOW_SHEET_NAME]          = &sTutorSheetNameWindow,
-    [TUTOR_WINDOW_SHEET_CURRENT]       = &sTutorSheetCurrentWindow,
     [TUTOR_WINDOW_SHEET_MOVES]         = &sTutorSheetMovesWindow,
-    [TUTOR_WINDOW_SHEET_RIGHT_HEADER]  = &sTutorSheetRightHeaderWindow,
     [TUTOR_WINDOW_SHEET_LIST]          = &sTutorSheetListWindow,
-    [TUTOR_WINDOW_SHEET_STATUS]        = &sTutorSheetStatusWindow,
     [TUTOR_WINDOW_DIALOG]              = &sTutorDialogWindow,
 };
 
@@ -410,12 +361,8 @@ static const u8 sTutorSheetWindows[] =
 {
     TUTOR_WINDOW_HEADER,
     TUTOR_WINDOW_FOOTER,
-    TUTOR_WINDOW_SHEET_NAME,
-    TUTOR_WINDOW_SHEET_CURRENT,
     TUTOR_WINDOW_SHEET_MOVES,
-    TUTOR_WINDOW_SHEET_RIGHT_HEADER,
     TUTOR_WINDOW_SHEET_LIST,
-    TUTOR_WINDOW_SHEET_STATUS,
 };
 
 static const u8 sTutorDialogWindows[] =
@@ -567,7 +514,6 @@ static void Tutor_ApplyScreenWindows(struct PokeTutor *tutor, u8 screen);
 static void Tutor_RemoveWindows(struct PokeTutor *tutor);
 static void Tutor_DrawTeam(struct PokeTutor *tutor);
 static void Tutor_DrawSheet(struct PokeTutor *tutor);
-static void Tutor_DrawSheetStatus(struct PokeTutor *tutor, u8 windowId);
 static void Tutor_DrawModalLayout(void);
 static void Tutor_DrawHeader(struct PokeTutor *tutor);
 static void Tutor_DrawFooter(struct PokeTutor *tutor);
@@ -634,6 +580,78 @@ static void Tutor_PrintEllipsized(u8 windowId, const u8 *text, u8 x, u8 y, const
     }
 
     Tutor_Print(windowId, buffer, x, y, colors, fontId);
+}
+
+// Move names are wider than one 16 px row after removing the bottom status
+// bar. Print one line when it fits, otherwise split at the last usable space
+// (or hard-split a hyphen-free long name) into two 8 px lines.
+static void Tutor_PrintMoveName(u8 windowId, const u8 *name, u8 x, u8 y, const u8 *colors,
+                                u8 fontId, u8 maxWidth)
+{
+    static u8 line1[32];
+    static u8 line2[32];
+    u16 length;
+    u16 i;
+    u16 split = 0;
+    u8 skip = 0;
+
+    if (GetStringWidth(fontId, name, 0) <= maxWidth)
+    {
+        Tutor_Print(windowId, name, x, y, colors, fontId);
+        return;
+    }
+
+    length = StringLength(name);
+    if (length > ARRAY_COUNT(line1) - 2)
+        length = ARRAY_COUNT(line1) - 2;
+
+    for (i = 1; i < length; i++)
+    {
+        if (name[i] == CHAR_SPACE)
+        {
+            StringCopyN(line1, name, i);
+            line1[i] = EOS;
+            if (GetStringWidth(fontId, line1, 0) <= maxWidth)
+            {
+                split = i;
+                skip = 1;
+            }
+        }
+        else if (name[i] == CHAR_HYPHEN)
+        {
+            StringCopyN(line1, name, i + 1);
+            line1[i + 1] = EOS;
+            if (GetStringWidth(fontId, line1, 0) <= maxWidth)
+            {
+                split = i + 1;
+                skip = 0;
+            }
+        }
+    }
+
+    if (split == 0)
+    {
+        for (i = 1; i < length; i++)
+        {
+            StringCopyN(line1, name, i);
+            line1[i] = EOS;
+            if (GetStringWidth(fontId, line1, 0) > maxWidth)
+                break;
+            split = i;
+        }
+        if (split == 0)
+        {
+            Tutor_PrintEllipsized(windowId, name, x, y, colors, fontId, maxWidth);
+            return;
+        }
+        skip = 0;
+    }
+
+    StringCopyN(line1, name, split);
+    line1[split] = EOS;
+    StringCopy(line2, name + split + skip);
+    Tutor_Print(windowId, line1, x, y, colors, fontId);
+    Tutor_PrintEllipsized(windowId, line2, x, y + 8, colors, fontId, maxWidth);
 }
 
 static void Tutor_FillBgRect(u16 tile, u8 x, u8 y, u8 width, u8 height)
@@ -907,6 +925,10 @@ static void Tutor_ApplyScreenWindows(struct PokeTutor *tutor, u8 screen)
         }
     }
 
+    // RemoveWindow leaves the BG1 tilemap entries of the removed rectangle
+    // behind. Clear the whole text tilemap before re-adding the destination
+    // windows, and cancel any pending window copies from the previous screen.
+    ClearScheduledBgCopiesToVram();
     if (GetBgTilemapBuffer(TUTOR_TEXT_BG) != NULL)
         FillBgTilemapBufferRect(TUTOR_TEXT_BG, 0, 0, 0, 30, 20, TUTOR_TEXT_PALETTE);
 
@@ -957,6 +979,24 @@ static void Tutor_DrawHeader(struct PokeTutor *tutor)
         u8 x = 232 - GetStringWidth(FONT_NORMAL, gText_PokeTutorTeam, 0);
 
         Tutor_Print(windowId, gText_PokeTutorTeam, x, 4, sTutorColorsLight, FONT_NORMAL);
+    }
+    else if (tutor->screen == TUTOR_SCREEN_SHEET)
+    {
+        struct Pokemon *mon = Tutor_GetPartyMon(tutor);
+        s32 x;
+
+        GetMonNickname(mon, gStringVar1);
+        StringAppend(gStringVar1, gText_PokeTutorSpace);
+        StringCopy(gStringVar2, gText_PokeTutorLevelPrefix);
+        ConvertIntToDecimalStringN(gStringVar3, GetMonData(mon, MON_DATA_LEVEL),
+                                   STR_CONV_MODE_LEFT_ALIGN, 3);
+        StringAppend(gStringVar2, gStringVar3);
+        StringAppend(gStringVar1, gStringVar2);
+
+        x = 232 - GetStringWidth(FONT_NORMAL, gStringVar1, 0);
+        if (x < 48)
+            x = 48;
+        Tutor_Print(windowId, gStringVar1, x, 4, sTutorColorsLight, FONT_NORMAL);
     }
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
@@ -1043,10 +1083,13 @@ static void Tutor_DrawTeam(struct PokeTutor *tutor)
     Tutor_DrawHeader(tutor);
     Tutor_DrawFooter(tutor);
 
-    for (i = 0; i < tutor->teamCount; i++)
+    // All six card windows are added by the screen set, but only the first
+    // teamCount are visible. Clear the unused ones too: their base blocks are
+    // reused from the sheet and would otherwise show stale move names.
+    for (i = 0; i < TUTOR_TEAM_MAX; i++)
     {
         u8 windowId = tutor->windowIds[TUTOR_WINDOW_TEAM_CARD0 + i];
-        struct Pokemon *mon = &gPlayerParty[tutor->partyIndex[i]];
+        struct Pokemon *mon;
         u8 level;
 
         if (windowId == WINDOW_NONE)
@@ -1054,6 +1097,13 @@ static void Tutor_DrawTeam(struct PokeTutor *tutor)
 
         FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
 
+        if (i >= tutor->teamCount)
+        {
+            CopyWindowToVram(windowId, COPYWIN_FULL);
+            continue;
+        }
+
+        mon = &gPlayerParty[tutor->partyIndex[i]];
         GetMonNickname(mon, gStringVar1);
         Tutor_PrintEllipsized(windowId, gStringVar1, 0, 4, sTutorColorsDark, FONT_NORMAL, 64);
 
@@ -1070,13 +1120,15 @@ static void Tutor_DrawTeam(struct PokeTutor *tutor)
 static void Tutor_DrawSheetScrollbar(struct PokeTutor *tutor)
 {
     u16 maxScroll = (tutor->moveCount > TUTOR_LIST_ROWS) ? tutor->moveCount - TUTOR_LIST_ROWS : 0;
-    u32 trackH = TUTOR_LIST_ROWS * 16;
+    u32 trackTop = TUTOR_SCROLL_TILE_Y * 8;
+    u32 trackH = TUTOR_SCROLL_TILE_H * 8;
     u32 thumbH;
-    u8 thumbTiles;
+    u32 thumbY;
     u8 thumbTileY;
-    u8 i;
 
-    Tutor_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_TRACK, TUTOR_LIST_SCROLL_TILE_X, TUTOR_LIST_ROW_TILE_Y, 1, TUTOR_LIST_ROWS * 2);
+    Tutor_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_TOP, TUTOR_SCROLL_TILE_X, TUTOR_SCROLL_TILE_Y - 1, 1, 1);
+    Tutor_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_TRACK, TUTOR_SCROLL_TILE_X, TUTOR_SCROLL_TILE_Y, 1, TUTOR_SCROLL_TILE_H);
+    Tutor_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_CAP, TUTOR_SCROLL_TILE_X, TUTOR_SCROLL_TILE_Y + TUTOR_SCROLL_TILE_H, 1, 1);
 
     if (tutor->moveCount == 0)
         return;
@@ -1084,37 +1136,32 @@ static void Tutor_DrawSheetScrollbar(struct PokeTutor *tutor)
     if (maxScroll == 0)
     {
         thumbH = trackH;
+        thumbY = trackTop;
     }
     else
     {
         thumbH = trackH * TUTOR_LIST_ROWS / tutor->moveCount;
-        if (thumbH < 16)
-            thumbH = 16;
+        if (thumbH < TUTOR_SCROLL_MIN_THUMB)
+            thumbH = TUTOR_SCROLL_MIN_THUMB;
+        thumbY = trackTop + (trackH - thumbH) * tutor->listScroll / maxScroll;
     }
 
-    thumbTiles = (thumbH + 7) / 8;
-    if (thumbTiles > TUTOR_LIST_ROWS * 2)
-        thumbTiles = TUTOR_LIST_ROWS * 2;
+    thumbTileY = thumbY / 8;
+    if (thumbTileY < TUTOR_SCROLL_TILE_Y)
+        thumbTileY = TUTOR_SCROLL_TILE_Y;
+    if (thumbTileY > TUTOR_SCROLL_TILE_Y + TUTOR_SCROLL_TILE_H - 1)
+        thumbTileY = TUTOR_SCROLL_TILE_Y + TUTOR_SCROLL_TILE_H - 1;
 
-    if (maxScroll == 0)
-        thumbTileY = TUTOR_LIST_ROW_TILE_Y;
-    else
-        thumbTileY = TUTOR_LIST_ROW_TILE_Y + ((TUTOR_LIST_ROWS * 2 - thumbTiles) * tutor->listScroll) / maxScroll;
-
-    for (i = 0; i < thumbTiles; i++)
-        Tutor_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_THUMB, TUTOR_LIST_SCROLL_TILE_X, thumbTileY + i, 1, 1);
+    // A single thumb tile: the track already shows the travel, and repeating
+    // the pill tile looks like several indicators.
+    Tutor_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_THUMB, TUTOR_SCROLL_TILE_X, thumbTileY, 1, 1);
 }
 
 static void Tutor_DrawSheet(struct PokeTutor *tutor)
 {
     struct Pokemon *mon = Tutor_GetPartyMon(tutor);
-    u8 nameWindow = tutor->windowIds[TUTOR_WINDOW_SHEET_NAME];
-    u8 currentWindow = tutor->windowIds[TUTOR_WINDOW_SHEET_CURRENT];
     u8 movesWindow = tutor->windowIds[TUTOR_WINDOW_SHEET_MOVES];
     u8 listWindow = tutor->windowIds[TUTOR_WINDOW_SHEET_LIST];
-    u8 statusWindow = tutor->windowIds[TUTOR_WINDOW_SHEET_STATUS];
-    u8 rightHeader = tutor->windowIds[TUTOR_WINDOW_SHEET_RIGHT_HEADER];
-    u8 level;
     u8 i;
 
     Tutor_LoadTypePalettes(tutor);
@@ -1124,15 +1171,17 @@ static void Tutor_DrawSheet(struct PokeTutor *tutor)
     Tutor_FillBgRect(POKE_PICKER_TILE_HEADER_ACCENT, 0, 2, 30, 1);
     Tutor_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 18, 30, 2);
 
-    Tutor_FillBgRect(POKE_PICKER_TILE_SURFACE, TUTOR_SHEET_LEFT_TILE_X, TUTOR_SHEET_TILE_Y, TUTOR_SHEET_LEFT_TILE_W, TUTOR_SHEET_TILE_H);
-    Tutor_FillBgRect(POKE_PICKER_TILE_SURFACE, TUTOR_SHEET_RIGHT_TILE_X, TUTOR_SHEET_TILE_Y, TUTOR_SHEET_RIGHT_TILE_W, TUTOR_SHEET_TILE_H);
+    Tutor_DrawPanelFilled(TUTOR_SHEET_LEFT_TILE_X, TUTOR_SHEET_TILE_Y, TUTOR_SHEET_LEFT_TILE_W, TUTOR_SHEET_TILE_H, POKE_PICKER_TILE_SURFACE);
+    Tutor_DrawPanelFilled(TUTOR_SHEET_RIGHT_TILE_X, TUTOR_SHEET_TILE_Y, TUTOR_SHEET_RIGHT_TILE_W, TUTOR_SHEET_TILE_H, POKE_PICKER_TILE_SURFACE);
 
     if (tutor->moveCount > 0)
     {
         u8 rowTileY = TUTOR_LIST_ROW_TILE_Y + tutor->listRow * 2;
 
-        Tutor_FillBgRect(POKE_PICKER_TILE_SELECTED, TUTOR_SHEET_RIGHT_TILE_X + 1, rowTileY, 10, 2);
-        Tutor_FillBgRect(POKE_PICKER_TILE_CURSOR_SELECTED, TUTOR_SHEET_RIGHT_TILE_X, rowTileY, 1, 1);
+        // Fill the whole interior row, arrow column included, so no square
+        // stays unpainted under the cursor.
+        Tutor_FillBgRect(POKE_PICKER_TILE_SELECTED, TUTOR_SHEET_RIGHT_TILE_X + 1, rowTileY, TUTOR_SHEET_RIGHT_TILE_W - 2, 2);
+        Tutor_FillBgRect(POKE_PICKER_TILE_CURSOR_SELECTED, TUTOR_SHEET_RIGHT_TILE_X + 1, rowTileY, 1, 1);
 
         for (i = 0; i < TUTOR_LIST_ROWS; i++)
         {
@@ -1152,29 +1201,6 @@ static void Tutor_DrawSheet(struct PokeTutor *tutor)
     Tutor_DrawHeader(tutor);
     Tutor_DrawFooter(tutor);
 
-    if (nameWindow != WINDOW_NONE)
-    {
-        FillWindowPixelBuffer(nameWindow, PIXEL_FILL(0));
-
-        GetMonNickname(mon, gStringVar1);
-        Tutor_PrintEllipsized(nameWindow, gStringVar1, TUTOR_SHEET_NAME_TEXT_X, 0, sTutorColorsDark, FONT_NORMAL, 60);
-
-        level = GetMonData(mon, MON_DATA_LEVEL);
-        StringCopy(gStringVar1, gText_PokeTutorLevelPrefix);
-        ConvertIntToDecimalStringN(gStringVar2, level, STR_CONV_MODE_LEFT_ALIGN, 3);
-        StringAppend(gStringVar1, gStringVar2);
-        Tutor_Print(nameWindow, gStringVar1, TUTOR_SHEET_NAME_W - 4 - GetStringWidth(FONT_NORMAL, gStringVar1, 0), 0, sTutorColorsDark, FONT_NORMAL);
-
-        CopyWindowToVram(nameWindow, COPYWIN_FULL);
-    }
-
-    if (currentWindow != WINDOW_NONE)
-    {
-        FillWindowPixelBuffer(currentWindow, PIXEL_FILL(0));
-        Tutor_Print(currentWindow, gText_PokeTutorCurrent, 4, 0, sTutorColorsDark, FONT_SMALL_NARROW);
-        CopyWindowToVram(currentWindow, COPYWIN_FULL);
-    }
-
     if (movesWindow != WINDOW_NONE)
     {
         FillWindowPixelBuffer(movesWindow, PIXEL_FILL(0));
@@ -1186,43 +1212,44 @@ static void Tutor_DrawSheet(struct PokeTutor *tutor)
             if (move == MOVE_NONE)
                 continue;
 
-            Tutor_PrintEllipsized(movesWindow, gMoveNames[move], TUTOR_SHEET_CURRENT_TEXT_X, i * 16 + 2,
-                                  sTutorColorsDark, FONT_SMALL, TUTOR_SHEET_CURRENT_NAME_W);
+            Tutor_PrintMoveName(movesWindow, gMoveNames[move], TUTOR_SHEET_CURRENT_TEXT_X, i * 16,
+                                sTutorColorsDark, FONT_SMALL_NARROW, TUTOR_SHEET_CURRENT_NAME_W);
         }
 
         CopyWindowToVram(movesWindow, COPYWIN_FULL);
-    }
-
-    if (rightHeader != WINDOW_NONE)
-    {
-        FillWindowPixelBuffer(rightHeader, PIXEL_FILL(0));
-        Tutor_Print(rightHeader, gText_PokeTutorMoves, 4, 0, sTutorColorsDark, FONT_SMALL_NARROW);
-        CopyWindowToVram(rightHeader, COPYWIN_FULL);
     }
 
     if (listWindow != WINDOW_NONE)
     {
         FillWindowPixelBuffer(listWindow, PIXEL_FILL(0));
 
-        for (i = 0; i < TUTOR_LIST_ROWS; i++)
+        if (tutor->moveCount == 0)
         {
-            u16 index = tutor->listScroll + i;
+            s32 width = GetStringWidth(FONT_SMALL, gText_PokeTutorNoMoves, 0);
 
-            if (index >= tutor->moveCount)
-                break;
+            Tutor_Print(listWindow, gText_PokeTutorNoMoves, (TUTOR_SHEET_RIGHT_TILE_W * 8 - width) / 2, 40,
+                        sTutorColorsDark, FONT_SMALL);
+        }
+        else
+        {
+            for (i = 0; i < TUTOR_LIST_ROWS; i++)
+            {
+                u16 index = tutor->listScroll + i;
 
-            Tutor_PrintEllipsized(listWindow, gMoveNames[tutor->moves[index].move], TUTOR_SHEET_LIST_TEXT_X, i * 16 + 2,
-                                  sTutorColorsDark, FONT_SMALL, TUTOR_SHEET_LIST_NAME_W);
+                if (index >= tutor->moveCount)
+                    break;
 
-            if (tutor->moves[index].state == TUTOR_MOVE_HM_LOCKED)
-                Tutor_Print(listWindow, gText_PokeTutorCross, 88, i * 16 + 2, sTutorColorsDark, FONT_SMALL);
+                Tutor_PrintMoveName(listWindow, gMoveNames[tutor->moves[index].move], TUTOR_SHEET_LIST_TEXT_X, i * 16,
+                                    sTutorColorsDark, FONT_SMALL_NARROW, TUTOR_SHEET_LIST_NAME_W);
+
+                if (tutor->moves[index].state == TUTOR_MOVE_HM_LOCKED)
+                    Tutor_Print(listWindow, gText_PokeTutorCross, TUTOR_SHEET_MARKER_TEXT_X, i * 16 + 2,
+                                sTutorColorsDark, FONT_SMALL);
+            }
         }
 
         CopyWindowToVram(listWindow, COPYWIN_FULL);
     }
-
-    if (statusWindow != WINDOW_NONE)
-        Tutor_DrawSheetStatus(tutor, statusWindow);
 
     Tutor_DestroyListTags(tutor);
     if (listWindow != WINDOW_NONE)
@@ -1237,60 +1264,6 @@ static void Tutor_DrawSheet(struct PokeTutor *tutor)
             Tutor_CreateTypeIcon(tutor->moves[index].type, &tutor->listTagIds[i], TUTOR_LIST_TAG_X, TUTOR_LIST_TAG_Y(i));
         }
     }
-}
-
-static void Tutor_DrawSheetStatus(struct PokeTutor *tutor, u8 windowId)
-{
-    const u8 *name;
-    const u8 *status;
-    u16 index;
-    s32 width;
-
-    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
-
-    if (tutor->moveCount == 0 || tutor->listScroll + tutor->listRow >= tutor->moveCount)
-    {
-        Tutor_Print(windowId, gText_PokeTutorNoMoves, TUTOR_SHEET_STATUS_TEXT_X, 2, sTutorColorsDark, FONT_SMALL);
-        CopyWindowToVram(windowId, COPYWIN_FULL);
-        return;
-    }
-
-    index = tutor->listScroll + tutor->listRow;
-    name = gMoveNames[tutor->moves[index].move];
-
-    switch (tutor->moves[index].state)
-    {
-    case TUTOR_MOVE_KNOWN:
-        status = gText_PokeTutorAlreadyKnown;
-        break;
-    case TUTOR_MOVE_HM_LOCKED:
-        status = gText_PokeTutorHmRequired;
-        break;
-    case TUTOR_MOVE_AVAILABLE:
-    default:
-        status = gText_PokeTutorCanLearn;
-        break;
-    }
-
-    width = GetStringWidth(FONT_SMALL, name, 0) + GetStringWidth(FONT_SMALL, gText_PokeTutorSpace, 0)
-          + GetStringWidth(FONT_SMALL, status, 0);
-
-    if (width <= TUTOR_SHEET_STATUS_W)
-    {
-        StringCopy(gStringVar1, name);
-        StringAppend(gStringVar1, gText_PokeTutorSpace);
-        StringAppend(gStringVar1, status);
-        Tutor_Print(windowId, gStringVar1, TUTOR_SHEET_STATUS_TEXT_X, 2, sTutorColorsDark, FONT_SMALL);
-    }
-    else
-    {
-        // Rare overflow (a long move name plus "Already known"): keep the full
-        // name and the state readable by using two 8 px lines.
-        Tutor_Print(windowId, name, TUTOR_SHEET_STATUS_TEXT_X, 0, sTutorColorsDark, FONT_SMALL_NARROW);
-        Tutor_Print(windowId, status, TUTOR_SHEET_STATUS_TEXT_X, 8, sTutorColorsDark, FONT_SMALL_NARROW);
-    }
-
-    CopyWindowToVram(windowId, COPYWIN_FULL);
 }
 
 static void Tutor_DrawModalLayout(void)
@@ -1831,6 +1804,13 @@ static void Tutor_CleanupScene(struct PokeTutor *tutor, bool8 freeStruct)
         tutor->bgTilemap = NULL;
     }
 
+    if (tutor->textTilemap != NULL)
+    {
+        UnsetBgTilemapBuffer(TUTOR_TEXT_BG);
+        Free(tutor->textTilemap);
+        tutor->textTilemap = NULL;
+    }
+
     if (freeStruct)
     {
         sPokeTutor = NULL;
@@ -2024,6 +2004,18 @@ void CB2_OpenPokeTutor(void)
         ChangeBgX(TUTOR_TEXT_BG, 0, BG_COORD_SET);
         ChangeBgY(TUTOR_TEXT_BG, 0, BG_COORD_SET);
         SetBgTilemapBuffer(TUTOR_BG, tutor->bgTilemap);
+
+        if (tutor->textTilemap == NULL)
+        {
+            tutor->textTilemap = AllocZeroed(BG_SCREEN_SIZE);
+            if (tutor->textTilemap == NULL)
+            {
+                Tutor_CleanupScene(tutor, TRUE);
+                SetMainCallback2(CB2_ReturnToField);
+                break;
+            }
+        }
+        SetBgTilemapBuffer(TUTOR_TEXT_BG, tutor->textTilemap);
 
         LZ77UnCompVram(gPokePickerTiles, (void *)VRAM);
         LoadPalette(gPokePickerPal, BG_PLTT_ID(TUTOR_BG_PALETTE), PLTT_SIZE_4BPP);

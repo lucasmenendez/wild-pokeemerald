@@ -9,9 +9,12 @@
 
 The Home order is `PokePicker → PokePills → Tutor → Options`; Options is always the
 last app. Three rows are visible and the fourth is reached by scrolling. The team
-uses native 32×32 icons; the sheet uses a 32×32 preview (50% affine), six 16 px
-rows, native 32×16 type tags, an alphabetical full learnset, a `×` for HM moves
-without possession and a green check for moves already known.
+uses native 32×32 icons; the sheet has PokePicker-style framed panels, the
+Pokémon name/level in the header, a 32×32 preview (50% affine), six 16 px rows,
+native 32×16 type tags, an alphabetical full learnset, `×` for HM moves without
+possession and a green check for known moves. There is no `MOVES`/`CURRENT`
+label and no bottom status bar; long move names wrap to two 8 px lines. The
+scrollbar sits on the right panel border with a single thumb.
 
 | File | Content |
 |---|---|
@@ -25,9 +28,9 @@ without possession and a green check for moves already known.
 | `team-six-fainted.png` / `@4x` | Six party slots with one fainted; five cards shown compacted. |
 | `team-six-navigation.png` / `@4x` | Grid-aware navigation on the 6-slot layout. |
 | `team-six-sheet.png` / `@4x` | Sheet opened from the 6-slot layout. |
-| `sheet.png` / `@4x` | Sheet: left info, right alphabetical move list, type tags, HM ×. |
+| `sheet.png` / `@4x` | Sheet: framed columns, header name/level, preview/types, current moves and the alphabetical list with type tags and HM ×. |
 | `sheet-second-mon.png` / `@4x` | Sheet for the second Pokémon. |
-| `sheet-cursor.png` / `@4x` | List cursor moved; status follows the focused move. |
+| `sheet-cursor.png` / `@4x` | List cursor moved; the full-row green fill includes the arrow column. |
 | `sheet-scrolled.png` / `@4x` | `R` page and known-move check (Ember). |
 | `hm-locked.png` / `@4x` | Cut (HM) without the HM item; A does nothing. |
 | `replace-prompt.png` / `@4x` | Native replacement Yes/No after a full moveset. |

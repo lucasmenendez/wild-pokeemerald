@@ -6,13 +6,8 @@
 
 extern const u8 gText_PokeTutorTitle[];
 extern const u8 gText_PokeTutorTeam[];
-extern const u8 gText_PokeTutorMoves[];
-extern const u8 gText_PokeTutorCurrent[];
 extern const u8 gText_PokeTutorLevelPrefix[];
 
-extern const u8 gText_PokeTutorCanLearn[];
-extern const u8 gText_PokeTutorAlreadyKnown[];
-extern const u8 gText_PokeTutorHmRequired[];
 extern const u8 gText_PokeTutorNoPokemon[];
 extern const u8 gText_PokeTutorNoMoves[];
 
