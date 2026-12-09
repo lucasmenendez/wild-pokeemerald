@@ -24,9 +24,9 @@
 //         The bar is 7*32 + 16 = 240 px wide; the 8x8 sprites are the phone
 //         (left edge 2), the wild-pick ball (left edge 14), the PokePills pill
 //         (left edge 26) and its digit (left edge 34).
-//   VRAM: 7*16 + 8 + 4 = 124 tiles (3968 B) for the bar/end and icons. Their
+//   VRAM: 7*8 + 4 + 4 = 64 tiles (2048 B) for the bar/end and icons. Their
 //         animation frames reuse the allocated tile (the engine copies the
-//         active frame into it), so the effective allocation is 124 tiles;
+//         active frame into it), so the effective allocation is 64 tiles;
 //         still inside OBJ VRAM. No raw VRAM addresses are used.
 //   PAL:  one tagged sprite palette (LoadSpritePalette), the unified B palette
 //         shared with the Home icons. The engine allocator picks the bank.
@@ -53,10 +53,10 @@
 #define HUD_SPRITE_MAGIC       0x4844 // "HD"
 #define HUD_PALETTE_TAG        POKEPHONE_HUD_PALETTE_TAG
 
-// The bar sheet is 32x16 (16 tiles), the end cap 16x16 (8 tiles) and the
-// icons one tile each.
-#define HUD_BAR_IMAGE_SIZE     (TILE_SIZE_4BPP * 16)
-#define HUD_BAR16_IMAGE_SIZE   (TILE_SIZE_4BPP * 8)
+// The bar sheet is 32x16 (4x2 = 8 tiles), the end cap 16x16 (2x2 = 4 tiles)
+// and the icons one tile each.
+#define HUD_BAR_IMAGE_SIZE     (TILE_SIZE_4BPP * 8)
+#define HUD_BAR16_IMAGE_SIZE   (TILE_SIZE_4BPP * 4)
 #define HUD_ICON_IMAGE_SIZE    (TILE_SIZE_4BPP * 1)
 
 static const struct SpriteFrameImage sHudBarFrame     = { .data = gPokePhoneHudBarTiles,   .size = HUD_BAR_IMAGE_SIZE };
