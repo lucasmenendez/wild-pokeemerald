@@ -2,8 +2,8 @@
 
 Captured from the unified-graphics build (`refactor/pokephone-graphics`).
 
-- ROM: `dist/modern-emerald-wild-v0.0.1-17-g7b2ba0807.gba`
-- SHA-256: `ca775d938e85a7cd49423134959aec4d00938639b4d6b55662e109b2ab982ca9`
+- ROM: `dist/modern-emerald-wild-v0.0.1-19-g2e6d8be92.gba`
+- SHA-256: `37bcc785feb909bde827984a1ed694006a52f7218f3f62cdc9435db940cad9ff`
 - Emulator: mGBA 0.10.5 standalone (macOS)
 - Scale: 1x native 240x160, 4x nearest 960x640
 - Save: the existing test save was used; no `.sav` is committed.

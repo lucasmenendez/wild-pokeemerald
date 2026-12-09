@@ -324,7 +324,7 @@ untouched; only the Options Home icon uses the new kit.
 
 | Metric | Value |
 |---|---|
-| SHA-256 | `ca775d938e85a7cd49423134959aec4d00938639b4d6b55662e109b2ab982ca9` |
+| SHA-256 | `37bcc785feb909bde827984a1ed694006a52f7218f3f62cdc9435db940cad9ff` |
 | Size | 33,554,432 bytes |
 | Header | `BPEE`, fixed byte `0x96`, checksum `0x72` |
 | EWRAM | 261,224 B / 256 KiB (99.65 %) |
