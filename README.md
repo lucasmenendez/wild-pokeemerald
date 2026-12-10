@@ -48,12 +48,19 @@ TMs or HMs, HMs require the item to teach, and forgetting an HM is allowed. The
 sheet refreshes after learning without losing the cursor or scroll. Nothing is
 written to the SaveBlock.
 
-**HUD.** A 240 × 8 bar at the top of the field and battle screens: phone icon
+**HUD.** A 240 × 12 bar at the top of the field and battle screens: phone icon
 always, Pokéball only while a PokePicker pick is active (`ONCE` or
 `PERSISTENT`), and a pill + remaining number while PokePills is ON. The bar is
 hidden in START, PC, bag, party, summary, battle bag, PokePhone, PokePicker,
 Tutor, move animations, evolutions, item use and transitions. `ONCE` is consumed
 when an eligible wild battle starts; `PERSISTENT` stays.
+
+**Graphics.** All PokePhone art lives under `graphics/pokephone/`: a single
+128 × 128 UI tileset with palette A (`interface.pal`), the four 32 × 32 Home
+icons, the HUD bar/end and 8 × 8 minis, and the 24 × 24 item / 16 × 16 pickup
+with palette B (`icons.pal`). The four Home icons share one OBJ palette bank.
+The native Option Plus screen is unchanged; only its Home icon uses the new
+kit. `scripts/validate-pokephone-assets.py` checks sizes, palettes and masks.
 
 | Context | Controls |
 |---|---|

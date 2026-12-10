@@ -1,6 +1,6 @@
 # PokePhone — design package
 
-Design package for the PokePhone, its **Options** app (Option Plus with HUD + PokePills) and the 8 px **HUD**.
+Design package for the PokePhone, its **Options** app (Option Plus with HUD + PokePills) and the **12 px HUD** (unified A/B kit, revision 5).
 The folder is documentation; the design ZIP is not committed and is attached from the DESIGN page.
 
 - **Spec:** [POKEPHONE_UI.md](POKEPHONE_UI.md)
@@ -48,7 +48,7 @@ Contact sheet: `previews/overview.png`.
 - **PokePills**: app in Home with a 32 × 32 icon. ON by default; A opens a prompt in the phone's message window (Home stays open). OFF/healthy/0 show a message without consuming; damaged + pills ask A/B; A heals the party (HP/PP/status), consumes one of 3 per route and plays `MUS_HEAL`; B cancels. Uses `gMapHeader.regionMapSectionId` as the route; EWRAM only.
 - **Options PokePills row is a pure ON/OFF toggle**: ON enables the HUD counter and the Home app use; OFF hides the counter and disables the use. No confirmation or use in Options.
 - **HUD hidden with menus**: visible in the field without menus and in battle; hidden while START, PC, bag, party, summary, PokePhone or PokePicker are open.
-- HUD: 240 × 8, phone always, ball with an active pick, one pill + number (3→0) while PokePills is ON; default ON, EWRAM.
+- HUD: 240 × 12 (unified kit), phone always, ball with an active pick, one pill + number (3→0) while PokePills is ON; one B palette tag; default ON, EWRAM.
 - No `+` suffix in START; the HUD ball is the pick indicator when the HUD is visible.
 - PokePicker keeps its UI: B at the root returns to Home; SUCCESS returns to the field.
 - The Options app icon is provided (`assets/icons/options@32.png`); the phone glyph and HUD tiles are new.
@@ -68,7 +68,8 @@ python3 tools/diagrams.py
 Requires Python 3 and ImageMagick (`magick`). No Python packages.
 `tools/assets.py` does not touch the provided Options icon; it also writes the
 item/overworld sprites from the existing phone glyph. The field/battle
-previews use the project captures in `assets/reference/`.
+previews use the project captures in `assets/reference/` and are historical
+design v1; current runtime captures are in `docs/screenshots/pokephone/`.
 
 ## Scope
 

@@ -29,17 +29,16 @@ POKEPHONEGFXDIR := graphics/pokephone
 $(POKEPHONEGFXDIR)/hud.4bpp: $(POKEPHONEGFXDIR)/hud.png
 	$(GFX) $< $@
 
+$(POKEPHONEGFXDIR)/hud-end.4bpp: $(POKEPHONEGFXDIR)/hud-end.png
+	$(GFX) $< $@
+
 $(POKEPHONEGFXDIR)/phone.4bpp: $(POKEPHONEGFXDIR)/phone.png
 	$(GFX) $< $@
 
 $(POKEPHONEGFXDIR)/ball.4bpp: $(POKEPHONEGFXDIR)/ball.png
 	$(GFX) $< $@
 
-# The HUD palette is the PokePicker palette, not the PNG's embedded palette.
-$(POKEPHONEGFXDIR)/hud.gbapal: $(POKEPHONEGFXDIR)/hud.pal
-	$(GFX) $< $@
-
-### PokePills HUD (8x8 pill + 32x8 digits, own palette) ###
+### PokePills HUD (8x8 pill + 32x8 digits, shared B palette) ###
 
 $(POKEPHONEGFXDIR)/pill.4bpp: $(POKEPHONEGFXDIR)/pill.png
 	$(GFX) $< $@
@@ -50,33 +49,18 @@ $(POKEPHONEGFXDIR)/pill-dim.4bpp: $(POKEPHONEGFXDIR)/pill-dim.png
 $(POKEPHONEGFXDIR)/digits.4bpp: $(POKEPHONEGFXDIR)/digits.png
 	$(GFX) $< $@
 
-$(POKEPHONEGFXDIR)/pill.gbapal: $(POKEPHONEGFXDIR)/pill.pal
-	$(GFX) $< $@
-
-### PokePhone Home app icons (32x32, 4bpp) ###
+### PokePhone Home app icons (32x32, 4bpp, shared icons.pal palette) ###
 
 $(POKEPHONEGFXDIR)/options.4bpp: $(POKEPHONEGFXDIR)/options.png
-	$(GFX) $< $@
-
-$(POKEPHONEGFXDIR)/options.gbapal: $(POKEPHONEGFXDIR)/options.pal
 	$(GFX) $< $@
 
 $(POKEPHONEGFXDIR)/pokepicker.4bpp: $(POKEPHONEGFXDIR)/pokepicker.png
 	$(GFX) $< $@
 
-$(POKEPHONEGFXDIR)/pokepicker.gbapal: $(POKEPHONEGFXDIR)/pokepicker.pal
-	$(GFX) $< $@
-
 $(POKEPHONEGFXDIR)/pokepills.4bpp: $(POKEPHONEGFXDIR)/pokepills.png
 	$(GFX) $< $@
 
-$(POKEPHONEGFXDIR)/pokepills.gbapal: $(POKEPHONEGFXDIR)/pokepills.pal
-	$(GFX) $< $@
-
 $(POKEPHONEGFXDIR)/tutor.4bpp: $(POKEPHONEGFXDIR)/tutor.png
-	$(GFX) $< $@
-
-$(POKEPHONEGFXDIR)/tutor.gbapal: $(POKEPHONEGFXDIR)/tutor.pal
 	$(GFX) $< $@
 
 types := normal fight flying poison ground rock bug ghost steel mystery fire water grass electric psychic ice dragon dark fairy

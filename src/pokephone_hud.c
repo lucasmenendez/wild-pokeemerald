@@ -6,6 +6,7 @@
 #include "main.h"
 #include "overworld.h"
 #include "palette.h"
+#include "pokephone.h"
 #include "pokephone_hud.h"
 #include "pokepills.h"
 #include "script.h"
@@ -16,22 +17,21 @@
 #include "constants/flags.h"
 
 // ---------------------------------------------------------------------------
-// PokePhone HUD (240x8)
+// PokePhone HUD (240x12)
 //
 // BUDGET (ruling R1)
-//   OAM:  7 * 32x8 + 1 * 16x8 + 4 * 8x8 = 12 entries.
+//   OAM:  7 * 32x16 + 1 * 16x16 + 4 * 8x8 = 12 entries.
 //         The bar is 7*32 + 16 = 240 px wide; the 8x8 sprites are the phone
 //         (left edge 2), the wild-pick ball (left edge 14), the PokePills pill
 //         (left edge 26) and its digit (left edge 34).
-//   VRAM: 7*4 + 2 + 1 + 1 = 32 tiles for the bar/phone/ball, plus one tile
-//         for the pill and one for the digit. Their animation frames reuse the
-//         allocated tile (the engine copies the active frame into it), so the
-//         effective allocation is 34 tiles; the design budget is 38 (one tile
-//         per pill/digit frame). No raw VRAM addresses are used.
-//   PAL:  two tagged sprite palettes (LoadSpritePalette): the existing HUD
-//         palette and PILL_PALETTE_TAG for the pill/digits. The engine
-//         allocator picks the banks. Never a hardcoded OBJ bank; NPC/object
-//         event palettes are never overwritten.
+//   VRAM: 7*8 + 4 + 4 = 64 tiles (2048 B) for the bar/end and icons. Their
+//         animation frames reuse the allocated tile (the engine copies the
+//         active frame into it), so the effective allocation is 64 tiles;
+//         still inside OBJ VRAM. No raw VRAM addresses are used.
+//   PAL:  one tagged sprite palette (LoadSpritePalette), the unified B palette
+//         shared with the Home icons. The engine allocator picks the bank.
+//         Never a hardcoded OBJ bank; NPC/object event palettes are never
+//         overwritten.
 //
 // VISIBILITY
 //   Visible only while the player has field control with no interface open,
@@ -52,16 +52,15 @@
 #define HUD_SPRITE_DIGIT       11
 #define HUD_SPRITE_MAGIC       0x4844 // "HD"
 #define HUD_PALETTE_TAG        POKEPHONE_HUD_PALETTE_TAG
-#define HUD_PILL_PALETTE_TAG   PILL_PALETTE_TAG
 
-// The source sheet is 32x8 (4 tiles). 32x8 sprites use all four tiles,
-// the 16x8 sprite the first two, and the icons one tile each.
-#define HUD_BAR_IMAGE_SIZE     (TILE_SIZE_4BPP * 4)
-#define HUD_BAR16_IMAGE_SIZE   (TILE_SIZE_4BPP * 2)
+// The bar sheet is 32x16 (4x2 = 8 tiles), the end cap 16x16 (2x2 = 4 tiles)
+// and the icons one tile each.
+#define HUD_BAR_IMAGE_SIZE     (TILE_SIZE_4BPP * 8)
+#define HUD_BAR16_IMAGE_SIZE   (TILE_SIZE_4BPP * 4)
 #define HUD_ICON_IMAGE_SIZE    (TILE_SIZE_4BPP * 1)
 
 static const struct SpriteFrameImage sHudBarFrame     = { .data = gPokePhoneHudBarTiles,   .size = HUD_BAR_IMAGE_SIZE };
-static const struct SpriteFrameImage sHudBar16Frame   = { .data = gPokePhoneHudBarTiles,   .size = HUD_BAR16_IMAGE_SIZE };
+static const struct SpriteFrameImage sHudBar16Frame   = { .data = gPokePhoneHudEndTiles,   .size = HUD_BAR16_IMAGE_SIZE };
 static const struct SpriteFrameImage sHudPhoneFrame   = { .data = gPokePhonePhoneTiles,    .size = HUD_ICON_IMAGE_SIZE };
 static const struct SpriteFrameImage sHudBallFrame    = { .data = gPokePhoneBallTiles,     .size = HUD_ICON_IMAGE_SIZE };
 
@@ -129,34 +128,34 @@ static const union AnimCmd *const sHudDigitAnimTable[] =
     sHudDigit3Anim,
 };
 
-static const struct OamData sOamData_Hud32x8 =
+static const struct OamData sOamData_Hud32x16 =
 {
     .y = 0,
     .affineMode = ST_OAM_AFFINE_OFF,
     .objMode = ST_OAM_OBJ_NORMAL,
     .mosaic = FALSE,
     .bpp = ST_OAM_4BPP,
-    .shape = SPRITE_SHAPE(32x8),
+    .shape = SPRITE_SHAPE(32x16),
     .x = 0,
     .matrixNum = 0,
-    .size = SPRITE_SIZE(32x8),
+    .size = SPRITE_SIZE(32x16),
     .tileNum = 0,
     .priority = 0,
     .paletteNum = 0,
     .affineParam = 0,
 };
 
-static const struct OamData sOamData_Hud16x8 =
+static const struct OamData sOamData_Hud16x16 =
 {
     .y = 0,
     .affineMode = ST_OAM_AFFINE_OFF,
     .objMode = ST_OAM_OBJ_NORMAL,
     .mosaic = FALSE,
     .bpp = ST_OAM_4BPP,
-    .shape = SPRITE_SHAPE(16x8),
+    .shape = SPRITE_SHAPE(16x16),
     .x = 0,
     .matrixNum = 0,
-    .size = SPRITE_SIZE(16x8),
+    .size = SPRITE_SIZE(16x16),
     .tileNum = 0,
     .priority = 0,
     .paletteNum = 0,
@@ -180,22 +179,22 @@ static const struct OamData sOamData_Hud8x8 =
     .affineParam = 0,
 };
 
-static const struct SpriteTemplate sSpriteTemplate_Hud32x8 =
+static const struct SpriteTemplate sSpriteTemplate_Hud32x16 =
 {
     .tileTag = TAG_NONE,
     .paletteTag = HUD_PALETTE_TAG,
-    .oam = &sOamData_Hud32x8,
+    .oam = &sOamData_Hud32x16,
     .anims = sHudAnimTable,
     .images = sHudBarImages,
     .affineAnims = gDummySpriteAffineAnimTable,
     .callback = SpriteCallbackDummy,
 };
 
-static const struct SpriteTemplate sSpriteTemplate_Hud16x8 =
+static const struct SpriteTemplate sSpriteTemplate_Hud16x16 =
 {
     .tileTag = TAG_NONE,
     .paletteTag = HUD_PALETTE_TAG,
-    .oam = &sOamData_Hud16x8,
+    .oam = &sOamData_Hud16x16,
     .anims = sHudAnimTable,
     .images = sHudBar16Images,
     .affineAnims = gDummySpriteAffineAnimTable,
@@ -227,7 +226,7 @@ static const struct SpriteTemplate sSpriteTemplate_HudBall =
 static const struct SpriteTemplate sSpriteTemplate_HudPill =
 {
     .tileTag = TAG_NONE,
-    .paletteTag = HUD_PILL_PALETTE_TAG,
+    .paletteTag = HUD_PALETTE_TAG,
     .oam = &sOamData_Hud8x8,
     .anims = sHudPillAnimTable,
     .images = sHudPillFrames,
@@ -238,7 +237,7 @@ static const struct SpriteTemplate sSpriteTemplate_HudPill =
 static const struct SpriteTemplate sSpriteTemplate_HudDigit =
 {
     .tileTag = TAG_NONE,
-    .paletteTag = HUD_PILL_PALETTE_TAG,
+    .paletteTag = HUD_PALETTE_TAG,
     .oam = &sOamData_Hud8x8,
     .anims = sHudDigitAnimTable,
     .images = sHudDigitFrames,
@@ -248,14 +247,8 @@ static const struct SpriteTemplate sSpriteTemplate_HudDigit =
 
 static const struct SpritePalette sHudPalette =
 {
-    .data = gPokePhoneHudPal,
+    .data = gPokePhoneIconPal,
     .tag = HUD_PALETTE_TAG,
-};
-
-static const struct SpritePalette sPillPalette =
-{
-    .data = gPokePillsPal,
-    .tag = HUD_PILL_PALETTE_TAG,
 };
 
 EWRAM_DATA bool8 gPokePhoneHudEnabled = TRUE; // re-initialized explicitly by Init
@@ -292,21 +285,6 @@ static void PokePhoneHud_FreePalette(void)
     FreeSpritePaletteByTag(HUD_PALETTE_TAG);
 }
 
-static u8 PokePhoneHud_EnsurePillPalette(void)
-{
-    u8 paletteNum = IndexOfSpritePaletteTag(HUD_PILL_PALETTE_TAG);
-
-    if (paletteNum != 0xFF)
-        return paletteNum;
-
-    return LoadSpritePalette(&sPillPalette);
-}
-
-static void PokePhoneHud_FreePillPalette(void)
-{
-    FreeSpritePaletteByTag(HUD_PILL_PALETTE_TAG);
-}
-
 static bool8 PokePhoneHudSpritesAlive(void)
 {
     u8 i;
@@ -325,10 +303,6 @@ static bool8 PokePhoneHudSpritesAlive(void)
         // sprites still exist. Recreate so the tagged palette is loaded again.
         if (i == 0
          && GetSpritePaletteTagByPaletteNum(gSprites[spriteId].oam.paletteNum) != HUD_PALETTE_TAG)
-            return FALSE;
-
-        if (i == HUD_SPRITE_PILL
-         && GetSpritePaletteTagByPaletteNum(gSprites[spriteId].oam.paletteNum) != HUD_PILL_PALETTE_TAG)
             return FALSE;
     }
 
@@ -354,35 +328,30 @@ static bool8 PokePhoneHud_CreateSprites(void)
     if (PokePhoneHud_EnsurePalette() == 0xFF)
         return FALSE;
 
-    if (PokePhoneHud_EnsurePillPalette() == 0xFF)
-    {
-        PokePhoneHud_Hide();
-        return FALSE;
-    }
-
-    // 7 x 32x8, left to right. Sprite x is the centre of the image.
+    // 7 x 32x16, left to right. Sprite x/y are the centre of the image, so
+    // y = 8 puts the 12 px bar top at 0.
     for (i = 0; i < HUD_BAR_SPRITES; i++)
     {
-        if (!PokePhoneHud_CreateSprite(&sSpriteTemplate_Hud32x8, 16 + i * 32, 4, 2, i))
+        if (!PokePhoneHud_CreateSprite(&sSpriteTemplate_Hud32x16, 16 + i * 32, 8, 2, i))
             goto fail;
     }
 
-    // 1 x 16x8, right edge (224..239).
-    if (!PokePhoneHud_CreateSprite(&sSpriteTemplate_Hud16x8, 232, 4, 2, HUD_SPRITE_16))
+    // 1 x 16x16, right edge (224..239).
+    if (!PokePhoneHud_CreateSprite(&sSpriteTemplate_Hud16x16, 232, 8, 2, HUD_SPRITE_16))
         goto fail;
 
     // Phone icon: left edge 2 (art starts two pixels inside the 8x8 frame).
-    if (!PokePhoneHud_CreateSprite(&sSpriteTemplate_HudPhone, 6, 4, 1, HUD_SPRITE_PHONE))
+    if (!PokePhoneHud_CreateSprite(&sSpriteTemplate_HudPhone, 6, 6, 1, HUD_SPRITE_PHONE))
         goto fail;
 
     // Pick indicator: left edge 14.
-    if (!PokePhoneHud_CreateSprite(&sSpriteTemplate_HudBall, 18, 4, 1, HUD_SPRITE_BALL))
+    if (!PokePhoneHud_CreateSprite(&sSpriteTemplate_HudBall, 18, 6, 1, HUD_SPRITE_BALL))
         goto fail;
 
     // PokePills pill (left edge 26) and digit (left edge 34).
-    if (!PokePhoneHud_CreateSprite(&sSpriteTemplate_HudPill, 30, 4, 1, HUD_SPRITE_PILL))
+    if (!PokePhoneHud_CreateSprite(&sSpriteTemplate_HudPill, 30, 6, 1, HUD_SPRITE_PILL))
         goto fail;
-    if (!PokePhoneHud_CreateSprite(&sSpriteTemplate_HudDigit, 38, 4, 1, HUD_SPRITE_DIGIT))
+    if (!PokePhoneHud_CreateSprite(&sSpriteTemplate_HudDigit, 38, 6, 1, HUD_SPRITE_DIGIT))
         goto fail;
 
     sHudBallVisible = WildOverride_IsActive();
@@ -552,7 +521,6 @@ void PokePhoneHud_Hide(void)
     }
 
     PokePhoneHud_FreePalette();
-    PokePhoneHud_FreePillPalette();
     sHudBallVisible = FALSE;
     sHudPillsVisible = FALSE;
     sHudPillFrame = 0xFF;

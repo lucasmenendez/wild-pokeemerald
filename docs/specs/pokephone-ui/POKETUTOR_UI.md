@@ -48,7 +48,7 @@
 - **Ficha:** preview en el slot OBJ 0/1; tipos en bancos 10–12 con `gMoveTypes_Gfx`/`gMoveTypes_Pal`; texto en la paleta BG 15.
 - **Equipo:** iconos de mon cargados con `LoadMonIconPalette` desde el slot 8; al entrar en la ficha se destruyen y se **recargan las paletas de tipo 10–12**.
 - **BG1:** la escena asigna un **tilemap buffer propio** (`BG_SCREEN_SIZE`) y lo limpia en cada transición equipo ↔ ficha ↔ modal; `RemoveWindow` deja las entradas del tilemap anteriores y por eso no basta con quitar ventanas. Antes de publicar las ventanas nuevas se **blanquean sus tiles en VRAM**, y durante el intercambio se ocultan BG1 y los OBJ (`Tutor_HideForeground` / `Tutor_ShowForeground` + `BuildOamBuffer`): así ningún frame intermedio muestra glifos ni etiquetas de la pantalla anterior.
-- Reutiliza `graphics/pokepicker/tiles.png`, fuentes, tiles de borde/esquina/scrollbar/cursor/check y botones A/B.
+- Reutiliza `graphics/pokephone/tiles.png` + `interface.pal`, fuentes, tiles de borde/esquina/scrollbar/cursor/check y botones A/B.
 
 ## 3. Datos
 

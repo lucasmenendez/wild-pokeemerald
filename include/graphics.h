@@ -5680,10 +5680,4 @@ extern const u16 gMonMarkingsMenu_Pal[];
 extern const u32 gItemIcon_HealingHeart[];
 extern const u32 gItemIconPalette_HealingHeart[];
 
-// PokePills HUD assets (also declared next to the PokePhone HUD frames).
-extern const u32 gPokePillsPillTiles[];
-extern const u32 gPokePillsPillDimTiles[];
-extern const u32 gPokePillsDigitTiles[];
-extern const u16 gPokePillsPal[];
-
 #endif //GUARD_GRAPHICS_H

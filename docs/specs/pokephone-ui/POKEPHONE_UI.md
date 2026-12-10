@@ -7,7 +7,28 @@
 
 ---
 
-## 0. Resumen y decisiones
+## 0. Revisión 5 — kit unificado (2026-12-09)
+
+Esta revisión sustituye el arte, las paletas y el HUD de la v1. El layout de
+las secciones siguientes sigue vigente; donde una tabla de color o de assets
+contradiga esta sección, manda la revisión 5.
+
+| Área | Runtime |
+|---|---|
+| Fuente | `pokephone_assets.zip` (SHA-256 `f0659ef0c2998bbfdd272d586663d7c8c9613fdd887edf91716e624affd67aac`) |
+| Árbol | `graphics/pokephone/` (`README.md` + `CREDITS.md` + `source/`) |
+| Paletas | **A** `interface.pal` para BG; **B** `icons.pal` para Home, HUD, item y pickup |
+| Home | cuatro iconos 32 × 32 nuevos (24 × 24 centrado); **un solo banco OBJ 13** con B |
+| Picker/Tutor | tileset 128 × 128 con A; layout, estados y flujo sin cambios |
+| HUD | **240 × 12** visibles; 12 OBJ (7 × 32×16 + 1 × 16×16 + 4 × 8×8); barra con top 0, iconos centrados con 2 px; **un tag B**; dígitos B |
+| Item/pickup | `item.png` 24 × 24 y `overworld.png` 16 × 16, B |
+| Primitives | `include/pokephone_ui.h` + `src/pokephone_ui.c` (fill, chrome, panel, print, scrollbar, botones) |
+| Options | pantalla nativa intacta; solo cambia su icono de acceso en Home |
+| Validación | `scripts/validate-pokephone-assets.py` |
+
+---
+
+## 0.1 Resumen y decisiones
 
 El PokePhone es un dispositivo del juego que se abre desde el menú START y muestra una lista de apps. La v1 incluye **PokePicker**, **PokePills**, **Tutor** y **Options** (cuatro apps; tres filas visibles y scroll para la cuarta; Options es siempre la última app). **PokePills** tiene su propia app/icono en el Home: A abre un prompt de confirmación **dentro del Home** (el teléfono no se cierra) y cura el equipo desde ahí. **Tutor** es la app de aprendizaje de movimientos: equipo 2 × 3 compacto, ficha con preview y lista alfabética del learnset completo; se detalla en `POKETUTOR_UI.md`. **Options** conserva el **Option Plus real** en modo PokePhone con la lista Main filtrada a `HUD` + `PokePills` + `CANCEL`, donde `PokePills` es un **toggle ON/OFF puro** del HUD y del uso; ya no usa píldoras.
 
@@ -20,7 +41,7 @@ El PokePhone es un dispositivo del juego que se abre desde el menú START y mues
 | Options | **Option Plus real** en modo PokePhone: fondo `#11121F`, topbar/panel/descripción, texto `option_menu_text_custom.gbapal`; Main filtrado a `HUD` + `PokePills` + `CANCEL`; sin preview; cambio inmediato |
 | PokePills (Options) | Fila toggle ON/OFF entre `HUD` y `CANCEL`; ON habilita HUD + uso; OFF oculta el HUD y deshabilita el uso; sin confirmación ni uso aquí |
 | PokePills (Home) | Segunda app con icono 32 × 32; A abre el prompt en el Home: OFF/sano/0 muestran mensaje sin consumir; dañado + píldoras pide A/B; A cura, consume 1 y `MUS_HEAL`; B cancela. 3 usos por ruta (`regionMapSectionId`); EWRAM |
-| HUD | Barra 240 × 8; teléfono siempre; bola con pick activo; píldora + número (0–3) con PokePills ON |
+| HUD | Barra 240 × 12; teléfono siempre; bola con pick activo; píldora + número (0–3) con PokePills ON; un tag B |
 | HUD por defecto | Encendido; EWRAM; sin tocar la partida |
 | HUD en menús | **Oculto** al abrir START, PC, mochila, equipo, resumen, PokePhone, PokePicker y cualquier otra interfaz; vuelve al cerrar |
 | START | `PokePhone`, sin sufijo `+`; el indicador de pick es la bola del HUD |
@@ -47,22 +68,24 @@ El PokePhone es un dispositivo del juego que se abre desde el menú START y mues
 
 ### 1.2. Paletas
 
-- **PokePhone Home y HUD:** `graphics/pokepicker/tiles.pal` (16 colores) para la barra y los iconos de app.
-- **Icono PokePills (Home):** `graphics/pokephone/pokepills.pal` (16 colores, misma paleta que `pill.pal`) en el banco OBJ 15; conserva los bancos 13/14 para PokePicker/Options.
-- **PokePills (HUD):** `graphics/pokephone/pill.pal` (16 colores), paleta OBJ etiquetada `PILL_PALETTE_TAG` (30009); píldora normal/atenuada y dígitos 0–3.
+- **PokePhone UI (BG):** `graphics/pokephone/interface.pal` (A, 16 colores) para el tileset, las filas y la barra.
+- **Home (OBJ):** `graphics/pokephone/icons.pal` (B) en un único banco 13 para las cuatro apps.
+- **HUD, item y pickup:** la misma B; el HUD usa un único tag `POKEPHONE_HUD_PALETTE_TAG` para barra, minis, píldora y dígitos.
 - **Options:** **Option Plus**. Fondo `#11121F` (`sOptionMenuBg_Pal`), texto y topbar de `graphics/interface/option_menu_text_custom.gbapal`; panel y descripción blancos; topbar azul del color 15 (`#1073E6`); marco de ventana del jugador (`graphics/text_window/<frame>.png`).
 
 | Token PokePhone | RGB | Uso |
 |---|---|---|
-| background | `#D9E8D9` | Fondo de pantalla |
-| surface | `#F8F6DF` | Filas |
-| header | `#183F3B` | Cabecera y pie |
-| primary | `#31755B` | Acento |
-| selected | `#A8D1AD` | Fila enfocada |
-| shadow | `#B9C9B5` | Rejilla y separadores |
-| text | `#233B38` | Texto |
-| muted | `#527165` | Etiquetas |
-| light | `#F3F8E9` | Texto sobre oscuro |
+| background | `#DEEFDE` | Fondo de pantalla |
+| surface | `#FFF7DE` | Filas |
+| header | `#183939` | Cabecera y pie |
+| primary | `#31735A` | Acento |
+| selected | `#ADD6AD` | Fila enfocada |
+| shadow | `#BDCEB5` | Rejilla y separadores |
+| text | `#183939` | Texto |
+| border | `#42635A` | Bordes/etiquetas |
+| light | `#FFFFFF` | Texto sobre oscuro |
+| danger | `#B54A52` | Peligro |
+| accent | `#73B59C` | Acento secundario |
 
 Tokens de Options (Option Plus, `option_menu_text_custom.gbapal`):
 
@@ -313,7 +336,7 @@ La barra clara es la decisión (pack HUD y paleta PokePicker). La variante oscur
 
 | Asset | Ruta | Tamaño | Uso |
 |---|---|---|---|
-| Tileset Home | `graphics/pokepicker/tiles.png` + `.pal` | 128 × 128 | Cabecera, fondo, filas, cursor |
+| Tileset Home | `graphics/pokephone/tiles.png` + `interface.pal` | 128 × 128 | Cabecera, fondo, filas, cursor |
 | Botón A/B | `graphics/ui_menu/a_button.png`, `b_button.png` | 8 × 8 | Pie |
 | Fuente normal | `graphics/fonts/latin_normal.png` | 256 × 512 | Home, panel y descripción de Options |
 | Fuente small | `graphics/fonts/latin_small.png` | 256 × 512 | Etiquetas y topbar de Options |
@@ -457,7 +480,7 @@ Todo el copy vive en un módulo de textos; no se hardcodea en la lógica. Inglé
 - [ ] Home con 3 apps (PokePicker/Options/PokePills) y el icono PokePills 32 × 32 en la tercera fila.
 - [ ] Options sin preview y con valores rojo/gris; `HUD` + `PokePills` + `CANCEL`; descripción sincronizada; PokePills solo ON/OFF.
 - [ ] Icono de Options provisto, no generado; icono PokePills nuevo desde la paleta de la píldora.
-- [ ] HUD de 240 × 8 con teléfono, bola, píldora y número 0–3.
+- [ ] HUD de 240 × 12 con teléfono, bola, píldora y número 0–3.
 - [ ] PokePills normal 1–3 y atenuada a 0; número legible a 1×/4×.
 - [ ] Texto sin recortes; copy centralizado.
 

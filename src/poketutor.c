@@ -538,18 +538,6 @@ static void Tutor_HandleSheetInput(struct PokeTutor *tutor);
 static void Tutor_HandleReplaceInput(struct PokeTutor *tutor);
 static void Tutor_HandleLearnedInput(struct PokeTutor *tutor);
 
-static void Tutor_Print(u8 windowId, const u8 *text, u8 x, u8 y, const u8 *colors, u8 fontId)
-{
-    AddTextPrinterParameterized4(windowId, fontId, x, y, 0, 0, colors, TEXT_SKIP_DRAW, text);
-}
-
-static void Tutor_PrintCentered(u8 windowId, const u8 *text, u8 y, const u8 *colors, u8 fontId)
-{
-    s32 width = GetStringWidth(fontId, text, 0);
-
-    Tutor_Print(windowId, text, (width < 240) ? (240 - width) / 2 : 0, y, colors, fontId);
-}
-
 static void Tutor_PrintEllipsized(u8 windowId, const u8 *text, u8 x, u8 y, const u8 *colors, u8 fontId, u8 maxWidth)
 {
     static u8 buffer[32];
@@ -558,7 +546,7 @@ static void Tutor_PrintEllipsized(u8 windowId, const u8 *text, u8 x, u8 y, const
 
     if (GetStringWidth(fontId, text, 0) <= maxWidth)
     {
-        Tutor_Print(windowId, text, x, y, colors, fontId);
+        PokePhoneUi_Print(windowId, text, x, y, colors, fontId);
         return;
     }
 
@@ -581,26 +569,7 @@ static void Tutor_PrintEllipsized(u8 windowId, const u8 *text, u8 x, u8 y, const
         buffer[1] = EOS;
     }
 
-    Tutor_Print(windowId, buffer, x, y, colors, fontId);
-}
-
-static void Tutor_FillBgRect(u16 tile, u8 x, u8 y, u8 width, u8 height)
-{
-    FillBgTilemapBufferRect(TUTOR_BG, tile, x, y, width, height, TUTOR_BG_PALETTE);
-}
-
-static void Tutor_DrawPanelFilled(u8 x, u8 y, u8 width, u8 height, u16 fill)
-{
-    Tutor_FillBgRect(fill, x, y, width, height);
-
-    Tutor_FillBgRect(POKE_PICKER_TILE_BORDER_TOP, x + 1, y, width - 2, 1);
-    Tutor_FillBgRect(POKE_PICKER_TILE_BORDER_BOTTOM, x + 1, y + height - 1, width - 2, 1);
-    Tutor_FillBgRect(POKE_PICKER_TILE_BORDER_LEFT, x, y + 1, 1, height - 2);
-    Tutor_FillBgRect(POKE_PICKER_TILE_BORDER_RIGHT, x + width - 1, y + 1, 1, height - 2);
-    Tutor_FillBgRect(POKE_PICKER_TILE_CORNER_TOP_LEFT, x, y, 1, 1);
-    Tutor_FillBgRect(POKE_PICKER_TILE_CORNER_TOP_RIGHT, x + width - 1, y, 1, 1);
-    Tutor_FillBgRect(POKE_PICKER_TILE_CORNER_BOTTOM_LEFT, x, y + height - 1, 1, 1);
-    Tutor_FillBgRect(POKE_PICKER_TILE_CORNER_BOTTOM_RIGHT, x + width - 1, y + height - 1, 1, 1);
+    PokePhoneUi_Print(windowId, buffer, x, y, colors, fontId);
 }
 
 static void Tutor_SnapshotObjPalettes(struct PokeTutor *tutor)
@@ -937,13 +906,13 @@ static void Tutor_DrawHeader(struct PokeTutor *tutor)
         return;
 
     FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
-    Tutor_Print(windowId, gText_PokeTutorTitle, 8, 4, sTutorColorsLight, FONT_NORMAL);
+    PokePhoneUi_Print(windowId, gText_PokeTutorTitle, 8, 4, sTutorColorsLight, FONT_NORMAL);
 
     if (tutor->screen == TUTOR_SCREEN_TEAM)
     {
         u8 x = 232 - GetStringWidth(FONT_NORMAL, gText_PokeTutorTeam, 0);
 
-        Tutor_Print(windowId, gText_PokeTutorTeam, x, 4, sTutorColorsLight, FONT_NORMAL);
+        PokePhoneUi_Print(windowId, gText_PokeTutorTeam, x, 4, sTutorColorsLight, FONT_NORMAL);
     }
     else if (tutor->screen == TUTOR_SCREEN_SHEET)
     {
@@ -963,7 +932,7 @@ static void Tutor_DrawHeader(struct PokeTutor *tutor)
             Tutor_PrintEllipsized(windowId, gStringVar1, TUTOR_HEADER_NAME_X, 4,
                                   sTutorColorsLight, FONT_NORMAL, TUTOR_HEADER_NAME_MAX_W);
         else
-            Tutor_Print(windowId, gStringVar1, 232 - width, 4, sTutorColorsLight, FONT_NORMAL);
+            PokePhoneUi_Print(windowId, gStringVar1, 232 - width, 4, sTutorColorsLight, FONT_NORMAL);
     }
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
@@ -997,10 +966,10 @@ static void Tutor_DrawFooter(struct PokeTutor *tutor)
             const u8 *back = gText_PokeTutorHintBack;
             u8 x;
 
-            Tutor_Print(windowId, gText_PokeTutorNoPokemon, 8, 0, sTutorColorsLight, FONT_NORMAL);
+            PokePhoneUi_Print(windowId, gText_PokeTutorNoPokemon, 8, 0, sTutorColorsLight, FONT_NORMAL);
             StringExpandPlaceholders(gStringVar4, back);
             x = 232 - GetStringWidth(FONT_NORMAL, gStringVar4, 0);
-            Tutor_Print(windowId, gStringVar4, x, 0, sTutorColorsLight, FONT_NORMAL);
+            PokePhoneUi_Print(windowId, gStringVar4, x, 0, sTutorColorsLight, FONT_NORMAL);
             hint = NULL;
         }
         else
@@ -1013,7 +982,7 @@ static void Tutor_DrawFooter(struct PokeTutor *tutor)
     if (hint != NULL)
     {
         StringExpandPlaceholders(gStringVar4, hint);
-        Tutor_PrintCentered(windowId, gStringVar4, 0, sTutorColorsLight, FONT_NORMAL);
+        PokePhoneUi_PrintCentered(windowId, gStringVar4, 0, sTutorColorsLight, FONT_NORMAL);
     }
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
@@ -1023,18 +992,15 @@ static void Tutor_DrawTeam(struct PokeTutor *tutor)
 {
     u8 i;
 
-    Tutor_FillBgRect(POKE_PICKER_TILE_GRID, 0, 0, 30, 20);
-    Tutor_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 0, 30, 2);
-    Tutor_FillBgRect(POKE_PICKER_TILE_HEADER_ACCENT, 0, 2, 30, 1);
-    Tutor_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 18, 30, 2);
+    PokePhoneUi_DrawChrome(TUTOR_BG, TUTOR_BG_PALETTE);
 
     for (i = 0; i < tutor->teamCount; i++)
     {
         u8 col = i % TUTOR_TEAM_COLS;
         u8 row = i / TUTOR_TEAM_COLS;
-        u16 fill = (i == tutor->teamCursor) ? POKE_PICKER_TILE_SELECTED : POKE_PICKER_TILE_SURFACE;
+        u16 fill = (i == tutor->teamCursor) ? POKEPHONE_UI_TILE_SELECTED : POKEPHONE_UI_TILE_SURFACE;
 
-        Tutor_FillBgRect(fill, TUTOR_TEAM_CARD_X(col), TUTOR_TEAM_CARD_Y(row), TUTOR_TEAM_CARD_W, TUTOR_TEAM_CARD_H);
+        PokePhoneUi_FillRect(TUTOR_BG, TUTOR_BG_PALETTE, fill, TUTOR_TEAM_CARD_X(col), TUTOR_TEAM_CARD_Y(row), TUTOR_TEAM_CARD_W, TUTOR_TEAM_CARD_H);
     }
 
     if (tutor->teamCount > 0)
@@ -1042,7 +1008,7 @@ static void Tutor_DrawTeam(struct PokeTutor *tutor)
         u8 col = tutor->teamCursor % TUTOR_TEAM_COLS;
         u8 row = tutor->teamCursor / TUTOR_TEAM_COLS;
 
-        Tutor_FillBgRect(POKE_PICKER_TILE_CURSOR_SELECTED, TUTOR_TEAM_CARD_X(col), TUTOR_TEAM_CARD_Y(row) + 2, 1, 1);
+        PokePhoneUi_FillRect(TUTOR_BG, TUTOR_BG_PALETTE, POKEPHONE_UI_TILE_CURSOR_SELECTED, TUTOR_TEAM_CARD_X(col), TUTOR_TEAM_CARD_Y(row) + 2, 1, 1);
     }
 
     CopyBgTilemapBufferToVram(TUTOR_BG);
@@ -1078,7 +1044,7 @@ static void Tutor_DrawTeam(struct PokeTutor *tutor)
         StringCopy(gStringVar1, gText_PokeTutorLevelPrefix);
         ConvertIntToDecimalStringN(gStringVar2, level, STR_CONV_MODE_LEFT_ALIGN, 3);
         StringAppend(gStringVar1, gStringVar2);
-        Tutor_Print(windowId, gStringVar1, 0, 20, sTutorColorsDark, FONT_NORMAL);
+        PokePhoneUi_Print(windowId, gStringVar1, 0, 20, sTutorColorsDark, FONT_NORMAL);
 
         CopyWindowToVram(windowId, COPYWIN_FULL);
     }
@@ -1086,42 +1052,13 @@ static void Tutor_DrawTeam(struct PokeTutor *tutor)
 
 static void Tutor_DrawSheetScrollbar(struct PokeTutor *tutor)
 {
-    u16 maxScroll = (tutor->moveCount > TUTOR_LIST_ROWS) ? tutor->moveCount - TUTOR_LIST_ROWS : 0;
-    u32 trackTop = TUTOR_SCROLL_TILE_Y * 8;
-    u32 trackH = TUTOR_SCROLL_TILE_H * 8;
-    u32 thumbH;
-    u32 thumbY;
-    u8 thumbTileY;
-
-    Tutor_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_TOP, TUTOR_SCROLL_TILE_X, TUTOR_SCROLL_TILE_Y - 1, 1, 1);
-    Tutor_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_TRACK, TUTOR_SCROLL_TILE_X, TUTOR_SCROLL_TILE_Y, 1, TUTOR_SCROLL_TILE_H);
-    Tutor_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_CAP, TUTOR_SCROLL_TILE_X, TUTOR_SCROLL_TILE_Y + TUTOR_SCROLL_TILE_H, 1, 1);
-
-    if (tutor->moveCount == 0)
-        return;
-
-    if (maxScroll == 0)
-    {
-        thumbH = trackH;
-        thumbY = trackTop;
-    }
-    else
-    {
-        thumbH = trackH * TUTOR_LIST_ROWS / tutor->moveCount;
-        if (thumbH < TUTOR_SCROLL_MIN_THUMB)
-            thumbH = TUTOR_SCROLL_MIN_THUMB;
-        thumbY = trackTop + (trackH - thumbH) * tutor->listScroll / maxScroll;
-    }
-
-    thumbTileY = thumbY / 8;
-    if (thumbTileY < TUTOR_SCROLL_TILE_Y)
-        thumbTileY = TUTOR_SCROLL_TILE_Y;
-    if (thumbTileY > TUTOR_SCROLL_TILE_Y + TUTOR_SCROLL_TILE_H - 1)
-        thumbTileY = TUTOR_SCROLL_TILE_Y + TUTOR_SCROLL_TILE_H - 1;
-
     // A single thumb tile: the track already shows the travel, and repeating
     // the pill tile looks like several indicators.
-    Tutor_FillBgRect(POKE_PICKER_TILE_SCROLLBAR_THUMB, TUTOR_SCROLL_TILE_X, thumbTileY, 1, 1);
+    PokePhoneUi_DrawScrollbar(TUTOR_BG, TUTOR_BG_PALETTE,
+                              TUTOR_SCROLL_TILE_X, TUTOR_SCROLL_TILE_Y,
+                              TUTOR_SCROLL_TILE_H, tutor->moveCount,
+                              tutor->listScroll, TUTOR_LIST_ROWS,
+                              TUTOR_SCROLL_MIN_THUMB, TRUE);
 }
 
 static void Tutor_DrawSheet(struct PokeTutor *tutor)
@@ -1133,13 +1070,10 @@ static void Tutor_DrawSheet(struct PokeTutor *tutor)
 
     Tutor_LoadTypePalettes(tutor);
 
-    Tutor_FillBgRect(POKE_PICKER_TILE_GRID, 0, 0, 30, 20);
-    Tutor_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 0, 30, 2);
-    Tutor_FillBgRect(POKE_PICKER_TILE_HEADER_ACCENT, 0, 2, 30, 1);
-    Tutor_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 18, 30, 2);
+    PokePhoneUi_DrawChrome(TUTOR_BG, TUTOR_BG_PALETTE);
 
-    Tutor_DrawPanelFilled(TUTOR_SHEET_LEFT_TILE_X, TUTOR_SHEET_TILE_Y, TUTOR_SHEET_LEFT_TILE_W, TUTOR_SHEET_TILE_H, POKE_PICKER_TILE_SURFACE);
-    Tutor_DrawPanelFilled(TUTOR_SHEET_RIGHT_TILE_X, TUTOR_SHEET_TILE_Y, TUTOR_SHEET_RIGHT_TILE_W, TUTOR_SHEET_TILE_H, POKE_PICKER_TILE_SURFACE);
+    PokePhoneUi_DrawPanelFilled(TUTOR_BG, TUTOR_BG_PALETTE, TUTOR_SHEET_LEFT_TILE_X, TUTOR_SHEET_TILE_Y, TUTOR_SHEET_LEFT_TILE_W, TUTOR_SHEET_TILE_H, POKEPHONE_UI_TILE_SURFACE);
+    PokePhoneUi_DrawPanelFilled(TUTOR_BG, TUTOR_BG_PALETTE, TUTOR_SHEET_RIGHT_TILE_X, TUTOR_SHEET_TILE_Y, TUTOR_SHEET_RIGHT_TILE_W, TUTOR_SHEET_TILE_H, POKEPHONE_UI_TILE_SURFACE);
 
     if (tutor->moveCount > 0)
     {
@@ -1147,8 +1081,8 @@ static void Tutor_DrawSheet(struct PokeTutor *tutor)
 
         // Fill the whole interior row, arrow column included, so no square
         // stays unpainted under the cursor.
-        Tutor_FillBgRect(POKE_PICKER_TILE_SELECTED, TUTOR_SHEET_RIGHT_TILE_X + 1, rowTileY, TUTOR_SHEET_RIGHT_TILE_W - 2, 2);
-        Tutor_FillBgRect(POKE_PICKER_TILE_CURSOR_SELECTED, TUTOR_SHEET_RIGHT_TILE_X + 1, rowTileY, 1, 1);
+        PokePhoneUi_FillRect(TUTOR_BG, TUTOR_BG_PALETTE, POKEPHONE_UI_TILE_SELECTED, TUTOR_SHEET_RIGHT_TILE_X + 1, rowTileY, TUTOR_SHEET_RIGHT_TILE_W - 2, 2);
+        PokePhoneUi_FillRect(TUTOR_BG, TUTOR_BG_PALETTE, POKEPHONE_UI_TILE_CURSOR_SELECTED, TUTOR_SHEET_RIGHT_TILE_X + 1, rowTileY, 1, 1);
 
         for (i = 0; i < TUTOR_LIST_ROWS; i++)
         {
@@ -1158,7 +1092,7 @@ static void Tutor_DrawSheet(struct PokeTutor *tutor)
                 break;
 
             if (tutor->moves[index].state == TUTOR_MOVE_KNOWN)
-                Tutor_FillBgRect(POKE_PICKER_TILE_CHECK, TUTOR_MARKER_TILE_X, TUTOR_LIST_ROW_TILE_Y + i * 2 + 1, 1, 1);
+                PokePhoneUi_FillRect(TUTOR_BG, TUTOR_BG_PALETTE, POKEPHONE_UI_TILE_CHECK, TUTOR_MARKER_TILE_X, TUTOR_LIST_ROW_TILE_Y + i * 2 + 1, 1, 1);
         }
     }
 
@@ -1194,7 +1128,7 @@ static void Tutor_DrawSheet(struct PokeTutor *tutor)
         {
             s32 width = GetStringWidth(FONT_SMALL, gText_PokeTutorNoMoves, 0);
 
-            Tutor_Print(listWindow, gText_PokeTutorNoMoves, (TUTOR_SHEET_RIGHT_TILE_W * 8 - width) / 2, 40,
+            PokePhoneUi_Print(listWindow, gText_PokeTutorNoMoves, (TUTOR_SHEET_RIGHT_TILE_W * 8 - width) / 2, 40,
                         sTutorColorsDark, FONT_SMALL);
         }
         else
@@ -1210,7 +1144,7 @@ static void Tutor_DrawSheet(struct PokeTutor *tutor)
                                       sTutorColorsDark, FONT_SMALL_NARROW, TUTOR_SHEET_LIST_NAME_W);
 
                 if (tutor->moves[index].state == TUTOR_MOVE_HM_LOCKED)
-                    Tutor_Print(listWindow, gText_PokeTutorCross, TUTOR_SHEET_MARKER_TEXT_X, i * 16 + 2,
+                    PokePhoneUi_Print(listWindow, gText_PokeTutorCross, TUTOR_SHEET_MARKER_TEXT_X, i * 16 + 2,
                                 sTutorColorsDark, FONT_SMALL);
             }
         }
@@ -1235,11 +1169,8 @@ static void Tutor_DrawSheet(struct PokeTutor *tutor)
 
 static void Tutor_DrawModalLayout(void)
 {
-    Tutor_FillBgRect(POKE_PICKER_TILE_GRID, 0, 0, 30, 20);
-    Tutor_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 0, 30, 2);
-    Tutor_FillBgRect(POKE_PICKER_TILE_HEADER_ACCENT, 0, 2, 30, 1);
-    Tutor_FillBgRect(POKE_PICKER_TILE_HEADER, 0, 18, 30, 2);
-    Tutor_DrawPanelFilled(TUTOR_MODAL_PANEL_X, TUTOR_MODAL_PANEL_Y, TUTOR_MODAL_PANEL_W, TUTOR_MODAL_PANEL_H, POKE_PICKER_TILE_SURFACE);
+    PokePhoneUi_DrawChrome(TUTOR_BG, TUTOR_BG_PALETTE);
+    PokePhoneUi_DrawPanelFilled(TUTOR_BG, TUTOR_BG_PALETTE, TUTOR_MODAL_PANEL_X, TUTOR_MODAL_PANEL_Y, TUTOR_MODAL_PANEL_W, TUTOR_MODAL_PANEL_H, POKEPHONE_UI_TILE_SURFACE);
     CopyBgTilemapBufferToVram(TUTOR_BG);
 }
 
@@ -1447,7 +1378,7 @@ static void Tutor_ShowReplacePrompt(struct PokeTutor *tutor, u16 move)
     if (windowId != WINDOW_NONE)
     {
         FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
-        Tutor_Print(windowId, gStringVar4, 8, 6, sTutorColorsDark, FONT_SMALL);
+        PokePhoneUi_Print(windowId, gStringVar4, 8, 6, sTutorColorsDark, FONT_SMALL);
         CopyWindowToVram(windowId, COPYWIN_FULL);
     }
 
@@ -1480,7 +1411,7 @@ static void Tutor_ShowLearned(struct PokeTutor *tutor, u16 move)
     if (windowId != WINDOW_NONE)
     {
         FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
-        Tutor_Print(windowId, gStringVar4, 8, 6, sTutorColorsDark, FONT_NORMAL);
+        PokePhoneUi_Print(windowId, gStringVar4, 8, 6, sTutorColorsDark, FONT_NORMAL);
         CopyWindowToVram(windowId, COPYWIN_FULL);
     }
 
@@ -1995,8 +1926,8 @@ void CB2_OpenPokeTutor(void)
         }
         SetBgTilemapBuffer(TUTOR_TEXT_BG, tutor->textTilemap);
 
-        LZ77UnCompVram(gPokePickerTiles, (void *)VRAM);
-        LoadPalette(gPokePickerPal, BG_PLTT_ID(TUTOR_BG_PALETTE), PLTT_SIZE_4BPP);
+        PokePhoneUi_LoadTiles();
+        PokePhoneUi_LoadBgPalette(TUTOR_BG_PALETTE);
         LoadPalette(GetOverworldTextboxPalettePtr(), BG_PLTT_ID(TUTOR_TEXT_PALETTE), PLTT_SIZE_4BPP);
         LoadUserWindowBorderGfxOnBg(TUTOR_BG, TUTOR_YESNO_BORDER_TILE, BG_PLTT_ID(TUTOR_YESNO_BORDER_PAL));
 

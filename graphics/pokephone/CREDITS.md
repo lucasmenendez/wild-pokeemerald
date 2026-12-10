@@ -1,37 +1,45 @@
-# PokePicker graphics credits
+# PokePhone graphics credits
 
 All art in this directory is original composition made for this fork. No
 external material, downloaded asset, or RGB screenshot of a mockup was used.
 
-## Files
+The unified kit (UI tileset, A/B palettes, Home icons, HUD bar/end and minis,
+item icon and overworld pickup) came from the owner's `pokephone_assets.zip`
+(SHA-256 `f0659ef0c2998bbfdd272d586663d7c8c9613fdd887edf91716e624affd67aac`).
+The editable masters live under `source/` (Aseprite files, palette masters and
+the 24×24/16×16/8×8 PNGs). The runtime contract is documented in `README.md`.
 
-| File | Origin |
+## Unified palettes
+
+| File | Role |
 |---|---|
-| `tiles.png` | Original, drawn in-repo from the design tokens in `docs/specs/pokepicker-ui-design.md` §3.1 (blob `9bfb57a1eb6a91d4660cc60cd9a9e39c9985b4c1`) |
-| `tiles.pal` | Original JASC-PAL with the same 16 colours as `tiles.png` |
-
-The sheet is an indexed PNG (8-bit palette, 16 entries, no anti-aliasing),
-128x128 px: a 16x16 grid of 8x8 4bpp tiles. Tile number = `row * 16 + column`.
-Colours are stored as the spec RGB888 tokens; `gbagfx` quantises each channel
-to 5 bits (`value / 8`) when producing `tiles.gbapal`, and the result is loaded
-in BG palette bank 0.
+| `interface.pal` | Palette A: PokePhone UI background/tiles (16 entries) |
+| `icons.pal` | Palette B: Home icons, HUD, item icon and overworld pickup (16 entries) |
 
 Palette indices (index 0 is also the background colour):
 
 | # | RGB888 | Token | # | RGB888 | Token |
 |---|---|---|---|---|---|
-| 0 | `#D9E8D9` | background | 8 | `#41675A` | border |
-| 1 | `#F8F6DF` | surface | 9 | `#233B38` | text |
-| 2 | `#183F3B` | header/footer | 10 | `#527165` | muted |
-| 3 | `#31755B` | primary | 11 | `#F3F8E9` | light |
-| 4 | `#A8D1AD` | selected | 12 | `#82363B` | danger border |
-| 5 | `#B74E52` | danger | 13 | `#FFFFFF` | white |
-| 6 | `#77B39B` | accent | 14 | `#102B28` | dark |
-| 7 | `#B9C9B5` | shadow | 15 | `#C9E3CC` | highlight |
+| 0 | `#DEEFDE` | background/backdrop | 8 | `#42635A` | border |
+| 1 | `#FFF7DE` | surface | 9 | `#183939` | text |
+| 2 | `#183939` | header/footer | 10 | `#DEEFDE` | reserved |
+| 3 | `#31735A` | primary | 11 | `#DEEFDE` | reserved |
+| 4 | `#ADD6AD` | selected | 12 | `#843139` | danger border |
+| 5 | `#B54A52` | danger | 13 | `#FFFFFF` | white |
+| 6 | `#73B59C` | accent | 14 | `#102929` | dark |
+| 7 | `#BDCEB5` | shadow | 15 | `#DEEFDE` | reserved |
+
+Palette B (`icons.pal`, index 0 transparent for OBJ): `#FF00FF`, `#000000`,
+`#393942`, `#84848C`, `#C6C6D6`, `#FFFFFF`, `#5A6BE7`, `#639CFF`, `#63D6FF`,
+`#428C4A`, `#6BBD31`, `#9CE752`, `#AD3131`, `#DE5252`, `#FF9439`, `#FFD639`.
+
+`tiles.png` stores these colours as RGB888; `gbagfx` quantises each channel to
+5 bits (`value / 8`) when producing `interface.gbapal`, loaded in BG palette
+bank 0. Palette B is loaded as one shared OBJ bank for the four Home icons.
 
 ## Tile mapping
 
-`PokePickerTile` in `include/pokepicker.h` is the code-side contract.
+`PokePhoneUiTile` in `include/pokephone_ui.h` is the code-side contract.
 
 | ID | Tile | Notes |
 |---:|---|---|
@@ -89,5 +97,5 @@ pixel index 0 transparent), the same way `src/ui_stat_editor.c` uses them:
 
 Prefer an existing project sprite or UI icon over drawing a new one whenever
 one exists: buttons, cursors, frames, status icons, type icons, arrows and
-window furniture. This applies to the whole game UI, not only PokePicker.
+window furniture. This applies to the whole game UI, not only PokePhone.
 Document every reused path here and keep the original credits intact.

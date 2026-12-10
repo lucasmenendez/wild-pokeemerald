@@ -37,9 +37,8 @@
 // BG1      charblock 2, screenblock 27, 4bpp, priority 1. Three text windows:
 //          header, footer (message-box palette 15) and a transparent app-name
 //          window (PokePicker palette 1, dark text index 9).
-// OBJ      one 32x32 icon per visible app, palette banks 12 (Tutor), 13
-//          (PokePicker), 14 (Options) and 15 (PokePills); index 0 stays
-//          transparent over either row fill.
+// OBJ      one 32x32 icon per visible app, all in OBJ palette bank 13; index 0
+//          stays transparent over either row fill.
 //
 // The HUD is hidden before the phone opens; this scene never draws it.
 // ---------------------------------------------------------------------------
@@ -50,11 +49,8 @@
 #define PHONE_ROW_PALETTE       1
 #define PHONE_TEXT_PALETTE      15
 
-#define PHONE_OBJ_TUTOR_BANK    12
-#define PHONE_OBJ_PICKER_BANK   13
-#define PHONE_OBJ_OPTIONS_BANK  14
-#define PHONE_OBJ_PILLS_BANK    15
-#define PHONE_OBJ_BANK_COUNT    4
+#define PHONE_OBJ_ICON_BANK     13
+#define PHONE_OBJ_BANK_COUNT    1
 
 #define PHONE_APP_COUNT         4
 #define PHONE_VISIBLE_ROWS      3
@@ -126,10 +122,7 @@ static u16 sPhoneSelectedBorderTile[16];
 
 static const u8 sPhoneObjBankOffsets[PHONE_OBJ_BANK_COUNT] =
 {
-    PHONE_OBJ_TUTOR_BANK,
-    PHONE_OBJ_PICKER_BANK,
-    PHONE_OBJ_OPTIONS_BANK,
-    PHONE_OBJ_PILLS_BANK,
+    PHONE_OBJ_ICON_BANK,
 };
 
 static const struct BgTemplate sPhoneBgTemplates[] =
@@ -322,21 +315,16 @@ static void Phone_RestoreObjPalettes(struct PokePhone *phone)
         LoadPalette(phone->savedObjPalette[i], OBJ_PLTT_ID(sPhoneObjBankOffsets[i]), PLTT_SIZE_4BPP);
 }
 
-static void Phone_FillBg(u16 tile, u8 x, u8 y, u8 width, u8 height)
-{
-    FillBgTilemapBufferRect(PHONE_BG, tile, x, y, width, height, PHONE_BG_PALETTE);
-}
-
 static u16 Phone_FillTile(u8 fill)
 {
     switch (fill)
     {
     case 4:
-        return POKE_PICKER_TILE_SELECTED;
+        return POKEPHONE_UI_TILE_SELECTED;
     case 1:
-        return POKE_PICKER_TILE_SURFACE;
+        return POKEPHONE_UI_TILE_SURFACE;
     default:
-        return POKE_PICKER_TILE_GRID;
+        return POKEPHONE_UI_TILE_GRID;
     }
 }
 
@@ -344,8 +332,8 @@ static u16 Phone_FillTile(u8 fill)
 // the surface border tile. Both source tiles are already decompressed in VRAM.
 static void Phone_BuildSelectedBorderTile(void)
 {
-    const u16 *selected = (const u16 *)((const u8 *)VRAM + POKE_PICKER_TILE_SELECTED * TILE_SIZE_4BPP);
-    const u16 *border = (const u16 *)((const u8 *)VRAM + POKE_PICKER_TILE_BORDER_BOTTOM * TILE_SIZE_4BPP);
+    const u16 *selected = (const u16 *)((const u8 *)VRAM + POKEPHONE_UI_TILE_SELECTED * TILE_SIZE_4BPP);
+    const u16 *border = (const u16 *)((const u8 *)VRAM + POKEPHONE_UI_TILE_BORDER_BOTTOM * TILE_SIZE_4BPP);
     u8 i;
 
     for (i = 0; i < 14; i++)
@@ -371,10 +359,7 @@ static void Phone_DrawLayout(void)
 
     Phone_BuildSelectedBorderTile();
 
-    Phone_FillBg(POKE_PICKER_TILE_GRID, 0, 0, 30, 20);
-    Phone_FillBg(POKE_PICKER_TILE_HEADER, 0, 0, 30, 2);
-    Phone_FillBg(POKE_PICKER_TILE_HEADER_ACCENT, 0, 2, 30, 1);
-    Phone_FillBg(POKE_PICKER_TILE_HEADER, 0, 18, 30, 2);
+    PokePhoneUi_DrawChrome(PHONE_BG, PHONE_BG_PALETTE);
 
     for (i = 0; i < PHONE_VISIBLE_ROWS; i++)
     {
@@ -383,14 +368,14 @@ static void Phone_DrawLayout(void)
 
         if (app < PHONE_APP_COUNT)
         {
-            u16 border = (fills[i] == 4) ? PHONE_SELECTED_BORDER_TILE : POKE_PICKER_TILE_BORDER_BOTTOM;
+            u16 border = (fills[i] == 4) ? PHONE_SELECTED_BORDER_TILE : POKEPHONE_UI_TILE_BORDER_BOTTOM;
 
-            Phone_FillBg(Phone_FillTile(fills[i]), 1, rowTileY, 28, 4);
-            Phone_FillBg(border, 1, rowTileY + 4, 28, 1);
+            PokePhoneUi_FillRect(PHONE_BG, PHONE_BG_PALETTE, Phone_FillTile(fills[i]), 1, rowTileY, 28, 4);
+            PokePhoneUi_FillRect(PHONE_BG, PHONE_BG_PALETTE, border, 1, rowTileY + 4, 28, 1);
         }
         else
         {
-            Phone_FillBg(POKE_PICKER_TILE_GRID, 1, rowTileY, 28, 5);
+            PokePhoneUi_FillRect(PHONE_BG, PHONE_BG_PALETTE, POKEPHONE_UI_TILE_GRID, 1, rowTileY, 28, 5);
         }
     }
 
@@ -399,15 +384,10 @@ static void Phone_DrawLayout(void)
         u8 slot = sPhone->cursor - sPhone->scroll;
         u8 cursorTileY = (PHONE_ROW_Y0 + slot * PHONE_ROW_H + 16) / 8;
 
-        Phone_FillBg(POKE_PICKER_TILE_CURSOR_SELECTED, 1, cursorTileY, 1, 1);
+        PokePhoneUi_FillRect(PHONE_BG, PHONE_BG_PALETTE, POKEPHONE_UI_TILE_CURSOR_SELECTED, 1, cursorTileY, 1, 1);
     }
 
     CopyBgTilemapBufferToVram(PHONE_BG);
-}
-
-static void Phone_Print(u8 windowId, const u8 *text, u8 x, u8 y, const u8 *colors)
-{
-    AddTextPrinterParameterized4(windowId, FONT_NORMAL, x, y, 0, 0, colors, TEXT_SKIP_DRAW, text);
 }
 
 static const u8 *Phone_PromptText(void)
@@ -440,16 +420,18 @@ static void Phone_DrawFooter(void)
         StringExpandPlaceholders(gStringVar4, prompt);
         width = GetStringWidth(FONT_NORMAL, gStringVar4, 0);
         x = (width < 240) ? (240 - width) / 2 : 0;
-        Phone_Print(windowId, gStringVar4, x, 0, sPhoneColorsLight);
+        PokePhoneUi_Print(windowId, gStringVar4, x, 0, sPhoneColorsLight, FONT_NORMAL);
     }
     else
     {
         StringExpandPlaceholders(gStringVar4, gText_PokePhoneFooterOpen);
-        Phone_Print(windowId, gStringVar4, 8, 0, sPhoneColorsLight);
+        PokePhoneUi_BlitButton(windowId, POKEPHONE_UI_BUTTON_A, 8, 4);
+        PokePhoneUi_Print(windowId, gStringVar4, 20, 0, sPhoneColorsLight, FONT_NORMAL);
 
         StringExpandPlaceholders(gStringVar4, gText_PokePhoneFooterClose);
         x = 232 - GetStringWidth(FONT_NORMAL, gStringVar4, 0);
-        Phone_Print(windowId, gStringVar4, x, 0, sPhoneColorsLight);
+        PokePhoneUi_BlitButton(windowId, POKEPHONE_UI_BUTTON_B, x - 12, 4);
+        PokePhoneUi_Print(windowId, gStringVar4, x, 0, sPhoneColorsLight, FONT_NORMAL);
     }
 
     CopyWindowToVram(windowId, COPYWIN_FULL);
@@ -464,7 +446,7 @@ static void Phone_DrawText(void)
         u8 windowId = sPhone->windowIds[PHONE_WINDOW_HEADER];
 
         FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
-        Phone_Print(windowId, gText_PokePhoneTitle, 8, 4, sPhoneColorsLight);
+        PokePhoneUi_Print(windowId, gText_PokePhoneTitle, 8, 4, sPhoneColorsLight, FONT_NORMAL);
         CopyWindowToVram(windowId, COPYWIN_FULL);
     }
 
@@ -481,7 +463,7 @@ static void Phone_DrawText(void)
             u16 app = sPhone->scroll + i;
 
             if (app < PHONE_APP_COUNT)
-                Phone_Print(windowId, sPhoneAppNames[app], 0, 12 + i * PHONE_ROW_H, sPhoneColorsRow);
+                PokePhoneUi_Print(windowId, sPhoneAppNames[app], 0, 12 + i * PHONE_ROW_H, sPhoneColorsRow, FONT_NORMAL);
         }
         CopyWindowToVram(windowId, COPYWIN_FULL);
     }
@@ -504,27 +486,22 @@ static void Phone_DestroyIcons(void)
 static bool8 Phone_CreateIcon(u8 slot, u8 app)
 {
     const struct SpriteTemplate *template;
-    u8 paletteNum;
     u8 spriteId;
 
     switch (app)
     {
-    case PHONE_APP_PICKER:
-    default:
-        template = &sPickerIconTemplate;
-        paletteNum = PHONE_OBJ_PICKER_BANK;
-        break;
     case PHONE_APP_OPTIONS:
         template = &sOptionsIconTemplate;
-        paletteNum = PHONE_OBJ_OPTIONS_BANK;
         break;
     case PHONE_APP_PILLS:
         template = &sPillsIconTemplate;
-        paletteNum = PHONE_OBJ_PILLS_BANK;
         break;
     case PHONE_APP_TUTOR:
         template = &sTutorIconTemplate;
-        paletteNum = PHONE_OBJ_TUTOR_BANK;
+        break;
+    case PHONE_APP_PICKER:
+    default:
+        template = &sPickerIconTemplate;
         break;
     }
 
@@ -533,7 +510,7 @@ static bool8 Phone_CreateIcon(u8 slot, u8 app)
     if (spriteId == MAX_SPRITES)
         return FALSE;
 
-    gSprites[spriteId].oam.paletteNum = paletteNum;
+    gSprites[spriteId].oam.paletteNum = PHONE_OBJ_ICON_BANK;
     sPhone->spriteIds[slot] = spriteId;
     return TRUE;
 }
@@ -826,7 +803,7 @@ void CB2_OpenPokePhone(void)
         for (i = 0; i < PHONE_VISIBLE_ROWS; i++)
             sPhone->spriteIds[i] = SPRITE_NONE;
 
-        // Snapshot banks 12-15 before the PLTT clear so the field keeps them
+        // Snapshot the icon bank before the PLTT clear so the field keeps it
         // intact when the phone closes.
         Phone_SnapshotObjPalettes(sPhone);
         sPhone->scroll = 0;
@@ -877,15 +854,12 @@ void CB2_OpenPokePhone(void)
         ChangeBgY(PHONE_TEXT_BG, 0, BG_COORD_SET);
         SetBgTilemapBuffer(PHONE_BG, sPhone->bgTilemap);
 
-        LZ77UnCompVram(gPokePickerTiles, (void *)VRAM);
-        LoadPalette(gPokePickerPal, BG_PLTT_ID(PHONE_BG_PALETTE), PLTT_SIZE_4BPP);
-        LoadPalette(gPokePickerPal, BG_PLTT_ID(PHONE_ROW_PALETTE), PLTT_SIZE_4BPP);
+        PokePhoneUi_LoadTiles();
+        PokePhoneUi_LoadBgPalette(PHONE_BG_PALETTE);
+        PokePhoneUi_LoadBgPalette(PHONE_ROW_PALETTE);
         LoadPalette(GetOverworldTextboxPalettePtr(), BG_PLTT_ID(PHONE_TEXT_PALETTE), PLTT_SIZE_4BPP);
 
-        LoadPalette(gPokePhonePickerIconPal, OBJ_PLTT_ID(PHONE_OBJ_PICKER_BANK), PLTT_SIZE_4BPP);
-        LoadPalette(gPokePhoneOptionsIconPal, OBJ_PLTT_ID(PHONE_OBJ_OPTIONS_BANK), PLTT_SIZE_4BPP);
-        LoadPalette(gPokePhonePillsIconPal, OBJ_PLTT_ID(PHONE_OBJ_PILLS_BANK), PLTT_SIZE_4BPP);
-        LoadPalette(gPokePhoneTutorIconPal, OBJ_PLTT_ID(PHONE_OBJ_TUTOR_BANK), PLTT_SIZE_4BPP);
+        LoadPalette(gPokePhoneIconPal, OBJ_PLTT_ID(PHONE_OBJ_ICON_BANK), PLTT_SIZE_4BPP);
 
         if (!InitWindows(sPhoneWindowTemplates))
         {
